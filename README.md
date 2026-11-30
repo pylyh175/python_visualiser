@@ -92,6 +92,15 @@ To stop the server, close its minimized console window.
   line by line with positions frozen: `current` / `new_root` / `middle` tags,
   cut links dashed red, new links green, a ↻ / ↺ arrow and a `None` chip for
   an empty middle; when the parent relinks, the tree glides into its new shape.
+- **Red-Black Tree** — red / black nodes with a `bh` (black height) badge and
+  a rules strip (1 red or black · 2 root black · 3 no red-red · 4 equal black
+  heights) that turns red the moment a rule breaks, marking the red-red pair
+  or the side that is one black short. The iterative walk shows `current` /
+  `parent`, the comparison and the empty spot; the insert fix-up tags `node` /
+  `parent` / `grandparent` / `uncle`, highlights the triangle or line and
+  names the case chain (`Case 1 → Case 3`); delete shows the double black on a
+  node or empty slot, `sibling` with `near` / `far`, and cases 1–4. Rotations
+  play as in AVL, and parent links flash as they are set.
 - **Two Pointers** — generic two-pointer animation (e.g. two-sum, remove
   duplicates); cell windowing keeps both pointers in view on narrow screens;
   reverse array and palindrome sub-modes.
@@ -118,7 +127,7 @@ Implemented (v1 + DSA visualisers):
 - stepper UI, arrows, output and variables visualisation for single-file scripts
 - recursion tree, stack, queue, two pointers, container visualisers
 - hash table (linear probing, separate chaining) visualisers
-- binary search tree, AVL tree visualisers
+- binary search tree, AVL tree, red-black tree visualisers
 - responsive layouts: stacked (phone/tablet) with bottom dock + swipe step,
   split (laptop/monitor) side-by-side; CSS device tokens
 - class cards in Variables panel with call facts (×N calls, last return, exceptions)
