@@ -93,6 +93,33 @@ try {
   b = await boxes();
   check(isCleared(b) && !b.out.includes('late'), 'a run started before the switch never fills the boxes');
 
+  // Every ready mode from the dropdown: its default code shows exactly one
+  // pane tab (panes.js registry), and clicking it shows only its body.
+  console.log('Every pane');
+  const modes = await page.evaluate(() => [...document.querySelectorAll('#dsaOptions button[data-value]')]
+    .filter((x) => !x.disabled && x.dataset.value !== 'none').map((x) => x.dataset.value));
+  const defaults = await page.evaluate(async () => (await import('/src/config.js')).DSA_DEFAULT_CODE);
+  const panes = () => page.evaluate(() => ({
+    tabs: [...document.querySelectorAll('#outTabs button')].filter((x) => x.id !== 'tabOut' && !x.hidden).map((x) => x.id),
+    bodies: [...document.querySelectorAll('[data-pane]')].filter((x) => !x.hidden).map((x) => x.id),
+  }));
+  const bad = [];
+  let tried = 0;
+  for (const m of modes) {
+    if (!defaults[m]) continue;
+    tried++;
+    await pick(m);
+    await page.fill('#codeInput', defaults[m]);
+    await visualize();
+    let p = await panes();
+    if (p.tabs.length !== 1) { bad.push(`${m}: tabs ${p.tabs.join(',') || 'none'}`); continue; }
+    await page.click(`#${p.tabs[0]}`);
+    p = await panes();
+    const filled = await page.evaluate((id) => document.getElementById(id).innerHTML.length > 0, p.bodies[0] || 'outputBody');
+    if (p.bodies.length !== 1 || !filled) bad.push(`${m}: bodies ${p.bodies.join(',') || 'none'}`);
+  }
+  check(tried >= 15 && bad.length === 0, `${tried} modes each show one pane tab and one pane body${bad.length ? ': ' + bad.join(' | ') : ''}`);
+
   check(errors.length === 0, `no page errors${errors.length ? ': ' + errors.join(' | ') : ''}`);
   console.log(`ok — ${passed} checks`);
 } finally {
