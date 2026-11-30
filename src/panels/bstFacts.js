@@ -144,9 +144,10 @@ function nodeArg(st, c, shape) {
   return names.find((k) => CUR_NAMES.includes(k) && (st.locals[k] === null || isNode(k))) || names.find(isNode) || null;
 }
 
-export function analyse(steps) {
+// kindFn: method name → kind; the AVL facts pass their own (2026-11-30 AVL design, Q2).
+export function analyse(steps, kindFn = bstKind) {
   const shape = findShape(steps);
-  const F = analyseTables(steps, (st, oid) => treeAt(st, oid, shape), bstKind);
+  const F = analyseTables(steps, (st, oid) => treeAt(st, oid, shape), kindFn);
   F.shape = shape;
   F.keyName = shape ? shape.key : 'key';
   for (const c of F.calls.values()) { c.nodeName = undefined; c.track = []; }
@@ -198,7 +199,7 @@ export function nodeOf(c, i) {
   return v;
 }
 
-const stackCalls = (F, i) => (F.steps[i].stack || []).map((e) => F.calls.get(e.id)).filter(Boolean);
+export const stackCalls = (F, i) => (F.steps[i].stack || []).map((e) => F.calls.get(e.id)).filter(Boolean);
 const parentCall = (F, c) => { const p = F.calls.get(c.parent); return p && p.nodeName ? p : null; };
 const keyOf = (t, oid) => { const n = oid && (t.nodes.get(oid) || t.loose.get(oid)); return n ? n.key : undefined; };
 const kk = (x) => h(x, 14);   // a key inside a caption
@@ -255,7 +256,7 @@ function opLabel(F, op, t, name) {
 
 // The operation of step i: the outermost live call on a tree, else the last
 // one that finished (it lingers until the next starts).
-function opAt(F, i) {
+export function opAt(F, i) {
   for (const c of stackCalls(F, i)) if (!F.calls.get(c.parent)) return { op: c, live: true };
   let last = null;
   for (const c of F.calls.values()) {

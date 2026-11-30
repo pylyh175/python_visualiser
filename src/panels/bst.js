@@ -10,7 +10,12 @@
      flies into its node; changed links glow (Q5–Q6);
    - height badges, in-order visit numbers and the result strip (Q7);
    - header: operation badge + size / height / visited, a call-stack column
-     (below the tree on a narrow pane) and the caption (Q1, Q8, Q11, Q14). */
+     (below the tree on a narrow pane) and the caption (Q1, Q8, Q11, Q14).
+   makeTreePane() also serves the AVL pane (2026-11-30 AVL design, Q2): when
+   the view model carries `links` it draws every link (new / cut / path /
+   tall marks), `freeze` holds node positions during a rotation, `hb` / `bf`
+   fill the height and balance badges, `nullChip` marks an empty middle and
+   `rot` draws the rotation arrow around the pivot. */
 
 import { state } from '../state.js';
 import { els } from '../dom.js';
@@ -28,24 +33,15 @@ const PAD = 18;
 const TOP = 22;      // room for the root tag above the root
 const CHAR_W = 7.4;
 
-let cache = { steps: null, facts: null };
-function facts() {
-  if (cache.steps !== state.steps) cache = { steps: state.steps, facts: analyse(state.steps) };
-  return cache.facts;
-}
-
-export function bstFound() {
-  return state.steps.length > 0 && treeFound(facts());
-}
-
 const svgEl = (tag, attrs = {}) => {
   const el = document.createElementNS(SVGNS, tag);
   for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
   return el;
 };
 const label = (x, cap) => (typeof x === 'string' ? (x.length > cap ? x.slice(0, cap) + '…' : x) : py(x, cap));
+const fmtBf = (b) => (b > 0 ? `+${b}` : b < 0 ? `−${-b}` : '0');
 
-function ensureView(body) {
+function ensureView(body, cfg) {
   const old = body._bstView;
   if (old && body.contains(old.svg)) return old;
   body.innerHTML = `
@@ -53,7 +49,7 @@ function ensureView(body) {
     <div class="tp-caption" aria-live="polite"></div>
     <div class="bst-main">
       <div class="bst-scroll">
-        <svg class="bst-svg" xmlns="${SVGNS}"><g class="bst-edges"></g><g class="bst-nodes"></g><g class="bst-tags"></g><g class="bst-fly"></g></svg>
+        <svg class="bst-svg" xmlns="${SVGNS}"><defs><marker id="${cfg.tabId}-arrow" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" class="avl-arrowhead"></path></marker></defs><g class="bst-edges"></g><g class="bst-over"></g><g class="bst-nodes"></g><g class="bst-tags"></g><g class="bst-fly"></g></svg>
       </div>
       <div class="rt-stack bst-stack"></div>
     </div>
@@ -62,9 +58,10 @@ function ensureView(body) {
   const q = (s) => body.querySelector(s);
   const v = {
     body, strip: q('.bst-strip'), caption: q('.tp-caption'), main: q('.bst-main'), scroll: q('.bst-scroll'),
-    svg: q('.bst-svg'), gEdges: q('.bst-edges'), gNodes: q('.bst-nodes'), gTags: q('.bst-tags'), gFly: q('.bst-fly'),
+    svg: q('.bst-svg'), gEdges: q('.bst-edges'), gOver: q('.bst-over'), gNodes: q('.bst-nodes'), gTags: q('.bst-tags'), gFly: q('.bst-fly'),
     stack: q('.bst-stack'), result: q('.bst-result'), legend: q('.tp-legend'),
     nodeEls: new Map(), edgeEls: new Map(), tagEls: new Map(), flights: [], lastStep: -1, stepsRef: null, legendHtml: null,
+    arrowId: `${cfg.tabId}-arrow`, top: cfg.top || TOP, chipEl: null, rotEl: null,
   };
   if (typeof ResizeObserver !== 'undefined') {
     v.ro = new ResizeObserver(() => {
@@ -81,7 +78,7 @@ function ensureView(body) {
 }
 
 // In-order layout with the ghost / new node slotted in as its parent's child.
-function layout(t, slot) {
+function layout(t, slot, top = TOP) {
   const items = [];
   const seen = new Set();
   const slotItem = (d) => {
@@ -108,10 +105,39 @@ function layout(t, slot) {
     it.w = Math.max(40, Math.max(it.label.length, s.length) * CHAR_W + 16);
     it.x = x + it.w / 2;
     x += it.w + GAP;
-    it.y = TOP + it.depth * LEVEL_H;
+    it.y = top + it.depth * LEVEL_H;
     maxD = Math.max(maxD, it.depth);
   }
-  return { items, byKey: new Map(items.map((it) => [it.key, it])), W: Math.max(x - GAP + PAD, 120), H: TOP + maxD * LEVEL_H + NODE_H + 40 };
+  return { items, byKey: new Map(items.map((it) => [it.key, it])), W: Math.max(x - GAP + PAD, 120), H: top + maxD * LEVEL_H + NODE_H + 40 };
+}
+
+// Rotation: every node keeps its position from the rotation's start
+// (out.freeze.tree); a node that was not there falls back to the live layout.
+function frozenLayout(t, out, top) {
+  const base = layout(out.freeze.tree, null, top);
+  const cur = layout(t, out.slot, top);
+  const items = [];
+  for (const o of out.display) {
+    const k = `n${o}`;
+    const b = base.byKey.get(k) || cur.byKey.get(k);
+    const node = t.nodes.get(o) || out.extraNodes.get(o);
+    if (!b || !node) continue;
+    items.push({ ...b, node, ghost: false, parent: null });
+  }
+  return { items, byKey: new Map(items.map((it) => [it.key, it])), W: Math.max(base.W, cur.W), H: Math.max(base.H, cur.H) };
+}
+
+// Edge from parent p to child c; a link that points up (mid-rotation) bends
+// to one side so the two halves of a two-node cycle stay apart.
+function edgeD(p, c) {
+  if (c.y > p.y + 1) return `M ${p.x} ${p.y + NODE_H} L ${c.x} ${c.y}`;
+  if (c.y < p.y - 1) {
+    const x1 = p.x, y1 = p.y, x2 = c.x, y2 = c.y + NODE_H;
+    const bend = x2 >= x1 ? 26 : -26;
+    return `M ${x1} ${y1} Q ${(x1 + x2) / 2 + bend} ${(y1 + y2) / 2} ${x2} ${y2}`;
+  }
+  const s = c.x > p.x ? 1 : -1;
+  return `M ${p.x + s * p.w / 2} ${p.y + NODE_H / 2} L ${c.x - s * c.w / 2} ${c.y + NODE_H / 2}`;
 }
 
 function fitScale(v, W) {
@@ -124,7 +150,7 @@ function fitScale(v, W) {
 
 function drawTree(v, out, newStep, ms) {
   const t = out.tree;
-  const L = layout(t, out.slot);
+  const L = out.freeze ? frozenLayout(t, out, v.top) : layout(t, out.slot, v.top);
   const scale = fitScale(v, L.W);
   v.svg.setAttribute('viewBox', `0 0 ${L.W} ${L.H}`);
   v.svg.setAttribute('width', Math.ceil(L.W * scale));
@@ -132,8 +158,30 @@ function drawTree(v, out, newStep, ms) {
 
   // Edges: parent bottom → child top.
   const seenE = new Set();
+  const putEdge = (ek, p, c, cls, arrow) => {
+    seenE.add(ek);
+    let path = v.edgeEls.get(ek);
+    if (!path) { path = svgEl('path'); v.gEdges.appendChild(path); v.edgeEls.set(ek, path); }
+    const d = edgeD(p, c);
+    path.setAttribute('d', d);
+    path.style.d = `path("${d}")`;
+    path.setAttribute('class', cls);
+    if (arrow) path.setAttribute('marker-end', `url(#${v.arrowId})`); else path.removeAttribute('marker-end');
+  };
+  if (out.links) {
+    const arrow = !!out.freeze;
+    for (const l of out.links) {
+      const p = L.byKey.get(`n${l.from}`), c = L.byKey.get(`n${l.to}`);
+      if (p && c) putEdge(`L${l.from}.${l.side}`, p, c, `bst-edge${l.mark ? ` bst-edge-${l.mark}` : ''}`, arrow);
+    }
+    for (const l of out.cuts) {
+      const p = L.byKey.get(`n${l.from}`), c = L.byKey.get(`n${l.to}`);
+      if (p && c) putEdge(`C${l.from}.${l.side}`, p, c, 'bst-edge avl-edge-cut', false);
+    }
+  }
   for (const it of L.items) {
     if (!it.parent) continue;
+    if (out.links && !(it.ghost || (out.slot && it.key === `n${out.slot.oid}`))) continue;
     const p = L.byKey.get(it.parent);
     if (!p) continue;
     const ek = it.ghost || (out.slot && it.key === `n${out.slot.oid}`) ? 'slot' : it.key;
@@ -168,6 +216,10 @@ function drawTree(v, out, newStep, ms) {
       vb.appendChild(svgEl('circle', { r: 8, cy: -2 }));
       vb.appendChild(svgEl('text', { 'text-anchor': 'middle', y: 1.5 }));
       g.appendChild(vb);
+      const fb = svgEl('g', { class: 'avl-bf' });
+      fb.appendChild(svgEl('rect', { rx: 6, ry: 6, height: 13, y: -6 }));
+      fb.appendChild(svgEl('text', { 'text-anchor': 'middle', y: 4 }));
+      g.appendChild(fb);
       g.appendChild(svgEl('title'));
       v.gNodes.appendChild(g);
       v.nodeEls.set(it.key, g);
@@ -185,16 +237,19 @@ function drawTree(v, out, newStep, ms) {
     if (it.ghost) cls.push('bst-ghost', `bst-ghost-${out.slot.state}`);
     else if (out.slot && out.slot.oid === oid) cls.push('bst-new');
     if (mark) cls.push(`bst-${mark}`);
+    if (!it.ghost && out.extra && out.extra.has(oid)) cls.push(...out.extra.get(oid));
     g.setAttribute('class', cls.join(' '));
     g.style.opacity = '1';
     g.style.transform = `translate(${it.x}px, ${it.y}px)`;
-    const [box, tk, ti, hb, vb, title] = g.children;
+    const [box, tk, ti, hb, vb, fb, title] = g.children;
     box.setAttribute('x', -it.w / 2);
     box.setAttribute('width', it.w);
     tk.setAttribute('y', it.sub ? 15 : 21);
     if (tk.textContent !== it.label) tk.textContent = it.label;
     if (ti.textContent !== it.sub) ti.textContent = it.sub;
-    const hv = it.ghost ? undefined : out.heights.get(oid);
+    const hs = !it.ghost && out.hb ? out.hb.get(oid) : undefined;
+    const hv = it.ghost ? undefined : out.hb ? (hs ? hs.h : undefined) : out.heights.get(oid);
+    hb.classList.toggle('avl-stale', !!(hs && hs.stale));
     hb.style.display = hv === undefined ? 'none' : '';
     if (hv !== undefined) {
       const txt = `h=${hv}`;
@@ -206,6 +261,16 @@ function drawTree(v, out, newStep, ms) {
     const vn = it.ghost ? undefined : out.visits.get(oid);
     vb.style.display = vn === undefined ? 'none' : '';
     if (vn !== undefined) { vb.setAttribute('transform', `translate(${-it.w / 2 + 2}, 0)`); vb.lastChild.textContent = String(vn); }
+    const bv = it.ghost || !out.bf ? undefined : out.bf.get(oid);
+    fb.style.display = bv === undefined ? 'none' : '';
+    if (bv !== undefined) {
+      const txt = `bf ${fmtBf(bv)}`;
+      const bw = txt.length * 6 + 8;
+      fb.setAttribute('class', `avl-bf avl-bf-${Math.min(2, Math.abs(bv))}`);
+      fb.setAttribute('transform', `translate(${it.w / 2 - 4}, ${NODE_H})`);
+      fb.firstChild.setAttribute('x', -bw / 2); fb.firstChild.setAttribute('width', bw);
+      fb.lastChild.textContent = txt;
+    }
     title.textContent = it.ghost ? 'None — an empty child link' : `key ${label(it.node.key, 30)} · item ${label(it.node.item, 30)}`;
   }
   for (const [k, g] of v.nodeEls) {
@@ -242,8 +307,64 @@ function drawTree(v, out, newStep, ms) {
     if (fresh || !newStep) { void el.getBoundingClientRect(); el.style.transition = ''; }
   }
   for (const [k, el] of v.tagEls) if (!seenT.has(k)) { el.remove(); v.tagEls.delete(k); }
+  drawNullChip(v, out, L);
+  drawRotArrow(v, out, L);
   v.scaleNow = scale;
   return L;
+}
+
+// Dashed `None` chip for an empty middle: it sits at the empty child spot
+// and glides across when the link that held it is rewired (Q13).
+function drawNullChip(v, out, L) {
+  const nc = out.nullChip;
+  const a = nc && L.byKey.get(`n${nc.anchor}`);
+  if (!a) { if (v.chipEl) { v.chipEl.remove(); v.chipEl = null; } return; }
+  let g = v.chipEl;
+  const left = nc.side === 'left';
+  const x = a.x + (left ? -(a.w / 2 + 30) : a.w / 2 + 30);
+  const y = a.y + NODE_H + 4;
+  if (!g) {
+    g = svgEl('g', { class: 'bst-node avl-nullchip' });
+    g.appendChild(svgEl('rect', { x: -19, y: 0, width: 38, height: 18, rx: 7, ry: 7 }));
+    const tx = svgEl('text', { 'text-anchor': 'middle', y: 13 });
+    tx.textContent = 'None';
+    g.appendChild(tx);
+    g.appendChild(svgEl('text', { class: 'bst-tag', y: 13 }));
+    v.gNodes.appendChild(g);
+    v.chipEl = g;
+    g.style.transition = 'none';
+    g.style.transform = `translate(${x}px, ${y}px)`;
+    void g.getBoundingClientRect();
+    g.style.transition = '';
+  }
+  g.style.transform = `translate(${x}px, ${y}px)`;
+  // The tag sits on the outer side, clear of the child below.
+  g.lastChild.setAttribute('text-anchor', left ? 'end' : 'start');
+  g.lastChild.setAttribute('x', left ? -23 : 23);
+  g.lastChild.textContent = left ? `${nc.name} ▸` : `◂ ${nc.name}`;
+}
+
+// ↻ / ↺ arc over the pivot for the whole rotation (Q4).
+function drawRotArrow(v, out, L) {
+  const p = out.rot && L.byKey.get(`n${out.rot.pivot}`);
+  if (!p) { if (v.rotEl) { v.rotEl.remove(); v.rotEl = null; } return; }
+  let g = v.rotEl;
+  if (!g) {
+    g = svgEl('g', { class: 'avl-rot' });
+    g.appendChild(svgEl('path', { 'marker-end': `url(#${v.arrowId})` }));
+    g.appendChild(svgEl('text', { 'text-anchor': 'middle' }));
+    v.gOver.appendChild(g);
+    v.rotEl = g;
+  }
+  const R = p.w / 2 + 26;   // wide enough to clear the root tag above the pivot
+  const cy = p.y + NODE_H / 2;
+  const cw = out.rot.dir === 'right';
+  const d = cw ? `M ${p.x - R} ${cy} A ${R} ${R} 0 0 1 ${p.x + R} ${cy}` : `M ${p.x + R} ${cy} A ${R} ${R} 0 0 0 ${p.x - R} ${cy}`;
+  g.firstChild.setAttribute('d', d);
+  const tx = g.lastChild;
+  tx.setAttribute('x', p.x);
+  tx.setAttribute('y', cy - R - 4);
+  tx.textContent = cw ? '↻ rotate right' : '↺ rotate left';
 }
 
 function playFlights(v, out, L, ms) {
@@ -289,86 +410,112 @@ function keepInView(v, out, L, ms) {
   if (left !== sc.scrollLeft || top !== sc.scrollTop) sc.scrollTo({ left, top, behavior: ms > 0 ? 'smooth' : 'auto' });
 }
 
-export function renderBstPanel() {
-  if (!state.steps.length) { hideOutTabsAll(state.dsaMode); return; }
-  const F = facts();
-  const first = F.tables.length ? F.tables[0].first : -1;
-  els.outTabs.hidden = false;
-  els.outTitle.hidden = true;
-  els.tabBst.hidden = false;
-  if (!state.userTab && !state.bstAnnounced && first >= 0 && state.idx >= first) {
-    state.bstAnnounced = true;
-    state.outTab = 'bst';
-  }
-  els.tabOut.classList.toggle('active', state.outTab === 'out');
-  els.tabBst.classList.toggle('active', state.outTab === 'bst');
-  els.output.hidden = state.outTab !== 'out';
-  els.bstBody.hidden = state.outTab !== 'bst';
-  if (state.outTab !== 'bst') return;
+// One tree pane: cfg names its facts module, DOM ids, tab id, the one-time
+// auto-switch latch in state, the no-tree note and the legend.
+export function makeTreePane(cfg) {
+  let cache = { steps: null, facts: null };
+  const facts = () => {
+    if (cache.steps !== state.steps) cache = { steps: state.steps, facts: cfg.analyse(state.steps) };
+    return cache.facts;
+  };
+  const found = () => state.steps.length > 0 && cfg.treeFound(facts());
 
-  const body = els.bstBody;
-  if (first < 0 || state.idx < first) {
-    if (body._bstView && body._bstView.ro) body._bstView.ro.disconnect();
-    body._bstView = null;
-    showMessage(body, first < 0
-      ? 'No Binary Search Tree found — needs a class with root and nodes with left/right.'
-      : 'The tree has not been created yet.', 'Use Prev/Next to navigate.');
-    return;
-  }
-  const v = ensureView(body);
-  const sameRun = v.stepsRef === state.steps;
-  if (!sameRun) {
-    v.gEdges.innerHTML = ''; v.gNodes.innerHTML = ''; v.gTags.innerHTML = ''; v.gFly.innerHTML = '';
-    v.nodeEls.clear(); v.edgeEls.clear(); v.tagEls.clear();
-  }
-  const forward = sameRun && state.idx === v.lastStep + 1;
-  const newStep = !sameRun || state.idx !== v.lastStep;
-  v.stepsRef = state.steps;
-  v.lastStep = state.idx;
-  for (const a of v.flights) { try { a.cancel(); } catch (err) { /* done */ } }
-  v.flights = [];
-  const ms = animMs();
-  body.style.setProperty('--tp-anim', `${ms}ms`);
-  v.svg.style.setProperty('--tp-anim', `${ms}ms`);
-
-  const out = frameAt(F, state.idx);
-  v.lastModel = out;
-  const c = out.counters;
-  const op = out.op;
-  v.strip.innerHTML = `
-    <span class="tp-arr">${escapeHtml(out.tree ? out.tree.cls : 'tree')}</span>
-    ${op ? `<span class="tp-ptr${op.live ? '' : ' bst-op-last'}">${op.live ? '' : '<span class="tp-cap-muted">last: </span>'}${escapeHtml(op.label)}</span>` : ''}
-    ${out.badge ? `<span class="tp-badge ${out.badge.kind === 'err' ? 'ht-badge-err' : 'tp-badge-good'}">${escapeHtml(out.badge.text)}</span>` : ''}
-    ${out.caseBadge ? `<span class="tp-badge tp-badge-warn">${escapeHtml(out.caseBadge)}</span>` : ''}
-    ${c ? `<span class="bst-counters">${escapeHtml(c.sizeName)} <b>${c.size}</b><span class="rt-dot">·</span>height <b>${c.height}</b>${op ? `<span class="rt-dot">·</span>visited <b>${c.visited}</b>` : ''}</span>` : ''}`;
-  setCaption(v, out.caption);
-
-  if (out.tree) {
-    const L = drawTree(v, out, newStep, ms);
-    if (newStep) {
-      for (const [k, cls] of out.flashes) { const g = v.nodeEls.get(k); if (g) flash(g, cls); }
-      if (forward) playFlights(v, out, L, ms);
-      keepInView(v, out, L, ms);
+  function render() {
+    if (!state.steps.length) { hideOutTabsAll(state.dsaMode); return; }
+    const F = facts();
+    const tab = els[cfg.tabKey];
+    const body = els[cfg.bodyKey];
+    const first = cfg.treeFound(F) ? F.tables[0].first : -1;
+    els.outTabs.hidden = false;
+    els.outTitle.hidden = true;
+    tab.hidden = false;
+    if (!state.userTab && !state[cfg.announcedKey] && first >= 0 && state.idx >= first) {
+      state[cfg.announcedKey] = true;
+      state.outTab = cfg.tabId;
     }
+    els.tabOut.classList.toggle('active', state.outTab === 'out');
+    tab.classList.toggle('active', state.outTab === cfg.tabId);
+    els.output.hidden = state.outTab !== 'out';
+    body.hidden = state.outTab !== cfg.tabId;
+    if (state.outTab !== cfg.tabId) return;
+
+    if (first < 0 || state.idx < first) {
+      if (body._bstView && body._bstView.ro) body._bstView.ro.disconnect();
+      body._bstView = null;
+      showMessage(body, first < 0 ? cfg.noTree : 'The tree has not been created yet.', 'Use Prev/Next to navigate.');
+      return;
+    }
+    const v = ensureView(body, cfg);
+    const sameRun = v.stepsRef === state.steps;
+    if (!sameRun) {
+      v.gEdges.innerHTML = ''; v.gOver.innerHTML = ''; v.gNodes.innerHTML = ''; v.gTags.innerHTML = ''; v.gFly.innerHTML = '';
+      v.nodeEls.clear(); v.edgeEls.clear(); v.tagEls.clear();
+      v.chipEl = null; v.rotEl = null;
+    }
+    const forward = sameRun && state.idx === v.lastStep + 1;
+    const newStep = !sameRun || state.idx !== v.lastStep;
+    v.stepsRef = state.steps;
+    v.lastStep = state.idx;
+    for (const a of v.flights) { try { a.cancel(); } catch (err) { /* done */ } }
+    v.flights = [];
+    const ms = animMs();
+    body.style.setProperty('--tp-anim', `${ms}ms`);
+    v.svg.style.setProperty('--tp-anim', `${ms}ms`);
+
+    const out = cfg.frameAt(F, state.idx);
+    v.lastModel = out;
+    const c = out.counters;
+    const op = out.op;
+    v.strip.innerHTML = `
+      <span class="tp-arr">${escapeHtml(out.tree ? out.tree.cls : 'tree')}</span>
+      ${op ? `<span class="tp-ptr${op.live ? '' : ' bst-op-last'}">${op.live ? '' : '<span class="tp-cap-muted">last: </span>'}${escapeHtml(op.label)}</span>` : ''}
+      ${out.badge ? `<span class="tp-badge ${out.badge.kind === 'err' ? 'ht-badge-err' : 'tp-badge-good'}">${escapeHtml(out.badge.text)}</span>` : ''}
+      ${out.caseBadge ? `<span class="tp-badge tp-badge-warn">${escapeHtml(out.caseBadge)}</span>` : ''}
+      ${out.rotBadge ? `<span class="tp-badge avl-badge-rot">${escapeHtml(out.rotBadge)}</span>` : ''}
+      ${c ? `<span class="bst-counters">${escapeHtml(c.sizeName)} <b>${c.size}</b><span class="rt-dot">·</span>height <b>${c.height}</b>${op ? `<span class="rt-dot">·</span>visited <b>${c.visited}</b>` : ''}${op && c.rotations !== undefined ? `<span class="rt-dot">·</span>rotations <b>${c.rotations}</b>` : ''}</span>` : ''}`;
+    setCaption(v, out.caption);
+
+    if (out.tree) {
+      const L = drawTree(v, out, newStep, ms);
+      if (newStep) {
+        for (const [k, cls] of out.flashes) {
+          const m = /^(h|bf):(.+)$/.exec(k);
+          const g = v.nodeEls.get(m ? m[2] : k);
+          const el = g && m ? g.querySelector(m[1] === 'h' ? '.bst-hbadge' : '.avl-bf') : g;
+          if (el) flash(el, cls);
+        }
+        if (forward) playFlights(v, out, L, ms);
+        keepInView(v, out, L, ms);
+      }
+    }
+
+    const rows = out.stack.map((f) => `<div class="rt-fr${f.ret !== null ? ' rt-fr-ret' : f.active ? ' rt-fr-active' : ''}" title="${escapeHtml(f.label)}">${escapeHtml(f.label)}${f.ret !== null ? `<span class="rt-fr-val">→ ${escapeHtml(f.ret)}</span>` : ''}</div>`);
+    const sh = `<div class="rt-stack-title">call stack</div>${rows.length ? rows.join('') : '<div class="bst-stack-empty">(no tree method running)</div>'}`;
+    if (v.stack._html !== sh) { v.stack.innerHTML = sh; v.stack._html = sh; }
+
+    v.result.hidden = !out.result;
+    if (out.result) {
+      const items = out.result.items;
+      const rh = `<span class="bst-result-name">${escapeHtml(out.result.name)} =</span> [${items.map((k, n) => `<span class="bst-chip${n === items.length - 1 && op && op.live ? ' bst-chip-new' : ''}">${escapeHtml(label(k, 10))}</span>`).join(', ')}]`;
+      if (v.result._html !== rh) { v.result.innerHTML = rh; v.result._html = rh; }
+    }
+    setLegend(v, cfg.legend);
   }
-
-  const rows = out.stack.map((f) => `<div class="rt-fr${f.ret !== null ? ' rt-fr-ret' : f.active ? ' rt-fr-active' : ''}" title="${escapeHtml(f.label)}">${escapeHtml(f.label)}${f.ret !== null ? `<span class="rt-fr-val">→ ${escapeHtml(f.ret)}</span>` : ''}</div>`);
-  const sh = `<div class="rt-stack-title">call stack</div>${rows.length ? rows.join('') : '<div class="bst-stack-empty">(no tree method running)</div>'}`;
-  if (v.stack._html !== sh) { v.stack.innerHTML = sh; v.stack._html = sh; }
-
-  v.result.hidden = !out.result;
-  if (out.result) {
-    const items = out.result.items;
-    const rh = `<span class="bst-result-name">${escapeHtml(out.result.name)} =</span> [${items.map((k, n) => `<span class="bst-chip${n === items.length - 1 && op && op.live ? ' bst-chip-new' : ''}">${escapeHtml(label(k, 10))}</span>`).join(', ')}]`;
-    if (v.result._html !== rh) { v.result.innerHTML = rh; v.result._html = rh; }
-  }
-
-  setLegend(v, [
-    ['bst-sw-path', 'on the call path'],
-    ['bst-sw-active', 'current node'],
-    ['bst-sw-found', 'found / answer'],
-    ['bst-sw-ghost', 'None child reached'],
-    ['bst-sw-err', 'miss / duplicate'],
-    ['ll-sw-arrow', 'link changed this step'],
-  ]);
+  return { found, render };
 }
+
+const BST_LEGEND = [
+  ['bst-sw-path', 'on the call path'],
+  ['bst-sw-active', 'current node'],
+  ['bst-sw-found', 'found / answer'],
+  ['bst-sw-ghost', 'None child reached'],
+  ['bst-sw-err', 'miss / duplicate'],
+  ['ll-sw-arrow', 'link changed this step'],
+];
+const bstPane = makeTreePane({
+  analyse, frameAt, treeFound, tabKey: 'tabBst', bodyKey: 'bstBody', tabId: 'bst', announcedKey: 'bstAnnounced',
+  noTree: 'No Binary Search Tree found — needs a class with root and nodes with left/right.', legend: BST_LEGEND,
+});
+export const bstFound = bstPane.found;
+export const renderBstPanel = bstPane.render;
+export { BST_LEGEND };
