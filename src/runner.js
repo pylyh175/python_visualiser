@@ -31,6 +31,7 @@ export function resetRun() {
   state.hchainAnnounced = false;
   state.bstAnnounced = false;
   state.avlAnnounced = false;
+  state.rbtAnnounced = false;
   state.twoPointersAnnounced = false;
   state.reverseAnnounced = false;
   state.palindromeAnnounced = false;

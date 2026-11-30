@@ -46,6 +46,7 @@ export const state = {
   hchainAnnounced: false, // the one-time auto-switch to the chaining hash table panel
   bstAnnounced: false, // the one-time auto-switch to the Binary Search Tree panel
   avlAnnounced: false, // the one-time auto-switch to the AVL Tree panel
+  rbtAnnounced: false, // the one-time auto-switch to the Red-Black Tree panel
   twoPointersAnnounced: false, // the one-time auto-advance of the generic two-pointers pane
   reverseAnnounced: false,// the one-time auto-switch to the reverse panel
   palindromeAnnounced: false, // the one-time auto-switch to the palindrome panel
