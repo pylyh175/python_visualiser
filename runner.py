@@ -603,8 +603,12 @@ def __viz_run(code):
                         node["items"].append([k, {"more": __viz_chain_len(v, k)}])
                     else:
                         node["items"].append([k, __viz_mem_node(v, depth, mem)])
-                elif type(v) is list and v and all(type(x) is type(value) for x in v):
+                elif type(v) is list and any(type(x) is type(value) for x in v) \
+                        and all(x is None or type(x) is type(value) for x in v):
+                    # TrieNode.children = [None] * 26 too (2026-11-30 trie design)
                     node["items"].append([k, __viz_mem_same_list(v, depth, mem)])
+                elif type(v) is dict and v and all(type(x) is type(value) for x in v.values()):
+                    node["items"].append([k, __viz_mem_same_list(v, depth, mem)])   # {letter: node}
                 else:
                     node["items"].append([k, __viz_mem_node(v, depth + 1, mem)])
         if n > MEM_MAX_ITEMS:
@@ -619,12 +623,15 @@ def __viz_run(code):
         if oid in mem["emitted"]:
             return {"ref": oid}
         mem["emitted"].add(oid)
-        node = {"t": "list", "items": []}
-        for n, x in enumerate(lst[:MEM_MAX_ITEMS]):
-            if len(mem["emitted"]) >= MEM_MAX_LINKED and __viz_obj_oid(x) not in mem["emitted"]:
+        is_dict = isinstance(lst, dict)
+        node = {"t": "dict" if is_dict else "list", "items": []}
+        pairs = list(lst.items()) if is_dict else list(enumerate(lst))
+        for n, (key, x) in enumerate(pairs[:MEM_MAX_ITEMS]):
+            if x is not None and len(mem["emitted"]) >= MEM_MAX_LINKED and __viz_obj_oid(x) not in mem["emitted"]:
                 node["items"].append({"more": len(lst) - n})
                 break
-            node["items"].append(__viz_mem_node(x, depth, mem))
+            item = __viz_mem_node(x, depth, mem)
+            node["items"].append([(key if isinstance(key, str) else str(key))[:60], item] if is_dict else item)
         else:
             if len(lst) > MEM_MAX_ITEMS:
                 node["items"].append({"more": len(lst) - MEM_MAX_ITEMS})
