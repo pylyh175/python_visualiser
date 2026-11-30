@@ -15,7 +15,11 @@
    the view model carries `links` it draws every link (new / cut / path /
    tall marks), `freeze` holds node positions during a rotation, `hb` / `bf`
    fill the height and balance badges, `nullChip` marks an empty middle and
-   `rot` draws the rotation arrow around the pivot. */
+   `rot` draws the rotation arrow around the pivot. The Red-Black pane
+   (2026-11-30 RB design) adds `rules` (the ①–④ strip), `chain` /
+   `subBadge` (the case chain), `parentLinks` (dashed upward arrows for a
+   parent link set this step), link `label`s, slot `sub` text and
+   `counters.extra`. */
 
 import { state } from '../state.js';
 import { els } from '../dom.js';
@@ -47,6 +51,7 @@ function ensureView(body, cfg) {
   body.innerHTML = `
     <div class="tp-strip bst-strip"></div>
     <div class="tp-caption" aria-live="polite"></div>
+    <div class="rb-rules" hidden></div>
     <div class="bst-main">
       <div class="bst-scroll">
         <svg class="bst-svg" xmlns="${SVGNS}"><defs><marker id="${cfg.tabId}-arrow" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" class="avl-arrowhead"></path></marker></defs><g class="bst-edges"></g><g class="bst-over"></g><g class="bst-nodes"></g><g class="bst-tags"></g><g class="bst-fly"></g></svg>
@@ -57,10 +62,10 @@ function ensureView(body, cfg) {
     <div class="tp-legend"></div>`;
   const q = (s) => body.querySelector(s);
   const v = {
-    body, strip: q('.bst-strip'), caption: q('.tp-caption'), main: q('.bst-main'), scroll: q('.bst-scroll'),
+    body, strip: q('.bst-strip'), caption: q('.tp-caption'), rules: q('.rb-rules'), main: q('.bst-main'), scroll: q('.bst-scroll'),
     svg: q('.bst-svg'), gEdges: q('.bst-edges'), gOver: q('.bst-over'), gNodes: q('.bst-nodes'), gTags: q('.bst-tags'), gFly: q('.bst-fly'),
     stack: q('.bst-stack'), result: q('.bst-result'), legend: q('.tp-legend'),
-    nodeEls: new Map(), edgeEls: new Map(), tagEls: new Map(), flights: [], lastStep: -1, stepsRef: null, legendHtml: null,
+    nodeEls: new Map(), edgeEls: new Map(), tagEls: new Map(), labelEls: new Map(), flights: [], lastStep: -1, stepsRef: null, legendHtml: null,
     arrowId: `${cfg.tabId}-arrow`, top: cfg.top || TOP, chipEl: null, rotEl: null,
   };
   if (typeof ResizeObserver !== 'undefined') {
@@ -99,7 +104,7 @@ function layout(t, slot, top = TOP) {
   let maxD = 0;
   for (const it of items) {
     const k = it.node ? label(it.node.key, 8) : 'None';
-    const s = it.node && it.node.hasItem !== false ? label(it.node.item, 8) : '';
+    const s = it.node && it.node.hasItem !== false ? label(it.node.item, 8) : (it.ghost && slot && slot.sub) || '';
     it.label = it.node && it.node.hasKey === false ? '…' : k;
     it.sub = s;
     it.w = Math.max(40, Math.max(it.label.length, s.length) * CHAR_W + 16);
@@ -178,7 +183,26 @@ function drawTree(v, out, newStep, ms) {
       const p = L.byKey.get(`n${l.from}`), c = L.byKey.get(`n${l.to}`);
       if (p && c) putEdge(`C${l.from}.${l.side}`, p, c, 'bst-edge avl-edge-cut', false);
     }
+    for (const u of out.parentLinks || []) {
+      const c = L.byKey.get(`n${u.from}`), p = L.byKey.get(`n${u.to}`);
+      if (p && c) putEdge(`P${u.from}`, c, p, 'bst-edge rb-uplink', true);
+    }
   }
+  // Link labels (e.g. "−1 black" on the short side).
+  const seenL = new Set();
+  for (const l of out.links || []) {
+    if (!l.label) continue;
+    const p = L.byKey.get(`n${l.from}`), c = L.byKey.get(`n${l.to}`);
+    if (!p || !c) continue;
+    const k = `${l.from}.${l.side}`;
+    seenL.add(k);
+    let tx = v.labelEls.get(k);
+    if (!tx) { tx = svgEl('text', { class: 'rb-edge-label', 'text-anchor': 'middle' }); v.gOver.appendChild(tx); v.labelEls.set(k, tx); }
+    tx.setAttribute('x', (p.x + c.x) / 2 + (c.x < p.x ? -14 : 14));
+    tx.setAttribute('y', (p.y + NODE_H + c.y) / 2);
+    tx.textContent = l.label;
+  }
+  for (const [k, tx] of v.labelEls) if (!seenL.has(k)) { tx.remove(); v.labelEls.delete(k); }
   for (const it of L.items) {
     if (!it.parent) continue;
     if (out.links && !(it.ghost || (out.slot && it.key === `n${out.slot.oid}`))) continue;
@@ -248,11 +272,11 @@ function drawTree(v, out, newStep, ms) {
     if (tk.textContent !== it.label) tk.textContent = it.label;
     if (ti.textContent !== it.sub) ti.textContent = it.sub;
     const hs = !it.ghost && out.hb ? out.hb.get(oid) : undefined;
-    const hv = it.ghost ? undefined : out.hb ? (hs ? hs.h : undefined) : out.heights.get(oid);
+    const hv = it.ghost ? undefined : out.hb ? (hs ? (hs.text !== undefined ? hs.text : hs.h) : undefined) : out.heights.get(oid);
     hb.classList.toggle('avl-stale', !!(hs && hs.stale));
     hb.style.display = hv === undefined ? 'none' : '';
     if (hv !== undefined) {
-      const txt = `h=${hv}`;
+      const txt = typeof hv === 'string' ? hv : `h=${hv}`;
       const bw = txt.length * 6 + 8;
       hb.setAttribute('transform', `translate(${it.w / 2 - 4}, 0)`);
       hb.firstChild.setAttribute('x', -bw / 2); hb.firstChild.setAttribute('width', bw);
@@ -449,7 +473,7 @@ export function makeTreePane(cfg) {
     const sameRun = v.stepsRef === state.steps;
     if (!sameRun) {
       v.gEdges.innerHTML = ''; v.gOver.innerHTML = ''; v.gNodes.innerHTML = ''; v.gTags.innerHTML = ''; v.gFly.innerHTML = '';
-      v.nodeEls.clear(); v.edgeEls.clear(); v.tagEls.clear();
+      v.nodeEls.clear(); v.edgeEls.clear(); v.tagEls.clear(); v.labelEls.clear();
       v.chipEl = null; v.rotEl = null;
     }
     const forward = sameRun && state.idx === v.lastStep + 1;
@@ -472,7 +496,16 @@ export function makeTreePane(cfg) {
       ${out.badge ? `<span class="tp-badge ${out.badge.kind === 'err' ? 'ht-badge-err' : 'tp-badge-good'}">${escapeHtml(out.badge.text)}</span>` : ''}
       ${out.caseBadge ? `<span class="tp-badge tp-badge-warn">${escapeHtml(out.caseBadge)}</span>` : ''}
       ${out.rotBadge ? `<span class="tp-badge avl-badge-rot">${escapeHtml(out.rotBadge)}</span>` : ''}
-      ${c ? `<span class="bst-counters">${escapeHtml(c.sizeName)} <b>${c.size}</b><span class="rt-dot">·</span>height <b>${c.height}</b>${op ? `<span class="rt-dot">·</span>visited <b>${c.visited}</b>` : ''}${op && c.rotations !== undefined ? `<span class="rt-dot">·</span>rotations <b>${c.rotations}</b>` : ''}</span>` : ''}`;
+      ${out.chain ? `<span class="tp-badge avl-badge-rot rb-chain">${out.chain.map((e) => (e.current ? `<b>${escapeHtml(e.text)}</b>` : escapeHtml(e.short))).join(' → ')}</span>` : ''}
+      ${out.subBadge ? `<span class="tp-badge rb-sub">${escapeHtml(out.subBadge)}</span>` : ''}
+      ${c ? `<span class="bst-counters">${escapeHtml(c.sizeName)} <b>${c.size}</b><span class="rt-dot">·</span>height <b>${c.height}</b>${op ? `<span class="rt-dot">·</span>visited <b>${c.visited}</b>` : ''}${op && c.rotations !== undefined ? `<span class="rt-dot">·</span>rotations <b>${c.rotations}</b>` : ''}${(c.extra || []).map(([k, n]) => `<span class="rt-dot">·</span>${escapeHtml(k)} <b>${n}</b>`).join('')}</span>` : ''}`;
+    v.rules.hidden = !out.rules;
+    if (out.rules) {
+      const rh = out.rules.paused
+        ? `<span class="rb-rule rb-rule-paused">rules 1–4 paused during rotation</span>`
+        : out.rules.items.map((x) => `<span class="rb-rule ${x.ok ? 'rb-rule-ok' : 'rb-rule-bad'}">${x.ok ? '✓' : '✗'} rule ${x.n}: ${escapeHtml(x.text)}</span>`).join('');
+      if (v.rules._html !== rh) { v.rules.innerHTML = rh; v.rules._html = rh; }
+    }
     setCaption(v, out.caption);
 
     if (out.tree) {
