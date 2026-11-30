@@ -516,6 +516,9 @@ def __viz_run(code):
     # design, Q8); this caps the nodes a step may hold before such a link
     # is cut to {"more": n}.
     MEM_MAX_LINKED = 100
+    # A list attribute whose items are all instances of the owner's class
+    # (BTreeNode.children) is the n-ary form of such a link: the list and
+    # its nodes cost no depth either (2026-11-30 B-tree design, Q15).
 
     def __viz_mem_classify(v):
         # Mirrors __viz_make_safe's branch order: containers and plain
@@ -579,10 +582,31 @@ def __viz_run(code):
                         node["items"].append([k, {"more": __viz_chain_len(v, k)}])
                     else:
                         node["items"].append([k, __viz_mem_node(v, depth, mem)])
+                elif type(v) is list and v and all(type(x) is type(value) for x in v):
+                    node["items"].append([k, __viz_mem_same_list(v, depth, mem)])
                 else:
                     node["items"].append([k, __viz_mem_node(v, depth + 1, mem)])
         if n > MEM_MAX_ITEMS:
             node["items"].append({"more": n - MEM_MAX_ITEMS})
+        mem["nodes"][str(oid)] = node
+        return {"ref": oid}
+
+    def __viz_mem_same_list(lst, depth, mem):
+        # A list of the owner's own class: registered like any list, but its
+        # nodes stay at the owner's depth (still capped by MEM_MAX_LINKED).
+        oid = __viz_obj_oid(lst)
+        if oid in mem["emitted"]:
+            return {"ref": oid}
+        mem["emitted"].add(oid)
+        node = {"t": "list", "items": []}
+        for n, x in enumerate(lst[:MEM_MAX_ITEMS]):
+            if len(mem["emitted"]) >= MEM_MAX_LINKED and __viz_obj_oid(x) not in mem["emitted"]:
+                node["items"].append({"more": len(lst) - n})
+                break
+            node["items"].append(__viz_mem_node(x, depth, mem))
+        else:
+            if len(lst) > MEM_MAX_ITEMS:
+                node["items"].append({"more": len(lst) - MEM_MAX_ITEMS})
         mem["nodes"][str(oid)] = node
         return {"ref": oid}
 
