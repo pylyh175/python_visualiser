@@ -11,13 +11,10 @@
    Buckets held as Python lists are not drawn (Q9). */
 
 import { escapeHtml } from '../utils.js';
-import {
-  ARRAY_NAMES, COUNT_NAMES, RESULT_NAMES,
-  isRef, attrsOf, same, pick, py, bare, h, analyseTables, snap, topId, live, inside,
-  scopeAt, loopOf, hashStrip, hashCaption,
-} from './hashShared.js';
+import { isRef, attrsOf, same, pick, py, bare, h, analyseTables, snap, topId, live, inside } from './traceKit.js';
+import { ARRAY_NAMES, COUNT_NAMES, RESULT_NAMES, scopeAt, loopOf, hashStrip, hashCaption, kindOf } from './hashShared.js';
 
-export { py, bare, tableFound } from './hashShared.js';
+export { py, bare, tableFound } from './traceKit.js';
 
 const NEXT_NAMES = ['next', 'link'];
 const KEY_NAMES = ['key', 'k'];
@@ -106,7 +103,7 @@ export function tableAt(step, oid) {
 }
 
 export function analyse(steps) {
-  const facts = analyseTables(steps, tableAt);
+  const facts = analyseTables(steps, tableAt, kindOf);
   // The node class per table: the first shape seen anywhere in the trace
   // (an empty table has none yet, but its new node still needs drawing).
   facts.shapes = new Map();

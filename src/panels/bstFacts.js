@@ -9,7 +9,7 @@
    shortcut: attribute, method and local NAMES below; upgrade to structural
    detection if learners' code uses other names. */
 
-import { isRef, attrsOf, same, pick, py, h, analyseTables, snap, topId, inside } from './hashShared.js';
+import { isRef, attrsOf, same, pick, py, h, analyseTables, snap, topId, inside, SIZE_NAMES, linkCalls } from './traceKit.js';
 
 export { py };
 
@@ -18,7 +18,7 @@ export const LEFT_NAMES = ['left', '_left'];
 export const RIGHT_NAMES = ['right', '_right'];
 export const KEY_NAMES = ['key', 'k', 'val', 'value', 'data'];
 export const ITEM_NAMES = ['item', 'value', 'data', 'val'];
-export const SIZE_NAMES = ['length', 'size', 'count', 'n', '_length', '_size'];
+export { SIZE_NAMES };
 export const KEY_ARG_NAMES = ['key', 'k', 'target'];
 export const CUR_NAMES = ['current', 'node', 'cur', 'curr', 'subtree', 'root', 'n', 't'];
 export const RESULT_NAMES = ['result', 'res', 'out', 'keys', 'items'];
@@ -166,13 +166,11 @@ export function analyse(steps, kindFn = bstKind) {
     if (!last || last[1] !== oid) c.track.push([i, oid]);
   }
   F.recursive = new Set();
-  F.kids = new Map();
   for (const c of F.calls.values()) {
     const p = F.calls.get(c.parent);
     if (p && p.fn === c.fn) F.recursive.add(c.fn);
-    if (p) { if (!F.kids.has(p.id)) F.kids.set(p.id, []); F.kids.get(p.id).push(c); }
   }
-  for (const list of F.kids.values()) list.sort((a, b) => a.start - b.start);
+  linkCalls(F);
   for (const c of F.calls.values()) {
     c.startNode = c.track.length ? c.track[0][1] : undefined;
     const t = c.startNode ? snap(F, c.oid, c.start) : null;

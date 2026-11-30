@@ -11,13 +11,11 @@
    other names. */
 
 import { escapeHtml } from '../utils.js';
-import {
-  ARRAY_NAMES, COUNT_NAMES, SCAN_INDEX_NAMES, SCAN_ITEM_NAMES, RESULT_NAMES,
-  isRef, attrsOf, same, pick, py, h, analyseTables, snap, topId, live, inside,
-  scopeAt, loopOf, hashStrip, hashCaption,
-} from './hashShared.js';
+import { isRef, attrsOf, same, pick, py, h, analyseTables, snap, topId, live, inside } from './traceKit.js';
+import { ARRAY_NAMES, COUNT_NAMES, SCAN_INDEX_NAMES, SCAN_ITEM_NAMES, RESULT_NAMES, scopeAt, loopOf, hashStrip, hashCaption, kindOf } from './hashShared.js';
 
-export { py, bare, kindOf, tableFound, ARRAY_NAMES, COUNT_NAMES } from './hashShared.js';
+export { py, bare, tableFound } from './traceKit.js';
+export { kindOf, ARRAY_NAMES, COUNT_NAMES } from './hashShared.js';
 
 const POS_NAMES = ['position', 'pos', 'index', 'idx', 'i'];
 
@@ -111,7 +109,7 @@ function trailOf(facts, p, i) {
 }
 
 
-export const analyse = (steps) => analyseTables(steps, tableAt);
+export const analyse = (steps) => analyseTables(steps, tableAt, kindOf);
 
 // Everything the renderer draws at step i.
 export function frameAt(facts, i) {

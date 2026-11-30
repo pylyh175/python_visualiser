@@ -16,7 +16,7 @@
    shortcut: method, attribute and local NAMES below; upgrade to structural
    detection if learners' code uses other names. */
 
-import { attrsOf, py, h, snap, inside } from './hashShared.js';
+import { attrsOf, py, h, snap, inside } from './traceKit.js';
 import { analyse as bstAnalyse, frameAt as bstFrameAt, bstKind, nodeOf, opAt, stackCalls } from './bstFacts.js';
 import {
   SIDES, kk, escHtml, muted, sameKey, realH, buildGraphs, analyseRotations, rotationView, rotCaption, lastLocals, retOid,

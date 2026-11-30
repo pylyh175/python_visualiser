@@ -1,12 +1,13 @@
-/* ═══════════════ Hash table shared trace kit (2026-11-28 chaining design, Q3) ═══════════════
-   Pure helpers both hash-table visualisers use: the call / scope bookkeeping
-   (one pass over the trace), the hash strip and its caption, and Python
-   spelling of tracer values. Linear probing (hashtableFacts.js) and separate
+/* ═══════════════ Hash table shared helpers (2026-11-28 chaining design, Q3) ═══════════════
+   Pure helpers both hash-table visualisers use: method names, the scope
+   bookkeeping, the hash strip and its caption (the generic trace reading
+   lives in traceKit.js). Linear probing (hashtableFacts.js) and separate
    chaining (chainingFacts.js) pass their own table detector to analyseTables.
    shortcut: method and local NAMES below; upgrade to structural detection
    if learners' code uses other names. */
 
 import { escapeHtml } from '../utils.js';
+import { pick, py, h, topId, live } from './traceKit.js';
 
 export const ARRAY_NAMES = ['array', 'table', 'slots', 'buckets', 'data'];
 export const COUNT_NAMES = ['count', 'size', 'length', 'n'];
@@ -30,120 +31,10 @@ export const SCAN_INDEX_NAMES = ['index', 'x', 'i', 'position', 'idx'];
 export const SCAN_ITEM_NAMES = ['item', 'entry', 'slot', 'pair'];
 export const RESULT_NAMES = ['result', 'res', 'lines', 'out'];
 
-export const isRef = (x) => !!x && typeof x === 'object' && !Array.isArray(x) && 'ref' in x;
-export const attrsOf = (node) => new Map((node && node.items || []).filter(Array.isArray));
-export const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-export const pick = (obj, names) => names.find((n) => obj && Object.prototype.hasOwnProperty.call(obj, n));
-
 export function kindOf(fn) {
   for (const [kind, names] of Object.entries(OP_NAMES)) if (names.includes(fn)) return kind;
   return null;
 }
-
-// Python spelling of a tracer JSON value (captions, badges).
-export function py(x, cap = 40) {
-  let s;
-  if (x === null || x === undefined) s = 'None';
-  else if (typeof x === 'boolean') s = x ? 'True' : 'False';
-  else if (typeof x === 'string') s = `'${x.replace(/\n/g, '\\n')}'`;
-  else if (Array.isArray(x)) {
-    const tuple = x[0] === '(tuple)';
-    const items = (tuple ? x.slice(1) : x).map((v) => py(v, cap));
-    s = tuple ? `(${items.join(', ')}${items.length === 1 ? ',' : ''})` : `[${items.join(', ')}]`;
-  } else if (typeof x === 'object') s = JSON.stringify(x);
-  else s = String(x);
-  return s.length > cap ? s.slice(0, cap) + '…' : s;
-}
-// Inside a slot: strings bare (`fig: 1`), everything else in Python spelling.
-export const bare = (x, cap = 10) => (typeof x === 'string' ? (x.length > cap ? x.slice(0, cap) + '…' : x) : py(x, cap));
-export const h = (x, cap) => escapeHtml(py(x, cap));
-
-// One pass over the trace: the tables (first-appearance order), every call
-// on a table (with its nearest operation ancestor), returns and exceptions.
-// kindFn: method name → operation kind (null = not tracked); the BST
-// visualiser passes its own name lists.
-export function analyseTables(steps, tableAt, kindFn = kindOf) {
-  const tables = [];
-  const tableIds = new Set();
-  const calls = new Map();
-  for (let i = 0; i < steps.length; i++) {
-    const st = steps[i];
-    const mem = st.mem;
-    if (mem && mem.nodes) {
-      for (const [id, node] of Object.entries(mem.nodes)) {
-        if (node.t !== 'inst' || tableIds.has(id)) continue;
-        if (tableAt(st, id)) { tableIds.add(id); tables.push({ oid: id, first: i, name: null }); }
-      }
-    }
-    const stack = st.stack || [];
-    stack.forEach((e, k) => {
-      let c = calls.get(e.id);
-      if (!c) {
-        const parent = k > 0 ? calls.get(stack[k - 1].id) : null;
-        c = {
-          id: e.id, fn: e.fn, args: e.args || {}, oid: e.oid != null ? String(e.oid) : null,
-          kind: kindFn(e.fn), start: i, end: i, parent: parent ? parent.id : null,
-        };
-        calls.set(e.id, c);
-      }
-      c.end = i;
-    });
-    for (const r of st.ret || []) { const c = calls.get(r.id); if (c) { c.ret = r.value; c.hasRet = true; c.retAt = i; } }
-    for (const x of st.exc || []) { const c = calls.get(x.id); if (c) { c.exc = x.exc; c.excAt = i; } }
-  }
-  // Keep only calls on a table; link each to its nearest operation ancestor.
-  const onTable = [...calls.values()].filter((c) => c.oid !== null && tableIds.has(c.oid) && c.kind);
-  const byId = new Map(onTable.map((c) => [c.id, c]));
-  for (const c of onTable) {
-    let p = c.parent;
-    c.op = null;
-    c.ancestors = new Set();
-    while (p !== null && p !== undefined) {
-      const pc = calls.get(p);
-      if (!pc) break;
-      c.ancestors.add(pc.id);
-      if (c.op === null && byId.has(pc.id) && pc.kind !== 'hash' && pc.kind !== 'probe') c.op = pc.id;
-      p = pc.parent;
-    }
-    c.key = firstArg(c.args);
-  }
-  // Scopes: operations, plus hash / probe calls made straight from user code.
-  const scopes = onTable.filter((c) => (c.kind !== 'hash' && c.kind !== 'probe') || c.op === null)
-    .sort((a, b) => a.start - b.start);
-  // Variable names: the first non-self root that points at each table.
-  for (const t of tables) {
-    for (let i = t.first; i < steps.length && !t.name; i++) {
-      const roots = (steps[i].mem && steps[i].mem.roots) || {};
-      for (const [n, r] of Object.entries(roots)) if (n !== 'self' && isRef(r) && String(r.ref) === t.oid) { t.name = n; break; }
-    }
-    t.name = t.name || 'table';
-  }
-  return { steps, tables, calls: byId, scopes, snapCache: new Map(), tableAt };
-}
-
-export function firstArg(args) {
-  const e = Object.entries(args || {}).find(([k]) => k !== 'self');
-  return e ? e[1] : undefined;
-}
-
-export const tableFound = (facts) => facts.tables.length > 0;
-
-// The table as of step i (walking back to the last step that recorded it).
-export function snap(facts, oid, i) {
-  const k = `${oid}@${i}`;
-  if (facts.snapCache.has(k)) return facts.snapCache.get(k);
-  let out = null;
-  for (let s = i; s >= 0; s--) {
-    const t = facts.tableAt(facts.steps[s], oid);
-    if (t) { out = t; break; }
-  }
-  facts.snapCache.set(k, out);
-  return out;
-}
-
-export const topId = (step) => { const st = step.stack || []; return st.length ? st[st.length - 1].id : null; };
-export const live = (c, i) => c.start <= i && i <= c.end;
-export const inside = (c, scope) => c.id === scope.id || c.ancestors.has(scope.id);
 
 // The operation the step belongs to: the innermost live operation frame on a
 // table; else the last one that ended (it lingers until the next starts).

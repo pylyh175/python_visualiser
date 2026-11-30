@@ -13,7 +13,7 @@
    shortcut: attribute, method and local NAMES below; upgrade to structural
    detection if learners' code uses other names. */
 
-import { isRef, attrsOf, py, h, analyseTables, snap, topId, inside } from './hashShared.js';
+import { isRef, attrsOf, py, h, analyseTables, snap, topId, inside, SIZE_NAMES, linkCalls, lastLocals as kitLastLocals } from './traceKit.js';
 
 export { py };
 
@@ -21,7 +21,6 @@ export const ROOT_NAMES = ['root', '_root'];
 export const T_NAMES = ['t', 'min_degree', 'order', 'degree', '_t'];
 export const KEYS_NAMES = ['keys', '_keys', 'key_list'];
 export const KIDS_NAMES = ['children', 'child', 'kids', '_children'];
-const SIZE_NAMES = ['length', 'size', 'count', 'n', '_length', '_size'];
 const NODE_ARGS = ['node', 'x', 'parent', 'current', 'cur', 'n'];
 const KEY_ARGS = ['key', 'k', 'target', 'value'];
 const KINDS = {
@@ -128,7 +127,7 @@ function localsAt(F, i) {
   }
   return { nodes, vals };
 }
-export const lastLocals = (c, i) => { let m = null; for (const [s, x] of c.locals || []) { if (s > i) break; m = x; } return m || { nodes: {}, vals: {} }; };
+export const lastLocals = (c, i) => kitLastLocals(c, i, { nodes: {}, vals: {} });
 
 const fmt = (keys) => `[${(keys || []).map((k) => py(k, 8)).join(', ')}]`;
 const hk = (keys) => h(fmt(keys).slice(1, -1) === '' ? '[]' : fmt(keys), 60).replace(/^'|'$/g, '');
@@ -144,13 +143,8 @@ export function analyse(steps) {
   F.shape = shape;
   if (!shape) { F.G = steps.map(() => new Map()); return F; }
   buildG(F);
-  F.kids = new Map();
-  for (const c of F.calls.values()) {
-    c.locals = [];
-    const p = F.calls.get(c.parent);
-    if (p) { if (!F.kids.has(p.id)) F.kids.set(p.id, []); F.kids.get(p.id).push(c); }
-  }
-  for (const list of F.kids.values()) list.sort((a, b) => a.start - b.start);
+  linkCalls(F);
+  for (const c of F.calls.values()) c.locals = [];
   for (let i = 0; i < steps.length; i++) {
     const c = F.calls.get(topId(steps[i]));
     if (!c) continue;
@@ -167,9 +161,6 @@ export function analyse(steps) {
     c.startNode = c.nodeArg ? first.nodes[c.nodeArg] : null;
     c.keyArg = KEY_ARGS.find((n) => n in c.args) || null;
     c.key = c.keyArg ? c.args[c.keyArg] : undefined;
-    let op = c;
-    while (op.op !== null && F.calls.get(op.op)) op = F.calls.get(op.op);
-    c.top = op;
   }
   F.freezes = [...F.calls.values()].filter((c) => LIST_OPS.includes(c.kind))
     .map((c) => ({ c, start: c.start, end: c.hasRet ? c.retAt : c.end + 1 }));

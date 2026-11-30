@@ -16,12 +16,11 @@
    shortcut: attribute, method and local NAMES below; upgrade to structural
    detection if learners' code uses other names. */
 
-import { isRef, attrsOf, py, analyseTables, snap, topId, inside, same } from './hashShared.js';
+import { isRef, attrsOf, py, analyseTables, snap, topId, inside, same, plural, SIZE_NAMES, visibleAt, ownLocals, lastLocals, linkCalls } from './traceKit.js';
 
 export { py };
 
 export const MIN_NAMES = ['min_node', 'min', 'minimum', 'min_root', '_min', '_min_node'];
-const SIZE_NAMES = ['size', 'n', 'num_nodes', 'count', 'length', '_size', 'total_nodes'];
 const F_KEY = ['key', 'value', 'priority', 'val'];
 const F_DEG = ['degree', 'rank'];
 const F_MARK = ['mark', 'marked'];
@@ -111,29 +110,6 @@ function buildG(F) {
   }
 }
 
-// ── locals ──
-// Every visible name at step i: {node}, {ref} (another instance), {list} (items
-// {node} / {ref} / scalars) or {val} (scalars, None, ±inf).
-function visibleAt(F, i) {
-  const st = F.steps[i];
-  const roots = (st.mem && st.mem.roots) || {};
-  const nodes = (st.mem && st.mem.nodes) || {};
-  const G = F.G[i];
-  const out = {};
-  for (const [name, v] of Object.entries(st.locals || {})) {
-    if (name === 'self') continue;
-    const r = roots[name];
-    if (isRef(r)) {
-      const o = String(r.ref);
-      const nd = nodes[o];
-      if (G.has(o)) out[name] = { node: o };
-      else if (nd && nd.t === 'list') out[name] = { list: nd.items.map((x) => (isRef(x) ? (G.has(String(x.ref)) ? { node: String(x.ref) } : { ref: String(x.ref) }) : x)) };
-      else out[name] = { ref: o };
-    } else if (v === null || typeof v === 'number' || typeof v === 'boolean' || (typeof v === 'string' && /^-?inf$/.test(v))) out[name] = { val: v };
-  }
-  return out;
-}
-const lastLocals = (c, i) => { let m = null; for (const [s, x] of c.locals || []) { if (s > i) break; m = x; } return m || {}; };
 const nodeOf = (L, name) => (L[name] && L[name].node) || null;
 const listOf = (L) => { const e = Object.entries(L).find(([, x]) => x.list); return e ? { name: e[0], items: e[1].list } : null; };
 
@@ -145,7 +121,6 @@ const K = (G, o) => (o && G.get(o) ? `<b>${escHtml(keyStr(G.get(o).key))}</b>` :
 const KT = (G, o) => (o && G.get(o) ? keyStr(G.get(o).key) : 'None');
 const muted = (s) => `<span class="tp-cap-muted">${s}</span>`;
 const err = (s) => `<b class="bst-cap-err">${s}</b>`;
-const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
 function ringOf(G, start, cap = 400) {
   const out = [];
@@ -169,25 +144,14 @@ export function analyse(steps) {
   F.shape = shape;
   if (!shape) { F.G = steps.map(() => new Map()); F.struct = steps.map(() => ({ heaps: new Map(), kids: new Map() })); F.freezes = []; return F; }
   buildG(F);
-  F.kids = new Map();
-  for (const c of F.calls.values()) {
-    c.locals = [];
-    c.own = new Set(Object.keys(c.args).filter((k) => k !== 'self'));
-    const p = F.calls.get(c.parent);
-    if (p) { if (!F.kids.has(p.id)) F.kids.set(p.id, []); F.kids.get(p.id).push(c); }
-  }
-  for (const list of F.kids.values()) list.sort((a, b) => a.start - b.start);
-  for (let i = 0; i < steps.length; i++) {
-    const c = F.calls.get(topId(steps[i]));
-    if (!c) continue;
-    const vis = visibleAt(F, i);
-    if (!c.base) c.base = c.start > 0 ? visibleAt(F, c.start - 1) : {};
-    // The first step may carry stale locals of an earlier call: arguments only.
-    if (c.locals.length) for (const [k, x] of Object.entries(vis)) if (!c.own.has(k) && (!(k in c.base) || !same(c.base[k], x))) c.own.add(k);
-    const m = {};
-    for (const k of c.own) if (k in vis) m[k] = vis[k];
-    c.locals.push([i, m]);
-  }
+  linkCalls(F);
+  // Lists only (no tuples); strings count only as ±inf keys.
+  const vis = steps.map((_, i) => visibleAt(F, i, {
+    isNode: (k, o) => F.G[k].has(o),
+    scalar: (v) => v === null || typeof v === 'number' || typeof v === 'boolean' || (typeof v === 'string' && /^-?inf$/.test(v)),
+    tuples: false,
+  }));
+  ownLocals(F, vis, { bind: false });
   const heapIds = new Set(F.tables.map((t) => t.oid));
   for (const c of F.calls.values()) {
     const first = c.locals.length ? c.locals[0][1] : {};
@@ -199,9 +163,6 @@ export function analyse(steps) {
       if (first[k].ref && heapIds.has(first[k].ref)) c.heapArgs[k] = first[k].ref;
     }
     c.node = c.nodeArgs.node || c.nodeArgs.child || Object.values(c.nodeArgs)[0] || null;
-    let op = c;
-    while (op.op !== null && F.calls.get(op.op)) op = F.calls.get(op.op);
-    c.top = op;
     if (c.kind === 'ring') {
       const last = c.locals.length ? c.locals[c.locals.length - 1][1] : {};
       const l = listOf(last);

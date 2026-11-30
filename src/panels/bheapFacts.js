@@ -14,7 +14,7 @@
    shortcut: method and local NAMES below; upgrade to structural detection if
    learners' code uses other names. */
 
-import { isRef, attrsOf, py, analyseTables, snap, topId, inside, same } from './hashShared.js';
+import { isRef, attrsOf, py, analyseTables, snap, topId, inside, same, plural, visibleAt, ownLocals, lastLocals, linkCalls } from './traceKit.js';
 
 export { py };
 
@@ -57,50 +57,8 @@ function heapAt(step, oid) {
   return null;
 }
 
-// ── locals ──
-function visibleAt(F, i) {
-  const st = F.steps[i];
-  const roots = (st.mem && st.mem.roots) || {};
-  const nodes = (st.mem && st.mem.nodes) || {};
-  const out = {};
-  for (const [name, v] of Object.entries(st.locals || {})) {
-    if (name === 'self') continue;
-    const r = roots[name];
-    if (isRef(r)) {
-      const nd = nodes[String(r.ref)];
-      out[name] = nd && (nd.t === 'list' || nd.t === 'tuple') ? { list: nd.items } : { ref: String(r.ref) };
-    } else if (scalar(v)) out[name] = { val: v };
-  }
-  return out;
-}
-const lastLocals = (c, i) => { let m = null; for (const [s, x] of c.locals || []) { if (s > i) break; m = x; } return m || {}; };
 const num = (M, name) => (M[name] && typeof M[name].val === 'number' ? M[name].val : undefined);
 const val = (M, name) => (M[name] && 'val' in M[name] ? M[name].val : undefined);
-
-function ownPass(F, vis, withBind) {
-  for (const c of F.calls.values()) { c.locals = []; c.own = new Set(Object.keys(c.args).filter((k) => k !== 'self')); c.base = null; c.ran = new Set(); c.prevLine = null; }
-  for (let i = 0; i < F.steps.length; i++) {
-    const c = F.calls.get(topId(F.steps[i]));
-    if (!c) continue;
-    const v = vis[i];
-    if (!c.base) c.base = c.start > 0 ? vis[c.start - 1] : {};
-    if (c.locals.length) {
-      for (const [k, x] of Object.entries(v)) {
-        if (c.own.has(k)) continue;
-        if (!(k in c.base) || !same(c.base[k], x)) {
-          c.own.add(k);
-          if (!withBind) { const b = F.bind.get(c.fn) || new Map(); F.bind.set(c.fn, b); if (!b.has(k)) b.set(k, c.prevLine); }
-        }
-      }
-      if (withBind) for (const [k, line] of F.bind.get(c.fn) || []) if (!c.own.has(k) && k in v && c.ran.has(line)) c.own.add(k);
-    }
-    const m = {};
-    for (const k of c.own) if (k in v) m[k] = v[k];
-    c.locals.push([i, m]);
-    c.ran.add(F.steps[i].line);
-    c.prevLine = F.steps[i].line;
-  }
-}
 
 // ── tokens: identity for values that move (Q6) ──
 function buildTokens(F) {
@@ -157,20 +115,11 @@ export function analyse(steps) {
   const F = analyseTables(steps, (st, oid) => heapAt(st, oid), bheapKind);
   if (!F.tables.length) return F;
   buildTokens(F);
-  const vis = steps.map((_, i) => visibleAt(F, i));
-  F.bind = new Map();
-  ownPass(F, vis, false);
-  ownPass(F, vis, true);
-  F.kids = new Map();
-  for (const c of F.calls.values()) {
-    c.S = c.locals.map(([s]) => s);
-    const p = F.calls.get(c.parent);
-    if (p) { if (!F.kids.has(p.id)) F.kids.set(p.id, []); F.kids.get(p.id).push(c); }
-    let op = c;
-    while (op.op !== null && F.calls.get(op.op)) op = F.calls.get(op.op);
-    c.top = op;
-  }
-  for (const list of F.kids.values()) list.sort((a, b) => a.start - b.start);
+  // The heap list is reported raw ({list: items}); every scalar is a value.
+  const vis = steps.map((_, i) => visibleAt(F, i, { scalar }));
+  ownLocals(F, vis);
+  linkCalls(F);
+  for (const c of F.calls.values()) c.S = c.locals.map(([s]) => s);
   // Min or max (Q3): the order that holds between operations; the class name breaks a tie.
   let minOk = 0, maxOk = 0;
   for (let i = 0; i < steps.length; i++) {
@@ -318,7 +267,6 @@ function opFacts(F) {
 const escHtml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const muted = (s) => `<span class="tp-cap-muted">${s}</span>`;
 const err = (s) => `<b class="bst-cap-err">${s}</b>`;
-const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const B = (x) => `<b>${escHtml(py(x, 20))}</b>`;
 const heapName = (F, oid) => { const t = F.tables.find((x) => x.oid === oid); return t ? t.name : 'heap'; };
 function opLabel(F, op) {

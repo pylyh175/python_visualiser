@@ -15,7 +15,7 @@
    shortcut: method and local NAMES below; upgrade to structural detection if
    learners' code uses other names. */
 
-import { isRef, attrsOf, py, analyseTables, snap, topId, inside, same } from './hashShared.js';
+import { isRef, attrsOf, py, analyseTables, snap, topId, inside, same, plural, visibleAt, ownLocals, lastLocals, linkCalls } from './traceKit.js';
 
 export { py };
 
@@ -170,55 +170,10 @@ function buildStruct(F) {
 
 // ── locals ──
 // Every visible name at step i: {node}, {ref}, {list} or {val} (scalars, strings).
-function visibleAt(F, i) {
-  const st = F.steps[i];
-  const roots = (st.mem && st.mem.roots) || {};
-  const nodes = (st.mem && st.mem.nodes) || {};
-  const G = F.G[i];
-  const out = {};
-  for (const [name, v] of Object.entries(st.locals || {})) {
-    if (name === 'self') continue;
-    const r = roots[name];
-    if (isRef(r)) {
-      const o = String(r.ref);
-      const nd = nodes[o];
-      if (G.has(o)) out[name] = { node: o };
-      else if (nd && (nd.t === 'list' || nd.t === 'tuple')) out[name] = { list: nd.items.map((x) => (isRef(x) ? (G.has(String(x.ref)) ? { node: String(x.ref) } : { ref: String(x.ref) }) : x)) };
-      else out[name] = { ref: o };
-    } else if (v === null || typeof v === 'number' || typeof v === 'boolean' || typeof v === 'string') out[name] = { val: v };
-  }
-  return out;
-}
-const lastLocals = (c, i) => { let m = null; for (const [s, x] of c.locals || []) { if (s > i) break; m = x; } return m || {}; };
 const pickName = (M, names, test) => names.find((n) => M[n] && test(M[n]));
 const nodeOf = (M, names = NODE_NAMES) => { const n = pickName(M, names, (x) => 'node' in x || x.val === null); return n && M[n].node ? M[n].node : null; };
 const valOf = (M, names, type) => { const n = pickName(M, names, (x) => 'val' in x && (!type || typeof x.val === type)); return n ? M[n].val : undefined; };
 const listOf = (M, names = RESULT_NAMES) => { const n = pickName(M, names, (x) => 'list' in x); return n ? { name: n, items: M[n].list } : null; };
-
-function ownPass(F, vis, withBind) {
-  for (const c of F.calls.values()) { c.locals = []; c.own = new Set(Object.keys(c.args).filter((k) => k !== 'self')); c.base = null; c.ran = new Set(); c.prevLine = null; }
-  for (let i = 0; i < F.steps.length; i++) {
-    const c = F.calls.get(topId(F.steps[i]));
-    if (!c) continue;
-    const v = vis[i];
-    if (!c.base) c.base = c.start > 0 ? vis[c.start - 1] : {};
-    if (c.locals.length) {
-      for (const [k, x] of Object.entries(v)) {
-        if (c.own.has(k)) continue;
-        if (!(k in c.base) || !same(c.base[k], x)) {
-          c.own.add(k);
-          if (!withBind) { const b = F.bind.get(c.fn) || new Map(); F.bind.set(c.fn, b); if (!b.has(k)) b.set(k, c.prevLine); }
-        }
-      }
-      if (withBind) for (const [k, line] of F.bind.get(c.fn) || []) if (!c.own.has(k) && k in v && c.ran.has(line)) c.own.add(k);
-    }
-    const m = {};
-    for (const k of c.own) if (k in v) m[k] = v[k];
-    c.locals.push([i, m]);
-    c.ran.add(F.steps[i].line);
-    c.prevLine = F.steps[i].line;
-  }
-}
 
 // ── analysis ──
 export function analyse(steps) {
@@ -229,16 +184,9 @@ export function analyse(steps) {
   if (!shape) { F.G = steps.map(() => new Map()); F.struct = []; F.prunes = []; return F; }
   buildG(F);
   buildStruct(F);
-  const vis = steps.map((_, i) => visibleAt(F, i));
-  F.bind = new Map();
-  ownPass(F, vis, false);
-  ownPass(F, vis, true);
-  F.kids = new Map();
-  for (const c of F.calls.values()) {
-    const p = F.calls.get(c.parent);
-    if (p) { if (!F.kids.has(p.id)) F.kids.set(p.id, []); F.kids.get(p.id).push(c); }
-  }
-  for (const list of F.kids.values()) list.sort((a, b) => a.start - b.start);
+  const vis = steps.map((_, i) => visibleAt(F, i, { isNode: (k, o) => F.G[k].has(o) }));
+  ownLocals(F, vis);
+  linkCalls(F);
   // Loop lines per function: the first line that sees the loop variable, and the line before it.
   F.loops = new Map();
   for (const c of [...F.calls.values()].sort((a, b) => a.start - b.start)) {
@@ -256,9 +204,6 @@ export function analyse(steps) {
     const lp = F.loops.get(c.fn);
     c.body = lp ? lp.body : null;
     c.head = lp ? lp.head : null;
-    let op = c;
-    while (op.op !== null && F.calls.get(op.op)) op = F.calls.get(op.op);
-    c.top = op;
   }
   // A find that fell off the trie: where, and on which letter.
   for (const c of F.calls.values()) {
@@ -379,7 +324,6 @@ function opFacts(F) {
 const escHtml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const muted = (s) => `<span class="tp-cap-muted">${s}</span>`;
 const err = (s) => `<b class="bst-cap-err">${s}</b>`;
-const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const q = (s) => `"${escHtml(s)}"`;
 const ql = (s) => `'${escHtml(s)}'`;
 const valText = (F, i, v) => {

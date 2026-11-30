@@ -15,7 +15,7 @@
      return chips resolved through G;
    - rotCaption: the line-by-line caption inside a rotation. */
 
-import { isRef, attrsOf, py, h, snap, topId } from './hashShared.js';
+import { isRef, attrsOf, py, h, snap, topId, lastLocals } from './traceKit.js';
 import { nodeOf, parseKey } from './bstFacts.js';
 
 export const SIDES = ['left', 'right'];
@@ -119,11 +119,7 @@ export function trackLocals(F, pick) {
     c.locals.push([i, m]);
   }
 }
-export const lastLocals = (c, i) => {
-  let m = null;
-  for (const [s, x] of c.locals || []) { if (s > i) break; m = x; }
-  return m || {};
-};
+export { lastLocals };
 
 export function analyseRotations(F) {
   const steps = F.steps;
