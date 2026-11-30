@@ -84,6 +84,14 @@ To stop the server, close its minimized console window.
   name the relink; delete shows case 1 / 2 / 3 with the successor key flying
   into place; `height` and `in_order` fill in badges and a result strip; a
   call-stack column and size / height / visited counters sit alongside.
+- **AVL Tree** — the BST pane plus an `h` (stored height) and `bf` (balance)
+  badge on every node; each ancestor shows its height formula and balance
+  check on the way up. An imbalance gets a red ring, its taller side shaded,
+  the arithmetic in the caption and a case badge (Left-Left / Right-Right /
+  Left-Right / Right-Left, double rotations as step 1 and 2). Rotations play
+  line by line with positions frozen: `current` / `new_root` / `middle` tags,
+  cut links dashed red, new links green, a ↻ / ↺ arrow and a `None` chip for
+  an empty middle; when the parent relinks, the tree glides into its new shape.
 - **Two Pointers** — generic two-pointer animation (e.g. two-sum, remove
   duplicates); cell windowing keeps both pointers in view on narrow screens;
   reverse array and palindrome sub-modes.
@@ -110,7 +118,7 @@ Implemented (v1 + DSA visualisers):
 - stepper UI, arrows, output and variables visualisation for single-file scripts
 - recursion tree, stack, queue, two pointers, container visualisers
 - hash table (linear probing, separate chaining) visualisers
-- binary search tree visualiser
+- binary search tree, AVL tree visualisers
 - responsive layouts: stacked (phone/tablet) with bottom dock + swipe step,
   split (laptop/monitor) side-by-side; CSS device tokens
 - class cards in Variables panel with call facts (×N calls, last return, exceptions)
