@@ -252,8 +252,12 @@ def __viz_signature(fn, drop_first=False):
     return _viz_sig_drop_first(sig) if drop_first else sig
 
 
-def __viz_make_safe(value, depth=0):
-    """Convert a Python value into something JSON-representable (truncated)."""
+def __viz_make_safe(value, depth=0, budget=MAX_STR):
+    """Convert a Python value into something JSON-representable (truncated).
+
+    budget: how many leading characters of an instance's text the caller can
+    show; attributes past it are not rendered (the text is cut anyway).
+    """
     if depth > 5:
         return "…"
     if value is None or isinstance(value, bool):
@@ -321,18 +325,35 @@ def __viz_make_safe(value, depth=0):
         # same caps); instances without a plain __dict__ (e.g. __slots__)
         # fall through to the repr below.
         attrs = [(k, v) for k, v in value.__dict__.items() if not k.startswith("__")]
+        head = type(value).__name__ + " instance { "
         parts = []
+        length = len(head)
         for i, (k, v) in enumerate(attrs):
             if i >= MAX_ITEMS:
                 parts.append("… +" + str(len(attrs) - MAX_ITEMS) + " more")
                 break
-            try:
-                safe = __viz_make_safe(v, depth + 1)
-                rendered = "None" if safe is None else json.dumps(safe)
-            except Exception:
-                rendered = "<?>"
+            if length > budget:
+                # The first `budget` characters are settled and the rest is
+                # cut: rendering more links of a richly linked node (a ring's
+                # left/right/parent/child) would cost exponential time.
+                break
+            if depth >= 5:
+                rendered = '"\\u2026"'                 # json.dumps("…"): past the depth cap
+            elif v is None:
+                rendered = "None"
+            elif type(v) is bool:
+                rendered = "true" if v else "false"   # json.dumps(v), without the call
+            elif type(v) is int and abs(v) < 10 ** 15:
+                rendered = str(v)
+            else:
+                try:
+                    safe = __viz_make_safe(v, depth + 1, budget - length)
+                    rendered = "None" if safe is None else json.dumps(safe)
+                except Exception:
+                    rendered = "<?>"
             parts.append(k + ": " + rendered)
-        text = type(value).__name__ + " instance { " + ", ".join(parts) + " }"
+            length += len(parts[-1]) + 2
+        text = head + ", ".join(parts) + " }"
         if len(text) > MAX_STR:
             text = text[:MAX_STR] + " … (truncated)"
         return text
