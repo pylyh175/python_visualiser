@@ -1045,7 +1045,8 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
 #bstBody,
 #avlBody,
 #rbtBody,
-#btreeBody {
+#btreeBody,
+#fibBody {
   flex: 1 1 auto;       /* grow to fill available space */
   min-height: 0;        /* allow shrinking below min-height */
   overflow-x: auto;     /* horizontal scroll for many bars */
@@ -2072,7 +2073,7 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
    edges parent → child, gliding tags, a ghost slot for a reached None
    child, return / copy chips, and the call-stack column (rt-stack) that
    drops below the tree on a narrow pane (.bst-narrow). */
-#bstBody, #avlBody, #rbtBody, #btreeBody { overflow: hidden; position: relative; }
+#bstBody, #avlBody, #rbtBody, #btreeBody, #fibBody { overflow: hidden; position: relative; }
 .bst-main { flex: 1; min-height: 0; display: flex; gap: 8px; }
 .bst-main.bst-narrow { flex-direction: column; }
 .bst-main.bst-narrow .bst-stack { width: auto; max-height: 30%; border-left: none; border-top: 1px solid #1f2937; padding: 6px 0 0; display: block; }
@@ -2260,4 +2261,60 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
 @media (prefers-reduced-motion: reduce) {
   .bt-node, .bt-key, .bt-scan, .bt-edge, .bt-svg .bst-tag { transition: none !important; }
   .bt-arrive rect, .bt-thin .bt-cap-min { animation: none !important; }
+}
+
+/* ── Fibonacci heap pane (2026-11-30 Fibonacci heap design) ──
+   Root rows with trees below, ring lines and wrap arcs, the child-pointer
+   dot, node states, the mark dot, the min tag, the root_by_degree table
+   above the consolidating heap (panels/fibheap.js). */
+.fh-node, .fh-svg .bst-tag { transition: transform var(--tp-anim, 320ms) cubic-bezier(.3, .7, .4, 1), opacity var(--tp-anim, 320ms); }
+.fh-circle { fill: #111827; stroke: #6b7280; stroke-width: 1.8; transition: stroke 0.2s, fill 0.2s; }
+.fh-key { fill: #f3f4f6; font-family: var(--mono); font-size: 12px; font-weight: 700; }
+.fh-deg circle { fill: #374151; stroke: #9ca3af; stroke-width: 0.8; }
+.fh-deg text { fill: #e5e7eb; font-family: var(--mono); font-size: 8.5px; font-weight: 700; }
+.fh-mark { fill: #f59e0b; opacity: 0; transition: opacity 0.2s; }
+.fh-marked .fh-mark { opacity: 1; }
+.fh-min .fh-circle { stroke: #34d399; stroke-width: 2.6; }
+.fh-active .fh-circle { fill: rgba(251, 191, 36, 0.16); stroke: #fbbf24; stroke-width: 2.8; filter: drop-shadow(0 0 6px rgba(251, 191, 36, 0.55)); }
+.fh-target .fh-circle { stroke: #60a5fa; stroke-width: 2.6; stroke-dasharray: 4 2; }
+.fh-touched .fh-circle { stroke: #c084fc; stroke-width: 2.4; }
+.fh-bad .fh-circle { stroke: #ef4444; stroke-width: 3; }
+.fh-new .fh-circle { stroke: #34d399; stroke-dasharray: 3 2; }
+.fh-out { opacity: 0.45; }
+.fh-out .fh-circle { stroke: #9ca3af; stroke-dasharray: 3 3; }
+.fh-print .fh-circle { stroke: #a78bfa; stroke-width: 2.8; }
+.fh-printhi .fh-circle { stroke: #a78bfa; }
+.fh-edge { fill: none; stroke: #4b5563; stroke-width: 1.6; transition: d var(--tp-anim, 320ms) cubic-bezier(.3, .7, .4, 1), stroke 0.2s; }
+.fh-edge-bad { stroke: #ef4444; stroke-width: 2.6; }
+.fh-edge-cut { stroke: #f87171; stroke-width: 2.2; stroke-dasharray: 5 4; }
+.fh-edge-pending { stroke: #60a5fa; stroke-width: 2; stroke-dasharray: 5 4; }
+.fh-ring { fill: none; stroke: #6b7280; stroke-width: 1.1; stroke-dasharray: 2 3; transition: d var(--tp-anim, 320ms) cubic-bezier(.3, .7, .4, 1); }
+.fh-wrap { opacity: 0.7; }
+.fh-childdot { fill: #9ca3af; stroke: none; transition: d var(--tp-anim, 320ms) cubic-bezier(.3, .7, .4, 1); }
+.fh-tag-min { fill: #34d399; }
+.fh-heap-name { fill: #d1d5db; font-family: var(--mono); font-size: 11px; font-weight: 700; }
+.fh-empty { fill: #6b7280; font-family: var(--mono); font-size: 11px; font-style: italic; }
+.fh-table-name, .fh-table-note { fill: #9ca3af; font-family: var(--mono); font-size: 10.5px; }
+.fh-slot rect { fill: #1f2937; stroke: #4b5563; stroke-width: 1; stroke-dasharray: 3 2; }
+.fh-slot-full rect { stroke-dasharray: none; stroke: #9ca3af; }
+.fh-slot-active rect { stroke: #fbbf24; stroke-width: 2.2; fill: rgba(251, 191, 36, 0.14); }
+.fh-slot-idx { fill: #6b7280; font-family: var(--mono); font-size: 9px; }
+.fh-slot-key { fill: #f3f4f6; font-family: var(--mono); font-size: 11px; font-weight: 700; }
+.fh-slot-line { fill: none; stroke: #9ca3af; stroke-width: 1; stroke-dasharray: 2 3; opacity: 0.7; }
+.fh-slot-active .fh-slot-line { stroke: #fbbf24; opacity: 1; }
+.fh-chip-done { opacity: 0.45; }
+.fh-keychg .fh-circle { animation: fhKey 0.9s ease; }
+@keyframes fhKey { 0% { fill: rgba(96, 165, 250, 0.7); } 100% { } }
+.fh-markflash .fh-mark { animation: fhMark 0.8s ease 2; }
+@keyframes fhMark { 0%, 100% { opacity: 1; } 50% { opacity: 0.1; } }
+.fh-newmin .fh-circle { animation: fhMin 0.9s ease; }
+@keyframes fhMin { 0% { fill: rgba(52, 211, 153, 0.6); } 100% { } }
+.fh-sw-target { border: 1.5px dashed #60a5fa; background: transparent; }
+.fh-sw-mark { border: none; background: #f59e0b; border-radius: 50%; }
+.fh-sw-min { border: 2px solid #34d399; background: transparent; border-radius: 50%; }
+.fh-sw-ring { border: none; border-top: 1.5px dashed #6b7280; background: transparent; height: 0 !important; }
+.fh-sw-touched { border: 1.5px solid #c084fc; background: transparent; }
+@media (prefers-reduced-motion: reduce) {
+  .fh-node, .fh-edge, .fh-ring, .fh-childdot, .fh-svg .bst-tag { transition: none !important; }
+  .fh-keychg .fh-circle, .fh-markflash .fh-mark, .fh-newmin .fh-circle { animation: none !important; }
 }
