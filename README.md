@@ -21,6 +21,8 @@ To stop the server, close its minimized console window.
 - `runner.py` — the Python tracer that runs inside Pyodide
 - `style.css` — all styling
 - `main.js` — application logic (editor rendering, step controls, Pyodide integration)
+- `src/panels/panes.js` — the Output-panel pane registry: a new visualiser is one
+  entry here (tab, match, render, "not found" note) plus its own pane files
 - `start.bat` — starts the local web server and opens the browser
 
 ## Features
