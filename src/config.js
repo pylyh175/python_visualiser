@@ -2529,6 +2529,17 @@ export const HINT_DEFAULT = 'Type or paste Python code, then click Visualize.';
 export const DSA_MODES = [
   { id: 'none', label: '(none / normal run)', status: 'ready' },
   { id: 'recursion', label: 'Recursion', status: 'ready' },
+  { id: 'sorting', label: 'Sorting algorithm', status: 'planned', subModes: [
+    { id: 'sorting.bubble-sort', label: 'Bubble Sort' },
+    { id: 'sorting.selection-sort', label: 'Selection Sort' },
+    { id: 'sorting.insertion-sort', label: 'Insertion Sort' },
+    { id: 'sorting.quick-sort', label: 'Quick Sort' },
+    { id: 'sorting.merge-sort', label: 'Merge Sort' },
+    { id: 'sorting.heap-sort', label: 'Heap Sort' },
+    { id: 'sorting.counting-sort', label: 'Counting Sort' },
+    { id: 'sorting.radix-sort', label: 'Radix Sort' },
+    { id: 'sorting.tim-sort', label: 'Tim Sort' },
+  ] },
   {
     id: 'two-pointers', label: 'Two Pointers', status: 'ready', subModes: [
       { id: 'two-pointers.remove-duplicate', label: 'Remove Duplicate' },
