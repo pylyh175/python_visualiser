@@ -127,6 +127,15 @@ To stop the server, close its minimized console window.
   first in a → z order; delete unmarks the word and prunes, on the way back up,
   every node no other word needs. Rules (no dead branches, word count, 26
   slots) and counters (letters walked, nodes made / reused / pruned).
+- **Binary Heap** — the list drawn twice, linked: as a complete tree and as
+  the array row (cells tinted by tree level), so the index arithmetic
+  (`parent = (i − 1) // 2`, children `2i + 1`, `2i + 2`) is visible with arcs
+  between related cells. Each swap glides in both views; sift_up and
+  sift_down caption every comparison; extract_min holds the popped last value
+  and sets the root aside before it sinks; change_key names the direction;
+  heapify shades leaves and finished subtrees as heaps, bottom-up. Rules
+  (heap order, the root, the shape), comparisons / swaps per operation, and an
+  "extracted so far" row that shows heap sort.
 - **Two Pointers** — generic two-pointer animation (e.g. two-sum, remove
   duplicates); cell windowing keeps both pointers in view on narrow screens;
   reverse array and palindrome sub-modes.
@@ -153,7 +162,7 @@ Implemented (v1 + DSA visualisers):
 - stepper UI, arrows, output and variables visualisation for single-file scripts
 - recursion tree, stack, queue, two pointers, container visualisers
 - hash table (linear probing, separate chaining) visualisers
-- binary search tree, AVL tree, red-black tree, B-tree, Fibonacci heap, trie visualisers
+- binary search tree, AVL tree, red-black tree, B-tree, Fibonacci heap, trie, binary heap visualisers
 - responsive layouts: stacked (phone/tablet) with bottom dock + swipe step,
   split (laptop/monitor) side-by-side; CSS device tokens
 - class cards in Variables panel with call facts (×N calls, last return, exceptions)
