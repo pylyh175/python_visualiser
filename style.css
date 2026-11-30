@@ -1042,7 +1042,8 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
 #llistBody,
 #htableBody,
 #hchainBody,
-#bstBody {
+#bstBody,
+#avlBody {
   flex: 1 1 auto;       /* grow to fill available space */
   min-height: 0;        /* allow shrinking below min-height */
   overflow-x: auto;     /* horizontal scroll for many bars */
@@ -2069,7 +2070,7 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
    edges parent → child, gliding tags, a ghost slot for a reached None
    child, return / copy chips, and the call-stack column (rt-stack) that
    drops below the tree on a narrow pane (.bst-narrow). */
-#bstBody { overflow: hidden; position: relative; }
+#bstBody, #avlBody { overflow: hidden; position: relative; }
 .bst-main { flex: 1; min-height: 0; display: flex; gap: 8px; }
 .bst-main.bst-narrow { flex-direction: column; }
 .bst-main.bst-narrow .bst-stack { width: auto; max-height: 30%; border-left: none; border-top: 1px solid #1f2937; padding: 6px 0 0; display: block; }
@@ -2133,3 +2134,39 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
   .bst-copied .bst-box, .bst-newroot .bst-box { animation: none !important; }
 }
 .bst-main:not(.bst-narrow) .bst-stack { width: 230px; }
+
+/* ── AVL Tree pane (2026-11-30 AVL design) ──
+   The BST pane plus h / bf badges, the unbalanced ring and taller side,
+   arrowed links while a rotation holds positions, cut / new links, the
+   ↻ / ↺ arrow and the None chip for an empty middle (panels/avl.js). */
+.bst-hbadge.avl-stale rect { fill: #1f2937; stroke: #fbbf24; stroke-width: 1.4; stroke-dasharray: 2 2; }
+.bst-hbadge.avl-stale text { fill: #fde68a; }
+.avl-bf rect { fill: #374151; }
+.avl-bf text { fill: #e5e7eb; font-family: var(--mono); font-size: 9.5px; font-weight: 700; }
+.avl-bf-1 rect { fill: #f59e0b; }
+.avl-bf-1 text { fill: #0b1220; }
+.avl-bf-2 rect { fill: #ef4444; }
+.avl-bf-2 text { fill: #fff; }
+.avl-pulse { animation: avlPulse 0.7s ease; transform-box: fill-box; transform-origin: center; }
+@keyframes avlPulse { 0% { transform: scale(1); } 40% { transform: scale(1.35); } 100% { transform: scale(1); } }
+.avl-unbal .bst-box { stroke: #ef4444; stroke-width: 3; stroke-dasharray: none; filter: drop-shadow(0 0 7px rgba(239, 68, 68, 0.7)); }
+.avl-tall .bst-box { fill: rgba(239, 68, 68, 0.14); }
+.avl-riser .bst-box { stroke: #34d399; stroke-width: 2.5; }
+.bst-edge-tall { stroke: rgba(239, 68, 68, 0.75); stroke-width: 3; }
+.avl-edge-cut { stroke: #f87171; stroke-width: 2.4; stroke-dasharray: 5 4; animation: avlCut calc(var(--tp-anim, 320ms) * 3) ease forwards; }
+@keyframes avlCut { 0% { opacity: 1; } 100% { opacity: 0.15; } }
+.avl-arrowhead { fill: #9ca3af; }
+.avl-rot path { fill: none; stroke: #a78bfa; stroke-width: 2.2; stroke-dasharray: 6 4; }
+.avl-rot text { fill: #c4b5fd; font-family: var(--mono); font-size: 10.5px; font-weight: 700; }
+.avl-nullchip rect { fill: transparent; stroke: #9ca3af; stroke-width: 1.4; stroke-dasharray: 4 3; }
+.avl-nullchip text { fill: #9ca3af; font-family: var(--mono); font-size: 10px; }
+.avl-nullchip .bst-tag { fill: #60a5fa; font-weight: 700; }
+.avl-badge-rot { background: rgba(167, 139, 250, 0.18); color: #ddd6fe; border: 1px solid #a78bfa; }
+.avl-sw-unbal { border: 2px solid #ef4444; background: transparent; }
+.avl-sw-tall { border: 1.5px solid #4b5563; background: rgba(239, 68, 68, 0.25); }
+.avl-sw-new { border: none; height: 3px !important; background: #34d399; }
+.avl-sw-cut { border: none; height: 0 !important; border-top: 2px dashed #f87171; background: transparent; }
+.avl-sw-stale { border: 1.5px dashed #fbbf24; background: transparent; }
+@media (prefers-reduced-motion: reduce) {
+  .avl-pulse, .avl-edge-cut { animation: none !important; }
+}
