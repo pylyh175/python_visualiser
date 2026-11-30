@@ -2227,7 +2227,7 @@ export const DSA_MODES = [
       { id: 'trie', label: 'Trie', status: 'planned' },
       { id: 'suffix-tree', label: 'Suffix Tree', status: 'planned' },
       { id: 'binary-heap', label: 'Binary Heap', status: 'planned' },
-      { id: 'fibonacci-heap', label: 'Fibonacci Heap', status: 'planned' }
+      { id: 'fibonacci-heap', label: 'Fibonacci Heap', status: 'ready' }
     ]
   }
 ];
