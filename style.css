@@ -1044,7 +1044,8 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
 #hchainBody,
 #bstBody,
 #avlBody,
-#rbtBody {
+#rbtBody,
+#btreeBody {
   flex: 1 1 auto;       /* grow to fill available space */
   min-height: 0;        /* allow shrinking below min-height */
   overflow-x: auto;     /* horizontal scroll for many bars */
@@ -2071,7 +2072,7 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
    edges parent → child, gliding tags, a ghost slot for a reached None
    child, return / copy chips, and the call-stack column (rt-stack) that
    drops below the tree on a narrow pane (.bst-narrow). */
-#bstBody, #avlBody, #rbtBody { overflow: hidden; position: relative; }
+#bstBody, #avlBody, #rbtBody, #btreeBody { overflow: hidden; position: relative; }
 .bst-main { flex: 1; min-height: 0; display: flex; gap: 8px; }
 .bst-main.bst-narrow { flex-direction: column; }
 .bst-main.bst-narrow .bst-stack { width: auto; max-height: 30%; border-left: none; border-top: 1px solid #1f2937; padding: 6px 0 0; display: block; }
@@ -2216,4 +2217,47 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
 @media (prefers-reduced-motion: reduce) {
   .rb-recolor .bst-box, .rb-uplink { animation: none !important; }
   .rb-red .bst-box, .rb-black .bst-box { transition: none !important; }
+}
+
+/* ── B-Tree pane (2026-11-30 B-tree design) ──
+   Nodes as rows of 2t − 1 key cells with full / min tags, links from the
+   gaps between keys, key cells that glide between nodes (faded copy while a
+   key is in two), the scan marker, and the shared strip / rules / stack
+   (panels/btree.js). */
+.bt-node, .bt-key, .bst-tag.bt, .bt-scan { transition: transform var(--tp-anim, 320ms) cubic-bezier(.3, .7, .4, 1), opacity var(--tp-anim, 320ms); }
+.bt-svg .bst-tag { transition: transform var(--tp-anim, 320ms) cubic-bezier(.3, .7, .4, 1), opacity var(--tp-anim, 320ms); }
+.bt-box { fill: #111827; stroke: #4b5563; stroke-width: 1.5; transition: stroke 0.2s, fill 0.2s; }
+.bt-slot { fill: #1f2937; stroke: #374151; stroke-width: 1; }
+.bt-slot-empty { fill: transparent; stroke: #4b5563; stroke-dasharray: 3 3; opacity: 0.6; }
+.bt-path .bt-box { stroke: #fbbf24; stroke-dasharray: 4 3; }
+.bt-active .bt-box, .bt-active-bad .bt-box { fill: rgba(251, 191, 36, 0.12); stroke: #fbbf24; stroke-width: 2.5; filter: drop-shadow(0 0 6px rgba(251, 191, 36, 0.5)); }
+.bt-bad .bt-box, .bt-active-bad .bt-box { stroke: #ef4444; stroke-width: 3; stroke-dasharray: none; }
+.bt-miss .bt-box { stroke: #f87171; stroke-width: 2.5; fill: rgba(248, 113, 113, 0.12); }
+.bt-level .bt-box { stroke: #a78bfa; stroke-width: 2.5; }
+.bt-cap { font-family: var(--mono); font-size: 9.5px; font-weight: 700; }
+.bt-cap-full { fill: #fbbf24; }
+.bt-cap-min { fill: #60a5fa; }
+.bt-thin .bt-cap-min { animation: btThin 0.8s ease 2; }
+@keyframes btThin { 0%, 100% { opacity: 1; } 50% { opacity: 0.15; } }
+.bt-key rect { fill: #374151; stroke: #9ca3af; stroke-width: 1; }
+.bt-key text { fill: #f3f4f6; font-family: var(--mono); font-size: 12px; font-weight: 700; }
+.bt-copy { opacity: 0.35; }
+.bt-copy rect { stroke-dasharray: 3 2; }
+.bt-key-found rect { fill: rgba(74, 222, 128, 0.3); stroke: #4ade80; stroke-width: 2; }
+.bt-key-dup rect { fill: rgba(248, 113, 113, 0.3); stroke: #f87171; stroke-width: 2; }
+.bt-arrive rect { animation: btArrive 0.8s ease; }
+@keyframes btArrive { 0% { fill: rgba(52, 211, 153, 0.7); stroke: #34d399; } 100% { } }
+.bt-visit circle { fill: #a78bfa; }
+.bt-visit text { fill: #0b1220; font-family: var(--mono); font-size: 9px; font-weight: 700; }
+.bt-edge { fill: none; stroke: #4b5563; stroke-width: 1.6; transition: d var(--tp-anim, 320ms) cubic-bezier(.3, .7, .4, 1), stroke 0.2s; }
+.bt-edge-path { stroke: #fbbf24; stroke-width: 2.5; }
+.bt-edge-go { stroke: #34d399; stroke-width: 2.8; filter: drop-shadow(0 0 4px rgba(52, 211, 153, 0.7)); }
+.bt-scan path { fill: #fbbf24; }
+.bt-scan text { fill: #fde68a; font-family: var(--mono); font-size: 10px; font-weight: 700; }
+.bt-sw-full { border: 1.5px solid #fbbf24; background: transparent; }
+.bt-sw-min { border: 1.5px solid #60a5fa; background: transparent; }
+.bt-sw-copy { border: 1.5px dashed #9ca3af; background: rgba(55, 65, 81, 0.4); opacity: 0.6; }
+@media (prefers-reduced-motion: reduce) {
+  .bt-node, .bt-key, .bt-scan, .bt-edge, .bt-svg .bst-tag { transition: none !important; }
+  .bt-arrive rect, .bt-thin .bt-cap-min { animation: none !important; }
 }
