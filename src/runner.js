@@ -34,6 +34,7 @@ export function resetRun() {
   state.rbtAnnounced = false;
   state.btreeAnnounced = false;
   state.fibAnnounced = false;
+  state.trieAnnounced = false;
   state.twoPointersAnnounced = false;
   state.reverseAnnounced = false;
   state.palindromeAnnounced = false;
