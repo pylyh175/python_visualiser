@@ -1047,7 +1047,8 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
 #rbtBody,
 #btreeBody,
 #fibBody,
-#trieBody {
+#trieBody,
+#bheapBody {
   flex: 1 1 auto;       /* grow to fill available space */
   min-height: 0;        /* allow shrinking below min-height */
   overflow-x: auto;     /* horizontal scroll for many bars */
@@ -2074,7 +2075,7 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
    edges parent → child, gliding tags, a ghost slot for a reached None
    child, return / copy chips, and the call-stack column (rt-stack) that
    drops below the tree on a narrow pane (.bst-narrow). */
-#bstBody, #avlBody, #rbtBody, #btreeBody, #fibBody, #trieBody { overflow: hidden; position: relative; }
+#bstBody, #avlBody, #rbtBody, #btreeBody, #fibBody, #trieBody, #bheapBody { overflow: hidden; position: relative; }
 .bst-main { flex: 1; min-height: 0; display: flex; gap: 8px; }
 .bst-main.bst-narrow { flex-direction: column; }
 .bst-main.bst-narrow .bst-stack { width: auto; max-height: 30%; border-left: none; border-top: 1px solid #1f2937; padding: 6px 0 0; display: block; }
@@ -2377,4 +2378,69 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
 @media (prefers-reduced-motion: reduce) {
   .tr-node, .tr-edge, .tr-svg .bst-tag { transition: none !important; }
   .tr-endflash .tr-ring, .tr-newflash .tr-circle { animation: none !important; }
+}
+
+/* ── Binary heap pane (2026-11-30 binary heap design) ──
+   The tree and the array row of one list, linked by tokens that glide; level
+   tints, arcs, past-the-end slots, floating answer / in-hand values (panels/bheap.js). */
+.bh-node, .bh-cv { transition: transform var(--tp-anim, 320ms) cubic-bezier(.3, .7, .4, 1), opacity var(--tp-anim, 320ms); }
+.bh-circle { fill: #111827; stroke: #6b7280; stroke-width: 1.8; transition: stroke 0.2s, fill 0.2s; }
+.bh-val { fill: #f3f4f6; font-family: var(--mono); font-size: 12px; font-weight: 700; }
+.bh-cval { fill: #f3f4f6; font-family: var(--mono); font-size: 12px; font-weight: 700; }
+.bh-idx { fill: #6b7280; font-family: var(--mono); font-size: 8.5px; }
+.bh-cidx { fill: #6b7280; font-family: var(--mono); font-size: 9px; }
+.bh-cidx-ghost { fill: #f87171; }
+.bh-heap-name { fill: #d1d5db; font-family: var(--mono); font-size: 11px; font-weight: 700; }
+.bh-empty { fill: #6b7280; font-family: var(--mono); font-size: 11px; font-style: italic; }
+.bh-dim { opacity: 0.4; }
+.bh-edge { fill: none; stroke: #4b5563; stroke-width: 1.6; transition: stroke 0.2s; }
+.bh-edge-cmp { stroke: #fbbf24; stroke-width: 2.4; }
+.bh-edge-bad { stroke: #ef4444; stroke-width: 2.6; }
+.bh-cell { fill: #1f2937; stroke: #4b5563; stroke-width: 1; transition: stroke 0.2s, fill 0.2s; }
+.bh-lv0 { fill: rgba(96, 165, 250, 0.22); }
+.bh-lv1 { fill: rgba(52, 211, 153, 0.18); }
+.bh-lv2 { fill: rgba(251, 191, 36, 0.16); }
+.bh-lv3 { fill: rgba(192, 132, 252, 0.18); }
+.bh-cell-ghost { fill: transparent; stroke: #f87171; stroke-dasharray: 3 3; }
+.bh-ghost { fill: rgba(239, 68, 68, 0.06); stroke: #f87171; stroke-width: 1.4; stroke-dasharray: 3 3; }
+.bh-ghost-t { fill: #f87171; font-family: var(--mono); font-size: 11px; }
+.bh-arc { fill: none; stroke: #fbbf24; stroke-width: 1.6; opacity: 0.85; }
+.bh-arc-ghost { stroke: #f87171; stroke-dasharray: 3 3; }
+.bh-float-label { fill: #9ca3af; font-family: var(--mono); font-size: 9.5px; }
+.bh-float-out { fill: #34d399; }
+.bh-active .bh-circle { fill: rgba(251, 191, 36, 0.16); stroke: #fbbf24; stroke-width: 2.8; filter: drop-shadow(0 0 6px rgba(251, 191, 36, 0.55)); }
+.bh-target .bh-circle, .bh-child .bh-circle { stroke: #60a5fa; stroke-width: 2.4; stroke-dasharray: 4 2; }
+.bh-pick .bh-circle { stroke: #60a5fa; stroke-width: 2.8; }
+.bh-swap .bh-circle { stroke: #c084fc; stroke-width: 2.8; fill: rgba(192, 132, 252, 0.14); }
+.bh-answer .bh-circle, .bh-out .bh-circle { stroke: #34d399; stroke-width: 2.8; fill: rgba(52, 211, 153, 0.14); }
+.bh-hand .bh-circle { stroke: #fbbf24; stroke-dasharray: 3 2; }
+.bh-new .bh-circle { stroke: #34d399; stroke-dasharray: 3 2; stroke-width: 2.2; }
+.bh-ok .bh-circle { fill: rgba(52, 211, 153, 0.12); }
+.bh-level .bh-circle { stroke: #a78bfa; stroke-width: 2.6; }
+.bh-bad .bh-circle { stroke: #ef4444; stroke-width: 3; }
+.bh-cv.bh-active .bh-cval { fill: #fde68a; }
+.bh-cv.bh-swap .bh-cval { fill: #e9d5ff; }
+.bh-cv.bh-bad .bh-cval { fill: #fecaca; }
+.bh-c-active { stroke: #fbbf24; stroke-width: 2.4; }
+.bh-c-target, .bh-c-child { stroke: #60a5fa; stroke-width: 2; stroke-dasharray: 4 2; }
+.bh-c-pick { stroke: #60a5fa; stroke-width: 2.4; }
+.bh-c-swap { stroke: #c084fc; stroke-width: 2.4; }
+.bh-c-answer { stroke: #34d399; stroke-width: 2.4; }
+.bh-c-new { stroke: #34d399; stroke-dasharray: 3 2; stroke-width: 2; }
+.bh-c-ok { stroke: #34d399; }
+.bh-c-level { stroke: #a78bfa; stroke-width: 2.4; }
+.bh-c-bad { stroke: #ef4444; stroke-width: 2.4; }
+.bh-ttag { font-size: 8.5px; }
+.bh-keychg .bh-circle { animation: bhKey 0.9s ease; }
+.bh-keychg .bh-cval { animation: bhKeyT 0.9s ease; }
+@keyframes bhKey { 0% { fill: rgba(96, 165, 250, 0.7); } 100% { } }
+@keyframes bhKeyT { 0% { fill: #60a5fa; } 100% { } }
+.bh-sw-target { border: 1.5px dashed #60a5fa; background: transparent; border-radius: 50%; }
+.bh-sw-swap { border: 2px solid #c084fc; background: transparent; border-radius: 50%; }
+.bh-sw-new { border: 1.5px dashed #34d399; background: transparent; border-radius: 50%; }
+.bh-sw-ok { border: 1px solid #34d399; background: rgba(52, 211, 153, 0.25); border-radius: 50%; }
+.bh-sw-ghost { border: 1.5px dashed #f87171; background: transparent; }
+@media (prefers-reduced-motion: reduce) {
+  .bh-node, .bh-cv { transition: none !important; }
+  .bh-keychg .bh-circle, .bh-keychg .bh-cval { animation: none !important; }
 }
