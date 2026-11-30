@@ -109,6 +109,15 @@ To stop the server, close its minimized console window.
   (sorted keys, t − 1 … 2t − 1 keys, k + 1 children, leaves at one depth) and
   case chains (`Case 3b merge → Case 3a borrow right → Case 1`, `root split →
   leaf split`) explain every delete and insert; the root grows and shrinks.
+- **Fibonacci Heap** — every heap as a root row with its trees below, sibling
+  rings, degree badges and mark dots, and a `min_node` tag. Consolidate shows
+  the `root_by_degree` table (sized by ⌊log_φ n⌋) with slots pointing at their
+  roots, the snapshot of roots being walked, each key comparison, swap and
+  link, then the scan for the new minimum. extract_min promotes children one by
+  one; decrease_key shows heap order breaking, the cut and every cascading cut;
+  merge splices the two root rows. A rules strip (heap order, minimum, unmarked
+  roots, degrees, the degree bound) and counters with Φ = t + 2m show the
+  amortised cost of each operation.
 - **Two Pointers** — generic two-pointer animation (e.g. two-sum, remove
   duplicates); cell windowing keeps both pointers in view on narrow screens;
   reverse array and palindrome sub-modes.
@@ -135,7 +144,7 @@ Implemented (v1 + DSA visualisers):
 - stepper UI, arrows, output and variables visualisation for single-file scripts
 - recursion tree, stack, queue, two pointers, container visualisers
 - hash table (linear probing, separate chaining) visualisers
-- binary search tree, AVL tree, red-black tree, B-tree visualisers
+- binary search tree, AVL tree, red-black tree, B-tree, Fibonacci heap visualisers
 - responsive layouts: stacked (phone/tablet) with bottom dock + swipe step,
   split (laptop/monitor) side-by-side; CSS device tokens
 - class cards in Variables panel with call facts (×N calls, last return, exceptions)
