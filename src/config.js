@@ -1946,7 +1946,7 @@ export const DSA_MODES = [
       { id: 'binary-search-tree', label: 'Binary Search Tree(BST)', status: 'ready' },
       { id: 'avl-tree', label: 'AVL Tree', status: 'ready' },
       { id: 'red-black-tree', label: 'Red Black Tree', status: 'ready' },
-      { id: 'b-tree', label: 'B-Tree', status: 'planned' },
+      { id: 'b-tree', label: 'B-Tree', status: 'ready' },
       { id: 'trie', label: 'Trie', status: 'planned' },
       { id: 'suffix-tree', label: 'Suffix Tree', status: 'planned' },
       { id: 'binary-heap', label: 'Binary Heap', status: 'planned' },

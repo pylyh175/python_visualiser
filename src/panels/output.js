@@ -17,6 +17,7 @@ import { renderHChainPanel, hchainFound } from './chaining.js';
 import { renderBstPanel, bstFound } from './bst.js';
 import { renderAvlPanel, avlFound } from './avl.js';
 import { renderRbtPanel, rbtFound } from './rbt.js';
+import { renderBtreePanel, btreeFound } from './btree.js';
 import { renderTwoPointersPanel, engagePointerPane, detectTwoPointers, clearDetectCache } from './twoPointers.js';
 import { renderReversePanel } from './reverse.js';
 import { renderPalindromePanel, detectPalindrome } from './palindrome.js';
@@ -116,6 +117,9 @@ export function renderOutput() {
   if (dsaFamily(state.dsaMode) === 'red-black-tree' && !rbtFound()) {
     text += '<span class="info">No Red-Black tree found — needs nodes with left/right and a color.</span>';
   }
+  if (dsaFamily(state.dsaMode) === 'b-tree' && !btreeFound()) {
+    text += '<span class="info">No B-tree found — needs a class with root and t, and nodes with keys and children lists.</span>';
+  }
   if (dsaFamily(state.dsaMode) === 'circular queue' && !queueFound()) {
     text += '<span class="info">No Circular Queue found — needs a class with an array plus front and rear indices.</span>';
   }
@@ -137,6 +141,7 @@ function syncOutFamily() {
   state.bstAnnounced = false;
   state.avlAnnounced = false;
   state.rbtAnnounced = false;
+  state.btreeAnnounced = false;
   state.twoPointersAnnounced = false;
   state.reverseAnnounced = false;
   state.palindromeAnnounced = false;
@@ -176,7 +181,7 @@ function engageActivePane() {
 // Output|Hash Table (Chaining) (renderHChainPanel), binary-search-tree →
 // Output|Binary Search Tree (renderBstPanel), avl-tree → Output|AVL Tree
 // (renderAvlPanel), red-black-tree → Output|Red-Black Tree (renderRbtPanel),
-// two-pointers →
+// b-tree → Output|B-Tree (renderBtreePanel), two-pointers →
 // Output|Two Pointers (renderTwoPointersPanel) or — when the reverse-array
 // sub-mode id is selected — Output|Reverse Array/String (renderReversePanel);
 // blank mode or no trace → plain output without a tab bar. Any DSA change
@@ -198,6 +203,7 @@ export function renderOutPanel() {
   els.tabBst.hidden = fam !== 'binary-search-tree';
   els.tabAvl.hidden = fam !== 'avl-tree';
   els.tabRbt.hidden = fam !== 'red-black-tree';
+  els.tabBtree.hidden = fam !== 'b-tree';
   els.tabTwoPtrs.hidden = fam !== 'two-pointers' || isReverse || isPalindrome || isContainer;
   els.tabReverse.hidden = fam !== 'two-pointers' || !isReverse;
   els.tabPalindrome.hidden = fam !== 'two-pointers' || !isPalindrome;
@@ -212,6 +218,7 @@ export function renderOutPanel() {
   els.bstBody.hidden = fam !== 'binary-search-tree';
   els.avlBody.hidden = fam !== 'avl-tree';
   els.rbtBody.hidden = fam !== 'red-black-tree';
+  els.btreeBody.hidden = fam !== 'b-tree';
   els.twoPtrsBody.hidden = fam !== 'two-pointers' || isReverse || isPalindrome || isContainer;
   els.reverseBody.hidden = fam !== 'two-pointers' || !isReverse;
   els.palindromeBody.hidden = fam !== 'two-pointers' || !isPalindrome;
@@ -230,11 +237,12 @@ export function renderOutPanel() {
   els.tabBst.classList.toggle('active', state.outTab === 'bst');
   els.tabAvl.classList.toggle('active', state.outTab === 'avl');
   els.tabRbt.classList.toggle('active', state.outTab === 'rbt');
+  els.tabBtree.classList.toggle('active', state.outTab === 'btree');
   els.tabTwoPtrs.classList.toggle('active', state.outTab === 'two-pointers');
   els.tabReverse.classList.toggle('active', state.outTab === 'reverse');
   els.tabPalindrome.classList.toggle('active', state.outTab === 'palindrome');
   els.tabContainer.classList.toggle('active', state.outTab === 'container');
-  if (!state.steps.length || (fam !== 'recursion' && fam !== 'stack' && fam !== 'queue' && fam !== 'circular queue' && fam !== 'linked-list' && fam !== 'hash-table-linear-probe' && fam !== 'hash-table-separate-chaining' && fam !== 'binary-search-tree' && fam !== 'avl-tree' && fam !== 'red-black-tree' && fam !== 'two-pointers')) {
+  if (!state.steps.length || (fam !== 'recursion' && fam !== 'stack' && fam !== 'queue' && fam !== 'circular queue' && fam !== 'linked-list' && fam !== 'hash-table-linear-probe' && fam !== 'hash-table-separate-chaining' && fam !== 'binary-search-tree' && fam !== 'avl-tree' && fam !== 'red-black-tree' && fam !== 'b-tree' && fam !== 'two-pointers')) {
     hideOutTabsAll(state.dsaMode);
     return;
   }
@@ -247,6 +255,7 @@ export function renderOutPanel() {
   else if (fam === 'binary-search-tree') renderBstPanel();
   else if (fam === 'avl-tree') renderAvlPanel();
   else if (fam === 'red-black-tree') renderRbtPanel();
+  else if (fam === 'b-tree') renderBtreePanel();
   else if (isReverse) renderReversePanel();
   else if (isPalindrome) renderPalindromePanel();
   else if (isContainer) renderContainerPanel();
@@ -307,6 +316,11 @@ els.tabAvl.addEventListener('click', () => {
 });
 els.tabRbt.addEventListener('click', () => {
   state.outTab = 'rbt';
+  if (state.steps.length) state.userTab = true;
+  renderOutPanel();
+});
+els.tabBtree.addEventListener('click', () => {
+  state.outTab = 'btree';
   if (state.steps.length) state.userTab = true;
   renderOutPanel();
 });
