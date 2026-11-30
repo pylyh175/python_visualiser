@@ -1043,7 +1043,8 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
 #htableBody,
 #hchainBody,
 #bstBody,
-#avlBody {
+#avlBody,
+#rbtBody {
   flex: 1 1 auto;       /* grow to fill available space */
   min-height: 0;        /* allow shrinking below min-height */
   overflow-x: auto;     /* horizontal scroll for many bars */
@@ -2070,7 +2071,7 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
    edges parent → child, gliding tags, a ghost slot for a reached None
    child, return / copy chips, and the call-stack column (rt-stack) that
    drops below the tree on a narrow pane (.bst-narrow). */
-#bstBody, #avlBody { overflow: hidden; position: relative; }
+#bstBody, #avlBody, #rbtBody { overflow: hidden; position: relative; }
 .bst-main { flex: 1; min-height: 0; display: flex; gap: 8px; }
 .bst-main.bst-narrow { flex-direction: column; }
 .bst-main.bst-narrow .bst-stack { width: auto; max-height: 30%; border-left: none; border-top: 1px solid #1f2937; padding: 6px 0 0; display: block; }
@@ -2169,4 +2170,50 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
 .avl-sw-stale { border: 1.5px dashed #fbbf24; background: transparent; }
 @media (prefers-reduced-motion: reduce) {
   .avl-pulse, .avl-edge-cut { animation: none !important; }
+}
+
+/* ── Red-Black Tree pane (2026-11-30 RB design) ──
+   The BST/AVL tree pane with red / black node fills, a rules strip,
+   red-red and short-side marks, the double black, parent-link flashes
+   and the case chain (panels/rbt.js). */
+.rb-red .bst-box { fill: #b91c1c; stroke: #fca5a5; transition: fill 0.45s, stroke 0.45s; }
+.rb-red .bst-key { fill: #fff; }
+.rb-red .bst-item { fill: #fecaca; }
+.rb-black .bst-box { fill: #0b0f17; stroke: #9ca3af; transition: fill 0.45s, stroke 0.45s; }
+.rb-black .bst-key { fill: #f3f4f6; }
+.rb-red.bst-active .bst-box, .rb-black.bst-active .bst-box { stroke: #fbbf24; stroke-width: 3; filter: drop-shadow(0 0 6px rgba(251, 191, 36, 0.6)); }
+.rb-red.bst-path .bst-box, .rb-black.bst-path .bst-box { stroke: #fbbf24; }
+.rb-red.bst-found .bst-box, .rb-black.bst-found .bst-box { stroke: #4ade80; stroke-width: 3; }
+.rb-red.bst-dup .bst-box, .rb-black.bst-dup .bst-box { stroke: #f87171; stroke-width: 3; }
+.rb-recolor .bst-box { animation: rbRecolor 0.7s ease; transform-box: fill-box; transform-origin: center; }
+@keyframes rbRecolor { 0% { transform: scale(1); } 40% { transform: scale(1.18); } 100% { transform: scale(1); } }
+.rb-redred .bst-box { stroke: #fde047; stroke-width: 3; stroke-dasharray: 3 2; }
+.rb-short .bst-box { stroke: #ef4444; stroke-width: 3; stroke-dasharray: none; filter: drop-shadow(0 0 7px rgba(239, 68, 68, 0.7)); }
+.rb-shape .bst-box { stroke: #c084fc; stroke-width: 3; }
+.rb-db .bst-box { stroke: #e5e7eb; stroke-width: 4.5; stroke-dasharray: 2 2; }
+.bst-edge-redred { stroke: #fde047; stroke-width: 3; stroke-dasharray: 5 3; }
+.bst-edge-short { stroke: #ef4444; stroke-width: 2.6; stroke-dasharray: 6 4; }
+.bst-edge-shape { stroke: #c084fc; stroke-width: 3.2; }
+.rb-uplink { stroke: #60a5fa; stroke-width: 1.8; stroke-dasharray: 3 3; animation: avlCut calc(var(--tp-anim, 320ms) * 4) ease forwards; }
+.rb-edge-label { fill: #fca5a5; font-family: var(--mono); font-size: 10px; font-weight: 700; }
+.bst-ghost-db .bst-box { stroke: #e5e7eb; stroke-width: 3.5; stroke-dasharray: 3 2; fill: rgba(17, 24, 39, 0.85); }
+.bst-ghost-db .bst-item { fill: #e5e7eb; font-weight: 700; }
+.bst-ghost-short .bst-box { stroke: #ef4444; stroke-dasharray: 4 3; }
+.bst-ghost-short .bst-item { fill: #fca5a5; font-weight: 700; }
+.rb-rules { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 6px; font-family: var(--mono); font-size: 11px; }
+.rb-rule { padding: 1px 7px; border-radius: 9px; border: 1px solid #374151; color: #9ca3af; }
+.rb-rule-ok { border-color: rgba(74, 222, 128, 0.5); color: #86efac; }
+.rb-rule-bad { border-color: #ef4444; color: #fecaca; background: rgba(239, 68, 68, 0.18); font-weight: 700; }
+.rb-rule-paused { color: #6b7280; font-style: italic; }
+.rb-chain b { color: #fff; }
+.rb-sub { background: rgba(239, 68, 68, 0.15); color: #fecaca; border: 1px solid #b91c1c; }
+.rb-cap-red { color: #f87171; }
+.rb-cap-black { color: #e5e7eb; }
+.rb-sw-redred { border: 1.5px dashed #fde047; background: transparent; }
+.rb-sw-short { border: 2px solid #ef4444; background: transparent; }
+.rb-sw-db { border: 3px dotted #e5e7eb; background: transparent; }
+.rb-sw-up { border: none; height: 0 !important; border-top: 2px dashed #60a5fa; background: transparent; }
+@media (prefers-reduced-motion: reduce) {
+  .rb-recolor .bst-box, .rb-uplink { animation: none !important; }
+  .rb-red .bst-box, .rb-black .bst-box { transition: none !important; }
 }
