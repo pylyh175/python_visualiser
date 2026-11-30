@@ -1,6 +1,6 @@
 /* ═══════════════ Run flow: Visualize execution + trace handback ═══════════════ */
 
-import { state } from './state.js';
+import { state, resetAnnounced } from './state.js';
 import { els } from './dom.js';
 import { syncVisualizeEnabled, applyLock } from './lock.js';
 import { render } from './panels/output.js';
@@ -24,22 +24,7 @@ export function resetRun() {
   state.idx = 0;
   state.programOutput = '';
   state.outTab = 'out'; state.userTab = false;
-  state.treeAnnounced = false; state.stackAnnounced = false; state.queueAnnounced = false;
-  state.cqueueAnnounced = false;
-  state.llistAnnounced = false;
-  state.htableAnnounced = false;
-  state.hchainAnnounced = false;
-  state.bstAnnounced = false;
-  state.avlAnnounced = false;
-  state.rbtAnnounced = false;
-  state.btreeAnnounced = false;
-  state.fibAnnounced = false;
-  state.trieAnnounced = false;
-  state.bheapAnnounced = false;
-  state.twoPointersAnnounced = false;
-  state.reverseAnnounced = false;
-  state.palindromeAnnounced = false;
-  state.containerAnnounced = false;
+  resetAnnounced();
   state.lastValidFrame = -1;
   state.stackScan = null;
   state.defs = null;

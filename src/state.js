@@ -37,24 +37,9 @@ export const state = {
   dsaMode: 'none',        // current DSA id: 'none' | 'recursion' | ... | 'two-pointers.two-sum'
   outTab: 'out',          // active tab: 'out' | 'tree' | 'stack' | 'two-pointers' | 'reverse' | 'palindrome' | 'container'
   userTab: false,         // the user picked a tab — keep it for this run
-  treeAnnounced: false,   // the one-time auto-switch to the tree happened
-  stackAnnounced: false,  // the one-time auto-switch to the stack panel
-  queueAnnounced: false,  // the one-time auto-switch to the queue panel
-  cqueueAnnounced: false, // the one-time auto-switch to the circular queue panel
-  llistAnnounced: false,  // the one-time auto-switch to the linked list panel
-  htableAnnounced: false, // the one-time auto-switch to the hash table panel
-  hchainAnnounced: false, // the one-time auto-switch to the chaining hash table panel
-  bstAnnounced: false, // the one-time auto-switch to the Binary Search Tree panel
-  avlAnnounced: false, // the one-time auto-switch to the AVL Tree panel
-  rbtAnnounced: false, // the one-time auto-switch to the Red-Black Tree panel
-  btreeAnnounced: false, // the one-time auto-switch to the B-Tree panel
-  fibAnnounced: false, // the one-time auto-switch to the Fibonacci Heap panel
-  trieAnnounced: false, // the one-time auto-switch to the Trie panel
-  bheapAnnounced: false, // the one-time auto-switch to the Binary Heap panel
-  twoPointersAnnounced: false, // the one-time auto-advance of the generic two-pointers pane
-  reverseAnnounced: false,// the one-time auto-switch to the reverse panel
-  palindromeAnnounced: false, // the one-time auto-switch to the palindrome panel
-  containerAnnounced: false,  // the one-time auto-switch/advance to the container pane
+  // <pane>Announced (treeAnnounced, bheapAnnounced, …): a pane's one-time
+  // auto-switch happened. Created by the pane on first use, cleared by
+  // resetAnnounced() below.
   lastValidFrame: -1,     // the step whose algorithm frame rendered last — frozen later when a step doesn't touch it (2026-11-06 persistent-animation design)
   stackScan: null,        // scanStackSource() result for the running code
   defs: null,             // runner's run-level definition metadata (class cards)
@@ -70,3 +55,8 @@ export const state = {
   caretCellW: null,       // measured monospace cell width (lazily)
   caretFollowQueued: false,
 };
+
+// Clear every pane's one-time auto-switch latch (state.<pane>Announced).
+export function resetAnnounced() {
+  for (const k of Object.keys(state)) if (k.endsWith('Announced')) state[k] = false;
+}

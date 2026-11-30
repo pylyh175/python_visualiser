@@ -359,11 +359,6 @@ export function renderTwoPointersPanel() {
   renderTwoPointers();
 }
 
-els.tabTwoPtrs.addEventListener('click', () => {
-  if (state.steps.length) state.userTab = true;
-  renderTwoPointersPanel();
-});
-
 export function initTwoPointersTab() {
   // Called from bootstrap to ensure tab exists
   if (!els.tabTwoPtrs) {
