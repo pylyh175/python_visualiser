@@ -1046,7 +1046,8 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
 #avlBody,
 #rbtBody,
 #btreeBody,
-#fibBody {
+#fibBody,
+#trieBody {
   flex: 1 1 auto;       /* grow to fill available space */
   min-height: 0;        /* allow shrinking below min-height */
   overflow-x: auto;     /* horizontal scroll for many bars */
@@ -2073,7 +2074,7 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
    edges parent → child, gliding tags, a ghost slot for a reached None
    child, return / copy chips, and the call-stack column (rt-stack) that
    drops below the tree on a narrow pane (.bst-narrow). */
-#bstBody, #avlBody, #rbtBody, #btreeBody, #fibBody { overflow: hidden; position: relative; }
+#bstBody, #avlBody, #rbtBody, #btreeBody, #fibBody, #trieBody { overflow: hidden; position: relative; }
 .bst-main { flex: 1; min-height: 0; display: flex; gap: 8px; }
 .bst-main.bst-narrow { flex-direction: column; }
 .bst-main.bst-narrow .bst-stack { width: auto; max-height: 30%; border-left: none; border-top: 1px solid #1f2937; padding: 6px 0 0; display: block; }
@@ -2317,4 +2318,63 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
 @media (prefers-reduced-motion: reduce) {
   .fh-node, .fh-edge, .fh-ring, .fh-childdot, .fh-svg .bst-tag { transition: none !important; }
   .fh-keychg .fh-circle, .fh-markflash .fh-mark, .fh-newmin .fh-circle { animation: none !important; }
+}
+
+/* ── Trie pane (2026-11-30 trie design) ──
+   Word cursor and slot strip rows above the tree; letter nodes, word-end
+   double rings, the walked path, new / missing / pruned nodes (panels/trie.js). */
+.tr-row { display: flex; align-items: center; gap: 8px; min-height: 28px; padding: 2px 4px; font-family: var(--mono); font-size: 12px; flex: 0 0 auto; overflow-x: auto; }
+.tr-row-label { color: #9ca3af; min-width: 96px; white-space: nowrap; }
+.tr-letters, .tr-cells { display: flex; gap: 3px; }
+.tr-ch { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 24px; border: 1px solid #4b5563; border-radius: 4px; color: #d1d5db; font-weight: 700; transition: background 0.2s, border-color 0.2s; }
+.tr-ch-done { background: rgba(52, 211, 153, 0.18); border-color: #34d399; color: #a7f3d0; }
+.tr-ch-cur { background: rgba(251, 191, 36, 0.2); border-color: #fbbf24; color: #fde68a; box-shadow: 0 0 6px rgba(251, 191, 36, 0.45); }
+.tr-ch-bad { background: rgba(239, 68, 68, 0.2); border-color: #ef4444; color: #fecaca; }
+.tr-cell { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; width: 18px; height: 28px; border: 1px dashed #374151; border-radius: 3px; color: #4b5563; line-height: 1; }
+.tr-cell small { font-size: 8px; color: #4b5563; }
+.tr-cell b { font-size: 11px; }
+.tr-cell-full { border-style: solid; border-color: #9ca3af; color: #f3f4f6; }
+.tr-cell-full small { color: #9ca3af; }
+.tr-cell-lit { border: 2px solid #fbbf24; background: rgba(251, 191, 36, 0.16); color: #fde68a; }
+.tr-node, .tr-svg .bst-tag { transition: transform var(--tp-anim, 320ms) cubic-bezier(.3, .7, .4, 1), opacity var(--tp-anim, 320ms); }
+.tr-circle { fill: #111827; stroke: #6b7280; stroke-width: 1.8; transition: stroke 0.2s, fill 0.2s; }
+.tr-ring { fill: none; stroke: #34d399; stroke-width: 1.6; opacity: 0; transition: opacity 0.2s; }
+.tr-end .tr-ring { opacity: 1; }
+.tr-end .tr-circle { stroke: #34d399; }
+.tr-letter { fill: #f3f4f6; font-family: var(--mono); font-size: 13px; font-weight: 700; }
+.tr-root .tr-letter { fill: #9ca3af; font-size: 11px; }
+.tr-wordlab { fill: #a7f3d0; font-family: var(--mono); font-size: 9.5px; }
+.tr-trie-name { fill: #d1d5db; font-family: var(--mono); font-size: 11px; font-weight: 700; }
+.tr-tag-root { fill: #9ca3af; }
+.tr-active .tr-circle { fill: rgba(251, 191, 36, 0.16); stroke: #fbbf24; stroke-width: 2.8; filter: drop-shadow(0 0 6px rgba(251, 191, 36, 0.55)); }
+.tr-path .tr-circle { stroke: #60a5fa; stroke-width: 2.4; }
+.tr-sub .tr-circle { stroke: #a78bfa; stroke-width: 2.2; }
+.tr-done .tr-circle { stroke: #a78bfa; fill: rgba(167, 139, 250, 0.14); }
+.tr-dim { opacity: 0.35; }
+.tr-new .tr-circle { stroke: #34d399; stroke-dasharray: 3 2; stroke-width: 2.2; }
+.tr-ghost .tr-circle { stroke: #ef4444; stroke-dasharray: 3 3; fill: rgba(239, 68, 68, 0.08); }
+.tr-ghost .tr-letter { fill: #fca5a5; }
+.tr-ghost .tr-wordlab { fill: #fca5a5; }
+.tr-prune .tr-circle { stroke: #ef4444; stroke-width: 2.6; stroke-dasharray: 4 2; }
+.tr-gone { opacity: 0.35; }
+.tr-gone .tr-circle { stroke: #ef4444; stroke-dasharray: 3 3; }
+.tr-bad .tr-circle { stroke: #ef4444; stroke-width: 3; }
+.tr-edge { fill: none; stroke: #4b5563; stroke-width: 1.6; transition: d var(--tp-anim, 320ms) cubic-bezier(.3, .7, .4, 1), stroke 0.2s; }
+.tr-edge-path { stroke: #60a5fa; stroke-width: 2.4; }
+.tr-edge-new { stroke: #34d399; stroke-dasharray: 4 3; }
+.tr-edge-ghost { stroke: #ef4444; stroke-dasharray: 3 3; }
+.tr-edge-cut { stroke: #f87171; stroke-width: 2.2; stroke-dasharray: 5 4; }
+.tr-edge-dim { opacity: 0.35; }
+.tr-endflash .tr-ring { animation: trEnd 0.8s ease 2; }
+@keyframes trEnd { 0%, 100% { opacity: 1; } 50% { opacity: 0.1; } }
+.tr-newflash .tr-circle { animation: trNew 0.9s ease; }
+@keyframes trNew { 0% { fill: rgba(52, 211, 153, 0.6); } 100% { } }
+.tr-sw-path { border: 2px solid #60a5fa; background: transparent; border-radius: 50%; }
+.tr-sw-end { border: 3px double #34d399; background: transparent; border-radius: 50%; }
+.tr-sw-new { border: 1.5px dashed #34d399; background: transparent; border-radius: 50%; }
+.tr-sw-ghost { border: 1.5px dashed #ef4444; background: transparent; border-radius: 50%; }
+.tr-sw-prune { border: 1.5px dashed #ef4444; background: transparent; opacity: 0.5; border-radius: 50%; }
+@media (prefers-reduced-motion: reduce) {
+  .tr-node, .tr-edge, .tr-svg .bst-tag { transition: none !important; }
+  .tr-endflash .tr-ring, .tr-newflash .tr-circle { animation: none !important; }
 }
