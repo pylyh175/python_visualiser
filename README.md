@@ -101,6 +101,14 @@ To stop the server, close its minimized console window.
   names the case chain (`Case 1 → Case 3`); delete shows the double black on a
   node or empty slot, `sibling` with `near` / `far`, and cases 1–4. Rotations
   play as in AVL, and parent links flash as they are set.
+- **B-Tree** — nodes as rows of 2t − 1 key cells (empty cells dashed, `full`
+  / `min` tags) with child links leaving from the gaps between keys. An `i`
+  marker scans each node; the walk lights the path and the chosen link.
+  Splits, merges and borrows freeze the layout while key cells glide between
+  nodes (a faded copy marks a key still in its old node). A rules strip
+  (sorted keys, t − 1 … 2t − 1 keys, k + 1 children, leaves at one depth) and
+  case chains (`Case 3b merge → Case 3a borrow right → Case 1`, `root split →
+  leaf split`) explain every delete and insert; the root grows and shrinks.
 - **Two Pointers** — generic two-pointer animation (e.g. two-sum, remove
   duplicates); cell windowing keeps both pointers in view on narrow screens;
   reverse array and palindrome sub-modes.
@@ -127,7 +135,7 @@ Implemented (v1 + DSA visualisers):
 - stepper UI, arrows, output and variables visualisation for single-file scripts
 - recursion tree, stack, queue, two pointers, container visualisers
 - hash table (linear probing, separate chaining) visualisers
-- binary search tree, AVL tree, red-black tree visualisers
+- binary search tree, AVL tree, red-black tree, B-tree visualisers
 - responsive layouts: stacked (phone/tablet) with bottom dock + swipe step,
   split (laptop/monitor) side-by-side; CSS device tokens
 - class cards in Variables panel with call facts (×N calls, last return, exceptions)
