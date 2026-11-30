@@ -23,6 +23,8 @@ To stop the server, close its minimized console window.
 - `main.js` — application logic (editor rendering, step controls, Pyodide integration)
 - `src/panels/panes.js` — the Output-panel pane registry: a new visualiser is one
   entry here (tab, match, render, "not found" note) plus its own pane files
+- `src/panels/traceKit.js` — the trace-reading kit every `*Facts.js` builds on:
+  structures and calls on them, snapshots, each call's own names, Python spelling
 - `start.bat` — starts the local web server and opens the browser
 
 ## Features
