@@ -50,6 +50,7 @@ export const state = {
   btreeAnnounced: false, // the one-time auto-switch to the B-Tree panel
   fibAnnounced: false, // the one-time auto-switch to the Fibonacci Heap panel
   trieAnnounced: false, // the one-time auto-switch to the Trie panel
+  bheapAnnounced: false, // the one-time auto-switch to the Binary Heap panel
   twoPointersAnnounced: false, // the one-time auto-advance of the generic two-pointers pane
   reverseAnnounced: false,// the one-time auto-switch to the reverse panel
   palindromeAnnounced: false, // the one-time auto-switch to the palindrome panel

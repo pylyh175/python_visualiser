@@ -24,6 +24,7 @@ export function hideOutTabsAll(mode) {
     els.btreeBody.hidden = true;
     els.fibBody.hidden = true;
     els.trieBody.hidden = true;
+    els.bheapBody.hidden = true;
     els.twoPtrsBody.hidden = true;
     els.reverseBody.hidden = true;
     els.palindromeBody.hidden = true;
@@ -40,6 +41,7 @@ export function hideOutTabsAll(mode) {
     state.btreeAnnounced = false;
     state.fibAnnounced = false;
     state.trieAnnounced = false;
+    state.bheapAnnounced = false;
     state.twoPointersAnnounced = false;
     state.reverseAnnounced = false;
     state.palindromeAnnounced = false;
