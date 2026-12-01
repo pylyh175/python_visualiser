@@ -7,11 +7,12 @@
      named by their path, leaves by their suffix number (Q11);
    - the active node, the extension point and the remainder, implicit-suffix
      ticks, suffix links, a detached edge, new nodes (Q7–Q9, Q12, Q21);
-   - the side column: state card, extension grid, counters, rules, call
-     stack, legend (Q5, Q6, Q10, Q14). Only a single forward step animates (Q20).
-   Fit (2026-12-01 fit design, Q2–Q7, Q11–Q14): the tree gets the pane's full
-   height beside the side column; edge indexes sit inline after the text; one
-   zoom per run, fitted to the final tree, with − / Fit / + buttons. */
+   - the side column: state card, extension grid with its colour key,
+     counters, call stack (Q5, Q6, Q10); under the tree, always open, the
+     invariants strip and the legend (Q14, explanation round Q1–Q4).
+   Only a single forward step animates (Q20).
+   Fit (2026-12-01 fit design, Q2–Q7, Q11–Q14): edge indexes sit inline after
+   the text; one zoom per run, fitted to the final tree, with − / Fit / +. */
 
 import { state } from '../state.js';
 import { els } from '../dom.js';
@@ -32,7 +33,6 @@ const LEFT = 44;      // room for the "root" label and suffix-link arcs
 const MAXC = 12;      // longer labels keep both ends: head … tail (Q18)
 const HEAD = 5;
 const IDXW = 0.75;    // the inline index's character width, relative to the label's
-const LEGEND_KEY = 'vizStLegend';
 const NARROW = 560;   // below this pane width the side column drops under the tree
 
 let cache = { steps: null, facts: null, search: false };
@@ -95,18 +95,18 @@ function ensureView(body) {
         <div class="st-card"></div>
         <div class="st-grid"></div>
         <div class="st-card st-counters"></div>
-        <details class="st-rules"><summary></summary><div class="rb-rules"></div></details>
         <div class="rt-stack bst-stack"></div>
-        <details class="st-legend"><summary>Legend</summary><div class="tp-legend"></div></details>
       </div>
-    </div>`;
+    </div>
+    <div class="rb-rules"></div>
+    <div class="tp-legend"></div>`;
   const q = (s) => body.querySelector(s);
   const v = {
     body, strip: q('.bst-strip'), text: q('.st-text'), caption: q('.tp-caption'), main: q('.bst-main'), scroll: q('.bst-scroll'),
     svg: q('.st-svg'), gLinks: q('.st-g-links'), gEdges: q('.st-g-edges'), gHi: q('.st-g-hi'), gLabels: q('.st-g-labels'),
     gNodes: q('.st-g-nodes'), gMarks: q('.st-g-marks'), gTags: q('.st-g-tags'), measure: q('.st-measure'),
     stack: q('.bst-stack'), card: q('.st-card'), grid: q('.st-grid'), counters: q('.st-counters'), rules: q('.rb-rules'),
-    rulesBox: q('.st-rules'), rulesSum: q('.st-rules summary'), legendBox: q('.st-legend'), zoomBox: q('.st-zoom'),
+    zoomBox: q('.st-zoom'),
     legend: q('.tp-legend'), zoom: null, fit: null, fitKey: '', maxRef: null, maxL: null,
     nodeEls: new Map(), edgeEls: new Map(), labelEls: new Map(), linkEls: new Map(), tickEls: new Map(), tagEls: new Map(),
     point: null, ghost: null, lastStep: -1, stepsRef: null, legendHtml: null, cw: 0,
@@ -121,9 +121,6 @@ function ensureView(body) {
     });
     v.ro.observe(body);
   }
-  // Legend closed by default, the choice remembered (Q4); the rules chip opens itself on a break (Q3).
-  try { v.legendBox.open = localStorage.getItem(LEGEND_KEY) === '1'; } catch (e) { /* storage off */ }
-  v.legendBox.addEventListener('toggle', () => { try { localStorage.setItem(LEGEND_KEY, v.legendBox.open ? '1' : '0'); } catch (e) { /* storage off */ } });
   // − / Fit / +: ×1.25 a click within 0.5–2; kept until Fit or a new run (Q6, Q13).
   v.zoomBox.addEventListener('click', (e) => {
     const b = e.target.closest('button');
@@ -480,7 +477,9 @@ function gridHtml(out) {
       body += `<span class="st-gc${t ? ` st-gc-${t}` : ''}${cur ? ' st-gc-cur' : ''}" title="phase ${i}, extension ${j}${t ? `: ${NAMES[t]}` : ''}"></span>`;
     }
   }
-  return `<div class="st-card-title">extensions — phase i ↓, suffix j →</div><div class="st-gridbox" style="grid-template-columns: 34px repeat(${n}, minmax(8px, 1fr))">${head}${body}</div>`;
+  const key = [['r1', 'rule 1 (via e)'], ['r2', 'rule 2'], ['r3', 'rule 3 / showstopper'], ['skip', 'skipped'], ['cur', 'now']]
+    .map(([t, label]) => `<span class="st-gk"><span class="st-gc st-gc-${t}"></span>${label}</span>`).join('');
+  return `<div class="st-card-title">extensions — phase i ↓, suffix j →</div><div class="st-gkey">${key}</div><div class="st-gridbox" style="grid-template-columns: 34px repeat(${n}, minmax(8px, 1fr))">${head}${body}</div>`;
 }
 
 export function renderSuffixTreePanel() {
@@ -547,14 +546,8 @@ export function renderSuffixTreePanel() {
   if (v.grid._html !== gh) { v.grid.innerHTML = gh; v.grid._html = gh; }
   const cth = `<div class="st-card-title">counters</div>${out.counters.map(([k, n]) => `<div class="st-kv"><span>${escapeHtml(k)}</span><b>${escapeHtml(String(n))}</b></div>`).join('')}`;
   if (v.counters._html !== cth) { v.counters.innerHTML = cth; v.counters._html = cth; }
-  const rh = out.rules.items.map((x) => `<span class="rb-rule ${x.ok ? 'rb-rule-ok' : 'rb-rule-bad'}">${x.ok ? '✓' : '✗'} rule ${x.n}: ${escapeHtml(x.text)}</span>`).join('');
+  const rh = out.rules.items.map((x) => `<span class="rb-rule ${x.ok ? 'rb-rule-ok' : 'rb-rule-bad'}">${x.ok ? '✓' : '✗'} invariant ${x.n}: ${escapeHtml(x.text)}</span>`).join('');
   if (v.rules._html !== rh) { v.rules.innerHTML = rh; v.rules._html = rh; }
-  const broken = out.rules.items.filter((x) => !x.ok).length;
-  const sum = broken ? `✗ ${broken} of ${out.rules.items.length} invariants broken` : `✓ ${out.rules.items.length} invariants hold`;
-  if (v.rulesSum.textContent !== sum) v.rulesSum.textContent = sum;
-  v.rulesBox.classList.toggle('st-rules-bad', broken > 0);
-  if (broken && !v.rulesBroken) v.rulesBox.open = true;
-  v.rulesBroken = broken > 0;
 
   const rows = out.stack.map((f) => `<div class="rt-fr${f.ret !== null ? ' rt-fr-ret' : f.active ? ' rt-fr-active' : ''}" title="${escapeHtml(f.label)}">${escapeHtml(f.label)}${f.ret !== null ? `<span class="rt-fr-val">→ ${escapeHtml(f.ret)}</span>` : ''}</div>`);
   const sh = `<div class="rt-stack-title">call stack</div>${rows.length ? rows.join('') : '<div class="bst-stack-empty">(no tree method running)</div>'}`;
@@ -568,6 +561,6 @@ export function renderSuffixTreePanel() {
     ['st-sw-link', 'suffix link'],
     ['st-sw-new', 'new node'],
     ['st-sw-detached', 'detached for a moment'],
-    ['bst-sw-err', 'rule broken'],
+    ['bst-sw-err', 'invariant broken'],
   ]);
 }

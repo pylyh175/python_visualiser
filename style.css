@@ -6340,9 +6340,9 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
   outline-offset: 0;
 }
 
-/* Fit design (2026-12-01, Q2–Q7, Q12): the tree box takes the pane's full
-   height beside the side column; zoom buttons float in its corner; rules and
-   legend fold away; the caption keeps two lines so the tree doesn't jump. */
+/* Fit design (2026-12-01, Q2–Q7, Q12): the tree box sits beside the side
+   column, above the invariants strip and legend; zoom buttons float in its
+   corner; the caption keeps two lines so the tree doesn't jump. */
 .st-caption {
   line-height: 1.45;
   min-height: 2.9em;
@@ -6389,41 +6389,31 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
   border-color: #92400e;
 }
 
-.st-rules,
-.st-legend {
-  flex: 0 0 auto;
-  font-size: 11px;
-}
-
-.st-rules summary,
-.st-legend summary {
-  cursor: pointer;
+/* The grid's colour key: which Ukkonen rule each extension used. */
+.st-gkey {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  margin-bottom: 4px;
+  font-size: 9.5px;
   color: #9ca3af;
 }
 
-.st-rules summary {
-  color: #6ee7b7;
+.st-gk {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
 }
 
-.st-rules-bad summary {
-  color: #fca5a5;
+.st-gk .st-gc {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  min-height: 0;
 }
 
-.st-rules .rb-rules {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  margin: 4px 0 0;
-}
-
-.st-rules .rb-rule {
-  border-radius: 6px;
-}
-
-.st-legend .tp-legend {
-  flex-direction: column;
-  gap: 4px;
-  margin-top: 4px;
+.st-gk .st-gc-cur {
+  outline-offset: -1px;
 }
 
 .st-sw-point {
