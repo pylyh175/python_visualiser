@@ -97,7 +97,8 @@ try {
   // pane tab (panes.js registry), and clicking it shows only its body.
   console.log('Every pane');
   const modes = await page.evaluate(() => [...document.querySelectorAll('#dsaOptions button[data-value]')]
-    .filter((x) => !x.disabled && x.dataset.value !== 'none').map((x) => x.dataset.value));
+    // Planned modes may ship default code before their pane exists: skip them.
+    .filter((x) => !x.disabled && x.dataset.value !== 'none' && !x.textContent.endsWith('(planned)')).map((x) => x.dataset.value));
   const defaults = await page.evaluate(async () => (await import('/src/config.js')).DSA_DEFAULT_CODE);
   const panes = () => page.evaluate(() => ({
     tabs: [...document.querySelectorAll('#outTabs button')].filter((x) => x.id !== 'tabOut' && !x.hidden).map((x) => x.id),
