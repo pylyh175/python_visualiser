@@ -101,7 +101,7 @@ try {
     .filter((x) => !x.disabled && x.dataset.value !== 'none' && !x.textContent.endsWith('(planned)')).map((x) => x.dataset.value));
   const defaults = await page.evaluate(async () => (await import('/src/config.js')).DSA_DEFAULT_CODE);
   const panes = () => page.evaluate(() => ({
-    tabs: [...document.querySelectorAll('#outTabs button')].filter((x) => x.id !== 'tabOut' && !x.hidden).map((x) => x.id),
+    tabs: [...document.querySelectorAll('#outTabs button')].filter((x) => x.id !== 'tabOut' && x.id !== 'btnFocus' && !x.hidden).map((x) => x.id),
     bodies: [...document.querySelectorAll('[data-pane]')].filter((x) => !x.hidden).map((x) => x.id),
   }));
   const bad = [];
@@ -120,6 +120,31 @@ try {
     if (p.bodies.length !== 1 || !filled) bad.push(`${m}: bodies ${p.bodies.join(',') || 'none'}`);
   }
   check(tried >= 15 && bad.length === 0, `${tried} modes each show one pane tab and one pane body${bad.length ? ': ' + bad.join(' | ') : ''}`);
+
+  // Fit design (2026-12-01, Q1, Q8, Q15): the whole final suffix tree fits
+  // its pane, and Focus fills the window with the real step controls on top.
+  console.log('Suffix tree fit and Focus');
+  await pick('suffix-tree-ukkonen');
+  await page.fill('#codeInput', defaults['suffix-tree-ukkonen']);
+  await visualize();
+  await page.click('#tabSuffixTree');
+  await page.click('#btnLast');
+  await page.waitForTimeout(300);
+  const fit = await page.evaluate(() => { const sc = document.querySelector('#suffixTreeBody .bst-scroll'); return sc.scrollHeight <= sc.clientHeight + 1 && sc.scrollWidth <= sc.clientWidth + 1; });
+  check(fit, 'the final suffix tree fits its pane without scrolling');
+  const step = () => page.textContent('#stepLabel');
+  await page.click('#btnFocus');
+  const on = await page.evaluate(() => ({
+    focus: document.body.classList.contains('focus-out'),
+    controls: document.getElementById('controlsPanel').parentElement.id,
+    width: document.getElementById('outputPanel').getBoundingClientRect().width,
+  }));
+  const was = await step();
+  await page.click('#btnPrev');
+  check(on.focus && on.controls === 'outputPanel' && on.width >= 1390 && (await step()) !== was, 'Focus fills the window and its step bar steps');
+  await page.keyboard.press('Escape');
+  const off = await page.evaluate(() => ({ focus: document.body.classList.contains('focus-out'), controls: document.getElementById('controlsPanel').parentElement.id }));
+  check(!off.focus && off.controls === 'left', 'Esc leaves Focus and puts the controls back');
 
   check(errors.length === 0, `no page errors${errors.length ? ': ' + errors.join(' | ') : ''}`);
   console.log(`ok — ${passed} checks`);
