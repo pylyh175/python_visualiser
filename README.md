@@ -140,6 +140,19 @@ To stop the server, close its minimized console window.
   heapify shades leaves and finished subtrees as heaps, bottom-up. Rules
   (heap order, the root, the shape), comparisons / swaps per operation, and an
   "extracted so far" row that shows heap sort.
+- **Suffix Tree (Ukkonen)** — the tree left to right, each edge labelled with
+  its text over its `start..end` indexes (leaf ends read `e`, the one shared
+  end), internal nodes named by the string they spell. A text strip marks the
+  phase character `i`, the suffix `j`, the remainder and `e`. Each phase
+  shows rapid leaf extension (every leaf grows as `e` moves), then the
+  explicit extensions: skip-count hopping whole edges by their length, rule 2
+  adding a leaf or splitting an edge (the lower part drawn detached for the two
+  lines it is loose), rule 3 and the showstopper, suffix links set one
+  extension later and followed (or the remainder trimmed at the root), and
+  ticks where each implicit suffix ends until `$` turns them into leaves. A
+  state card, a phase × suffix grid of rule 1 / rule 2 / rule 3 / skipped,
+  counters (explicit vs naive extensions, hops, links) and rules; search walks
+  every character and collects the leaves below the match.
 - **Two Pointers** — generic two-pointer animation (e.g. two-sum, remove
   duplicates); cell windowing keeps both pointers in view on narrow screens;
   reverse array and palindrome sub-modes.
@@ -166,7 +179,7 @@ Implemented (v1 + DSA visualisers):
 - stepper UI, arrows, output and variables visualisation for single-file scripts
 - recursion tree, stack, queue, two pointers, container visualisers
 - hash table (linear probing, separate chaining) visualisers
-- binary search tree, AVL tree, red-black tree, B-tree, Fibonacci heap, trie, binary heap visualisers
+- binary search tree, AVL tree, red-black tree, B-tree, Fibonacci heap, trie, binary heap, suffix tree (Ukkonen) visualisers
 - responsive layouts: stacked (phone/tablet) with bottom dock + swipe step,
   split (laptop/monitor) side-by-side; CSS device tokens
 - class cards in Variables panel with call facts (×N calls, last return, exceptions)
