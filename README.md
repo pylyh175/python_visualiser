@@ -53,7 +53,8 @@ To stop the server, close its minimized console window.
   never marked as the current or next line — the arrows jump straight to the
   next executable line.
 - **Variables panel** on the right showing the state of variables at the current step
-- **Output panel** showing exactly what has been printed so far at the current step
+- **Output panel** showing exactly what has been printed so far at the current step;
+  **⛶ Focus** (in its tab bar) fills the window with it, step controls on top — Esc exits
 - Works with `for` loops, `while` loops, `if/else`, `print`, nested functions, lists,
   dicts, and strings — i.e. anything the real Python interpreter can run
 
@@ -141,8 +142,10 @@ To stop the server, close its minimized console window.
   (heap order, the root, the shape), comparisons / swaps per operation, and an
   "extracted so far" row that shows heap sort.
 - **Suffix Tree (Ukkonen)** — the tree left to right, each edge labelled with
-  its text over its `start..end` indexes (leaf ends read `e`, the one shared
-  end), internal nodes named by the string they spell. A text strip marks the
+  its text then its `start..end` indexes (leaf ends read `e`, the one shared
+  end), internal nodes named by the string they spell. The whole final tree is
+  fitted once per run (− / Fit / + to zoom), beside a side column with the
+  state, the grid, counters, rules and the legend. A text strip marks the
   phase character `i`, the suffix `j`, the remainder and `e`. Each phase
   shows rapid leaf extension (every leaf grows as `e` moves), then the
   explicit extensions: skip-count hopping whole edges by their length, rule 2
