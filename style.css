@@ -1474,7 +1474,8 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
 #btreeBody,
 #fibBody,
 #trieBody,
-#bheapBody {
+#bheapBody,
+#suffixTreeBody {
   flex: 1 1 auto;
   /* grow to fill available space */
   min-height: 0;
@@ -4215,7 +4216,8 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
 #btreeBody,
 #fibBody,
 #trieBody,
-#bheapBody {
+#bheapBody,
+#suffixTreeBody {
   overflow: hidden;
   position: relative;
 }
@@ -5797,6 +5799,555 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
 
   .tr-endflash .tr-ring,
   .tr-newflash .tr-circle {
+    animation: none !important;
+  }
+}
+
+/* ── Ukkonen suffix tree pane (2026-12-01 suffix tree design) ──
+   Text strip (i, j, remainder, e, edge range), the tree left to right with
+   text over start..end edge labels, the extension point, implicit-suffix
+   ticks, suffix-link arcs, the state card and the extension grid
+   (panels/suffixTree.js). */
+.st-text {
+  flex: 0 0 auto;
+  overflow-x: auto;
+  padding: 2px 4px;
+}
+
+.st-chars {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  font-family: var(--mono);
+}
+
+.st-row-label {
+  color: #9ca3af;
+  font-size: 12px;
+  min-width: 52px;
+  align-self: center;
+}
+
+.st-ch {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 20px;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.st-ch b {
+  color: #e5e7eb;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.st-ch small {
+  font-size: 9px;
+  line-height: 11px;
+  color: #6b7280;
+}
+
+.st-ch .st-mk {
+  color: #fbbf24;
+  font-weight: 700;
+}
+
+.st-ch .st-e {
+  color: #34d399;
+  font-weight: 700;
+}
+
+.st-ch-suf {
+  border-bottom-color: rgba(251, 191, 36, 0.55);
+}
+
+.st-ch-rem {
+  background: rgba(96, 165, 250, 0.25);
+}
+
+.st-ch-rem b {
+  color: #bfdbfe;
+}
+
+.st-ch-edge {
+  border-top-color: #fbbf24;
+}
+
+.st-ch-i {
+  border-color: #fbbf24;
+  box-shadow: 0 0 6px rgba(251, 191, 36, 0.4);
+}
+
+.st-ch-i b {
+  color: #fde68a;
+}
+
+.st-node,
+.st-elab,
+.st-point,
+.st-tick,
+.st-svg .bst-tag {
+  transition: transform var(--tp-anim, 320ms) cubic-bezier(.3, .7, .4, 1), opacity var(--tp-anim, 320ms);
+}
+
+.st-shape {
+  fill: #111827;
+  stroke: #6b7280;
+  stroke-width: 1.8;
+  transition: stroke 0.2s, fill 0.2s;
+}
+
+.st-leaf .st-shape {
+  fill: #0f1f1a;
+  stroke: #34d399;
+  stroke-width: 1.4;
+}
+
+.st-root .st-shape {
+  stroke: #9ca3af;
+}
+
+.st-nlab {
+  font-family: var(--mono);
+  font-size: 10px;
+  fill: #9ca3af;
+}
+
+.st-leaf .st-nlab {
+  fill: #d1fae5;
+  font-weight: 700;
+}
+
+.st-active .st-shape {
+  fill: rgba(251, 191, 36, 0.16);
+  stroke: #fbbf24;
+  stroke-width: 2.8;
+  filter: drop-shadow(0 0 6px rgba(251, 191, 36, 0.55));
+}
+
+.st-active .st-nlab {
+  fill: #fde68a;
+}
+
+.st-new .st-shape {
+  stroke: #34d399;
+  stroke-dasharray: 3 2;
+  stroke-width: 2.2;
+}
+
+.st-detached {
+  opacity: 0.4;
+}
+
+.st-detached .st-shape {
+  stroke: #f87171;
+  stroke-dasharray: 3 3;
+}
+
+.st-path .st-shape {
+  stroke: #60a5fa;
+  stroke-width: 2.4;
+}
+
+.st-sub .st-shape {
+  stroke: #a78bfa;
+  stroke-width: 2.2;
+}
+
+.st-done .st-shape {
+  stroke: #a78bfa;
+  fill: rgba(167, 139, 250, 0.3);
+}
+
+.st-dim {
+  opacity: 0.35;
+}
+
+.st-bad .st-shape {
+  stroke: #ef4444;
+  stroke-width: 3;
+}
+
+.st-edge {
+  fill: none;
+  stroke: #4b5563;
+  stroke-width: 1.6;
+  transition: d var(--tp-anim, 320ms) cubic-bezier(.3, .7, .4, 1), stroke 0.2s, opacity 0.2s;
+}
+
+.st-edge-focus {
+  stroke: #fbbf24;
+  stroke-width: 2.4;
+}
+
+.st-edge-new {
+  stroke: #34d399;
+  stroke-dasharray: 4 3;
+}
+
+.st-edge-detached {
+  stroke: #f87171;
+  stroke-dasharray: 5 4;
+  opacity: 0.55;
+}
+
+.st-edge-path {
+  stroke: #60a5fa;
+  stroke-width: 2.4;
+}
+
+.st-edge-dim {
+  opacity: 0.35;
+}
+
+.st-etext,
+.st-measure {
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+.st-etext {
+  fill: #e5e7eb;
+}
+
+.st-measure {
+  visibility: hidden;
+}
+
+.st-eidx {
+  font-family: var(--mono);
+  font-size: 9px;
+  fill: #6b7280;
+}
+
+.st-elab-leaf .st-eidx {
+  fill: #6ee7b7;
+}
+
+.st-elab-detached,
+.st-elab-dim {
+  opacity: 0.4;
+}
+
+.st-hi {
+  stroke-width: 1;
+}
+
+.st-hi-rem {
+  fill: rgba(96, 165, 250, 0.28);
+  stroke: #60a5fa;
+}
+
+.st-hi-cmp {
+  fill: rgba(251, 191, 36, 0.3);
+  stroke: #fbbf24;
+}
+
+.st-hi-match {
+  fill: rgba(52, 211, 153, 0.25);
+  stroke: #34d399;
+}
+
+.st-hi-bad {
+  fill: rgba(239, 68, 68, 0.35);
+  stroke: #ef4444;
+}
+
+.st-hi-grow {
+  fill: rgba(52, 211, 153, 0.45);
+  stroke: #34d399;
+  animation: stGrow 1s ease forwards;
+}
+
+@keyframes stGrow {
+  0% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0.25;
+  }
+}
+
+.st-link {
+  fill: none;
+  stroke: #a78bfa;
+  stroke-width: 1.3;
+  stroke-dasharray: 4 3;
+  opacity: 0.5;
+  transition: d var(--tp-anim, 320ms) cubic-bezier(.3, .7, .4, 1), opacity 0.2s, stroke-width 0.2s;
+}
+
+.st-link-hot {
+  stroke: #c4b5fd;
+  stroke-width: 2.4;
+  opacity: 1;
+}
+
+.st-link-next {
+  stroke: #fbbf24;
+  stroke-width: 1.8;
+  opacity: 0.9;
+}
+
+.st-arrow {
+  fill: #a78bfa;
+  opacity: 0.6;
+}
+
+.st-arrow-hot {
+  fill: #c4b5fd;
+}
+
+.st-point {
+  fill: #fbbf24;
+  stroke: #111827;
+  stroke-width: 1.5;
+  filter: drop-shadow(0 0 4px rgba(251, 191, 36, 0.8));
+}
+
+.st-tick circle {
+  fill: #111827;
+  stroke: #fde68a;
+  stroke-width: 1.3;
+}
+
+.st-tick text {
+  font-family: var(--mono);
+  font-size: 8.5px;
+  fill: #fde68a;
+}
+
+.st-ghost path {
+  fill: none;
+  stroke: #ef4444;
+  stroke-width: 1.6;
+  stroke-dasharray: 3 3;
+}
+
+.st-ghost-bg {
+  fill: #1f1315;
+  stroke: #ef4444;
+  stroke-width: 1;
+}
+
+.st-ghost text {
+  font-family: var(--mono);
+  font-size: 10px;
+  fill: #fca5a5;
+}
+
+.st-tag-cur {
+  fill: #fbbf24;
+}
+
+.st-tag-pend {
+  fill: #c4b5fd;
+}
+
+.st-tag-det {
+  fill: #fca5a5;
+}
+
+.st-newflash .st-shape {
+  animation: stNew 0.9s ease;
+}
+
+@keyframes stNew {
+  0% {
+    fill: rgba(52, 211, 153, 0.6);
+  }
+
+  100% {}
+}
+
+/* Side column: call stack, state card, extension grid — beside the tree,
+   below it on a narrow pane, so the tree keeps the pane's height. */
+.st-side {
+  flex: 0 0 248px;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border-left: 1px solid #1f2937;
+  padding-left: 8px;
+  font-family: var(--mono);
+}
+
+.st-side .rt-stack {
+  width: auto;
+  border-left: none;
+  padding-left: 0;
+  overflow: visible;
+}
+
+.bst-main.bst-narrow .st-side {
+  flex: 0 0 auto;
+  max-height: 45%;
+  flex-direction: row;
+  flex-wrap: wrap;
+  border-left: none;
+  border-top: 1px solid #1f2937;
+  padding: 6px 0 0;
+}
+
+.st-card {
+  flex: 0 0 auto;
+  font-size: 11px;
+  transition: opacity 0.2s;
+}
+
+.st-card-done {
+  opacity: 0.55;
+}
+
+.st-card-title {
+  color: #9ca3af;
+  font-size: 10.5px;
+  margin-bottom: 3px;
+}
+
+.st-kv {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 1px 4px;
+  border-radius: 3px;
+}
+
+.st-kv span {
+  color: #9ca3af;
+}
+
+.st-kv b {
+  color: #e5e7eb;
+  white-space: pre;
+}
+
+.st-kv-changed {
+  animation: stKv 1s ease;
+}
+
+@keyframes stKv {
+  0% {
+    background: rgba(251, 191, 36, 0.35);
+  }
+
+  100% {}
+}
+
+.st-grid {
+  flex: 0 0 auto;
+  width: 236px;
+}
+
+.st-gridbox {
+  display: grid;
+  gap: 1px;
+  font-size: 8.5px;
+}
+
+.st-gh {
+  color: #6b7280;
+  text-align: center;
+  line-height: 10px;
+}
+
+.st-gr {
+  text-align: right;
+  padding-right: 4px;
+  white-space: nowrap;
+}
+
+.st-gc {
+  min-height: 9px;
+  background: #1f2937;
+  border-radius: 1px;
+}
+
+.st-gc-none {
+  background: transparent;
+}
+
+.st-gc-r1 {
+  background: rgba(52, 211, 153, 0.25);
+}
+
+.st-gc-r2 {
+  background: #34d399;
+}
+
+.st-gc-r3 {
+  background: #fbbf24;
+}
+
+.st-gc-skip {
+  background: repeating-linear-gradient(45deg, #4b5563 0 2px, #1f2937 2px 4px);
+}
+
+.st-gc-cur {
+  outline: 2px solid #f9fafb;
+  outline-offset: 0;
+}
+
+.st-counters {
+  flex: 0 0 auto;
+  margin-top: 6px;
+}
+
+.st-sw-point {
+  background: #fbbf24;
+  border-radius: 50%;
+}
+
+.st-sw-rem {
+  background: rgba(96, 165, 250, 0.35);
+  border: 1px solid #60a5fa;
+}
+
+.st-sw-tick {
+  border: 1.5px solid #fde68a;
+  background: transparent;
+  border-radius: 50%;
+}
+
+.st-sw-link {
+  border-top: 2px dashed #a78bfa;
+  background: transparent;
+  height: 0 !important;
+}
+
+.st-sw-new {
+  border: 1.5px dashed #34d399;
+  background: transparent;
+  border-radius: 50%;
+}
+
+.st-sw-detached {
+  border: 1.5px dashed #f87171;
+  background: transparent;
+  opacity: 0.5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .st-node,
+  .st-elab,
+  .st-point,
+  .st-tick,
+  .st-edge,
+  .st-link,
+  .st-svg .bst-tag {
+    transition: none !important;
+  }
+
+  .st-newflash .st-shape,
+  .st-hi-grow,
+  .st-kv-changed {
     animation: none !important;
   }
 }
