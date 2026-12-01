@@ -9,6 +9,7 @@ import './panels/output.js';
 import './panels/twoPointers.js';
 import './runner.js';
 import './theme.js';
+import './focus.js';     // the output panel's full-window Focus mode
 
 // Explicit start-up calls.
 import { init } from './pyodide.js';
