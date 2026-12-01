@@ -121,19 +121,20 @@ try {
   }
   check(tried >= 15 && bad.length === 0, `${tried} modes each show one pane tab and one pane body${bad.length ? ': ' + bad.join(' | ') : ''}`);
 
-  // Fit design (2026-12-01, Q1, Q8, Q15): the whole final suffix tree fits
-  // its pane, and Focus fills the window with the real step controls on top.
+  // Fit design (2026-12-01, Q1, Q8, Q15): Focus fills the window with the real
+  // step controls on top, and there the whole final suffix tree fits (the
+  // default split scrolls since the invariants and legend came back under it).
   console.log('Suffix tree fit and Focus');
   await pick('suffix-tree-ukkonen');
   await page.fill('#codeInput', defaults['suffix-tree-ukkonen']);
   await visualize();
   await page.click('#tabSuffixTree');
   await page.click('#btnLast');
-  await page.waitForTimeout(300);
-  const fit = await page.evaluate(() => { const sc = document.querySelector('#suffixTreeBody .bst-scroll'); return sc.scrollHeight <= sc.clientHeight + 1 && sc.scrollWidth <= sc.clientWidth + 1; });
-  check(fit, 'the final suffix tree fits its pane without scrolling');
   const step = () => page.textContent('#stepLabel');
   await page.click('#btnFocus');
+  await page.waitForTimeout(300);
+  const fit = await page.evaluate(() => { const sc = document.querySelector('#suffixTreeBody .bst-scroll'); return sc.scrollHeight <= sc.clientHeight + 1 && sc.scrollWidth <= sc.clientWidth + 1; });
+  check(fit, 'in Focus the final suffix tree fits without scrolling');
   const on = await page.evaluate(() => ({
     focus: document.body.classList.contains('focus-out'),
     controls: document.getElementById('controlsPanel').parentElement.id,
