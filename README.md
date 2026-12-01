@@ -145,7 +145,8 @@ To stop the server, close its minimized console window.
   its text then its `start..end` indexes (leaf ends read `e`, the one shared
   end), internal nodes named by the string they spell. The whole final tree is
   fitted once per run (− / Fit / + to zoom), beside a side column with the
-  state, the grid, counters, rules and the legend. A text strip marks the
+  state, the grid (with its colour key) and counters; the invariants and the
+  legend sit under it. A text strip marks the
   phase character `i`, the suffix `j`, the remainder and `e`. Each phase
   shows rapid leaf extension (every leaf grows as `e` moves), then the
   explicit extensions: skip-count hopping whole edges by their length, rule 2
