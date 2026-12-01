@@ -12,7 +12,10 @@
      invariants strip and the legend (Q14, explanation round Q1–Q4).
    Only a single forward step animates (Q20).
    Fit (2026-12-01 fit design, Q2–Q7, Q11–Q14): edge indexes sit inline after
-   the text; one zoom per run, fitted to the final tree, with − / Fit / +. */
+   the text; one zoom per run, fitted to the final tree, with − / Fit / +.
+   makeSuffixTreePane() also serves the naive suffix tree pane (2026-12-01
+   naive design, Q2): the same drawing fed by naiveSuffixTreeFacts.js, whose
+   edges store copies (no index line), with a work chart instead of the grid. */
 
 import { state } from '../state.js';
 import { els } from '../dom.js';
@@ -35,18 +38,6 @@ const HEAD = 5;
 const IDXW = 0.75;    // the inline index's character width, relative to the label's
 const NARROW = 560;   // below this pane width the side column drops under the tree
 
-let cache = { steps: null, facts: null, search: false };
-function facts() {
-  if (cache.steps !== state.steps) {
-    const F = analyse(state.steps);
-    // A run that searches keeps the pattern row all along, so the tree never shifts (fit Q12).
-    cache = { steps: state.steps, facts: F, search: !!F.calls && [...F.calls.values()].some((c) => c.kind === 'search') };
-  }
-  return cache.facts;
-}
-export function suffixTreeVizFound() {
-  return state.steps.length > 0 && treeFound(facts());
-}
 
 const svgEl = (tag, attrs = {}) => {
   const el = document.createElementNS(SVGNS, tag);
@@ -67,7 +58,7 @@ const place = (el, x, y, jump) => {
   if (jump) { void el.getBoundingClientRect(); el.style.transition = ''; }
 };
 
-function ensureView(body) {
+function ensureView(body, P) {
   const old = body._stView;
   if (old && body.contains(old.svg)) return old;
   body.innerHTML = `
@@ -109,7 +100,7 @@ function ensureView(body) {
     zoomBox: q('.st-zoom'),
     legend: q('.tp-legend'), zoom: null, fit: null, fitKey: '', maxRef: null, maxL: null,
     nodeEls: new Map(), edgeEls: new Map(), labelEls: new Map(), linkEls: new Map(), tickEls: new Map(), tagEls: new Map(),
-    point: null, ghost: null, lastStep: -1, stepsRef: null, legendHtml: null, cw: 0,
+    point: null, ghost: null, lastStep: -1, stepsRef: null, legendHtml: null, cw: 0, P,
   };
   if (typeof ResizeObserver !== 'undefined') {
     v.ro = new ResizeObserver(() => {
@@ -156,7 +147,8 @@ function slotOf(label, t) {
   return HEAD + 0.5;
 }
 
-const idxOf = (r) => (r ? `${r.start}..${r.end === 'e' ? 'e' : r.end}` : '');
+// Ukkonen edges are index pairs; naive edges store copies, so they have none.
+const idxOf = (r) => (r && typeof r.start === 'number' ? `${r.start}..${r.end === 'e' ? 'e' : r.end}` : '');
 
 // ── layout: root on the left, one leaf per row, parents centred on their children ──
 function layout(v, out) {
@@ -201,7 +193,7 @@ function fitScale(v, w, hgt) {
 function runScale(v, L) {
   if (v.maxRef !== state.steps) {
     v.maxRef = state.steps;
-    const last = frameAt(facts(), state.steps.length - 1);
+    const last = v.P.cfg.frameAt(v.P.facts(), state.steps.length - 1);
     v.maxL = last && last.ready && last.S ? layout(v, last) : null;
     v.fitKey = '';
   }
@@ -298,7 +290,9 @@ function draw(v, out, ms, jump) {
     const ix = lg.querySelector('.st-eidx');
     ix.textContent = idxOf(r);
     ix.setAttribute('x', Math.max(2, shown(label).length) * cw + 5);
-    lg.querySelector('title').textContent = `${label}  = text[${r ? r.start : '?'}..${r && r.end === 'e' ? `e = ${tree.e}` : r ? r.end : '?'}]`;
+    lg.querySelector('title').textContent = r && typeof r.start === 'number'
+      ? `${label}  = text[${r.start}..${r.end === 'e' ? `e = ${tree.e}` : r.end}]`
+      : `${label}  — a copy: ${label.length} character${label.length === 1 ? '' : 's'} stored`;
     lg.setAttribute('class', `st-elab${m === 'detached' ? ' st-elab-detached' : m === 'dim' ? ' st-elab-dim' : ''}${r && r.end === 'e' ? ' st-elab-leaf' : ''}`);
     lg.style.opacity = '';
     place(lg, xm + 4, c.y, jump);
@@ -387,22 +381,25 @@ function draw(v, out, ms, jump) {
     v.ghost = g;
   }
 
-  // Tags under nodes: active, pending, detached, the running method's names.
+  // Tags: active, pending, detached, the running method's names. Internal
+  // nodes: lower left, the end of their own edge label. Leaves: to the right
+  // of the box, side by side — the row below is too close at 24 px.
   const seenG = new Set();
   const rows = new Map();
   for (const tg of out.tags) {
     const p = pos.get(tg.target);
     if (!p) continue;
     const n = rows.get(tg.target) || 0;
-    rows.set(tg.target, n + 1);
     const id = `${tg.text}`;
     seenG.add(id);
     let el = v.tagEls.get(id);
-    // Lower left of the node: the end of its own edge label, usually free.
-    const x = p.x - p.half - 3, y = p.y + 14 + n * 10;
-    if (!el) { el = svgEl('text', { 'text-anchor': 'end' }); v.gTags.appendChild(el); v.tagEls.set(id, el); appear(el, `translate(${x}px, ${y}px)`); }
+    const text = p.leaf ? `${n ? '' : '◂ '}${tg.text}` : n ? tg.text : `▲ ${tg.text}`;
+    const x = p.leaf ? p.x + p.half + 4 + n : p.x - p.half - 3, y = p.leaf ? p.y + 3.5 : p.y + 14 + n * 10;
+    rows.set(tg.target, p.leaf ? n + (text.length + 1) * 5.6 : n + 1);
+    if (!el) { el = svgEl('text'); v.gTags.appendChild(el); v.tagEls.set(id, el); appear(el, `translate(${x}px, ${y}px)`); }
+    el.setAttribute('text-anchor', p.leaf ? 'start' : 'end');
     el.setAttribute('class', `bst-tag st-tag${tg.cls ? ` st-tag-${tg.cls}` : ''}`);
-    el.textContent = n ? tg.text : `▲ ${tg.text}`;
+    el.textContent = text;
     el.style.opacity = '1';
     place(el, x, y, jump);
   }
@@ -427,7 +424,7 @@ function keepInView(v, L, out, ms) {
 }
 
 // ── HTML rows ──
-function textHtml(out) {
+function textHtml(out, search) {
   const s = out.strip;
   const text = out.text;
   const n = text.length;
@@ -435,14 +432,15 @@ function textHtml(out) {
   const cells = [...text].map((ch, k) => {
     const cls = ['st-ch'];
     if (k === s.i) cls.push('st-ch-i');
-    if (s.j !== null && s.i !== null && k >= s.j && k <= s.i) cls.push('st-ch-suf');
+    const suf = s.suf || (s.j !== null && s.i !== null ? [s.j, s.i] : null);
+    if (suf && k >= suf[0] && k <= suf[1]) cls.push('st-ch-suf');
     if (rem && k >= rem[0] && k < rem[1]) cls.push('st-ch-rem');
     if (s.edge && k >= s.edge[0] && k <= s.edge[1]) cls.push('st-ch-edge');
-    const top = [k === s.j ? 'j' : '', k === s.i ? 'i' : ''].filter(Boolean).join(' ');
+    const top = [s.top && s.top[k] ? s.top[k] : '', k === s.j ? 'j' : '', k === s.i ? 'i' : ''].filter(Boolean).join(' ');
     return `<span class="${cls.join(' ')}"><small class="st-mk">${top || '&nbsp;'}</small><b>${escapeHtml(ch)}</b><small class="st-idx">${k}</small><small class="st-e">${k === s.e ? '▲e' : '&nbsp;'}</small></span>`;
   }).join('');
   let pat = '';
-  if (out.pattern || out.collect || cache.search) {
+  if (out.pattern || out.collect || search) {
     const p = out.pattern;
     const letters = p ? [...p.text].map((ch, k) => {
       const st = p.failAt !== null && k === p.failAt ? 'bad' : k < p.matched ? 'done' : k === p.matched && p.live ? 'cur' : '';
@@ -482,32 +480,62 @@ function gridHtml(out) {
   return `<div class="st-card-title">extensions — phase i ↓, suffix j →</div><div class="st-gkey">${key}</div><div class="st-gridbox" style="grid-template-columns: 34px repeat(${n}, minmax(8px, 1fr))">${head}${body}</div>`;
 }
 
-export function renderSuffixTreePanel() {
+// Naive (Q8, Q18): one bar per suffix — grey its length, the most it could
+// compare; blue the characters it did compare.
+function workHtml(out) {
+  const w = out.work;
+  const max = Math.max(1, ...w.items.map((x) => x.len));
+  const rows = w.items.map((x) => `<div class="nst-wr${x.cur ? ' nst-wr-cur' : ''}${x.started ? '' : ' nst-wr-todo'}" title="suffix ${x.k}: ${x.compared} of ${x.len} characters compared"><span class="nst-wl">${x.k}</span><span class="nst-wbar"><span class="nst-wmax" style="width:${(100 * x.len) / max}%"></span><span class="nst-wcmp" style="width:${(100 * x.compared) / max}%"></span></span><span class="nst-wn">${x.started ? x.compared : ''}</span></div>`).join('');
+  return `<div class="st-card-title">work — characters compared per suffix</div><div class="st-gkey"><span class="st-gk"><span class="nst-sw-max"></span>suffix length</span><span class="st-gk"><span class="nst-sw-cmp"></span>compared</span></div><div class="nst-work">${rows}</div><div class="nst-wtot"><b>${w.total}</b> compared · bound ${w.bound} = ${w.n}·${w.n + 1}/2</div>`;
+}
+
+// One suffix-tree pane per facts module: cfg = { analyse, frameAt, treeFound,
+// noTree, tabKey, bodyKey, tabId, announcedKey, title, legend }.
+export function makeSuffixTreePane(cfg) {
+  let cache = { steps: null, facts: null, search: false };
+  const facts = () => {
+    if (cache.steps !== state.steps) {
+      const F = cfg.analyse(state.steps);
+      // A run that searches keeps the pattern row all along, so the tree never shifts (fit Q12).
+      cache = { steps: state.steps, facts: F, search: !!F.calls && [...F.calls.values()].some((c) => c.kind === 'search') };
+    }
+    return cache.facts;
+  };
+  const P = { cfg, facts, search: () => cache.search };
+  return {
+    found: () => state.steps.length > 0 && cfg.treeFound(facts()),
+    render: () => renderPane(P),
+  };
+}
+
+function renderPane(P) {
+  const { cfg } = P;
   if (!state.steps.length) { hideOutTabsAll(state.dsaMode); return; }
-  const F = facts();
-  const first = treeFound(F) ? F.tables[0].first : -1;
+  const F = P.facts();
+  const tab = els[cfg.tabKey];
+  const body = els[cfg.bodyKey];
+  const first = cfg.treeFound(F) ? F.tables[0].first : -1;
   els.outTabs.hidden = false;
   els.outTitle.hidden = true;
-  els.tabSuffixTree.hidden = false;
-  if (!state.userTab && !state.suffixTreeAnnounced && first >= 0 && state.idx >= first) {
-    state.suffixTreeAnnounced = true;
-    state.outTab = 'suffix-tree';
+  tab.hidden = false;
+  if (!state.userTab && !state[cfg.announcedKey] && first >= 0 && state.idx >= first) {
+    state[cfg.announcedKey] = true;
+    state.outTab = cfg.tabId;
   }
   els.tabOut.classList.toggle('active', state.outTab === 'out');
-  els.tabSuffixTree.classList.toggle('active', state.outTab === 'suffix-tree');
+  tab.classList.toggle('active', state.outTab === cfg.tabId);
   els.output.hidden = state.outTab !== 'out';
-  els.suffixTreeBody.hidden = state.outTab !== 'suffix-tree';
-  if (state.outTab !== 'suffix-tree') return;
+  body.hidden = state.outTab !== cfg.tabId;
+  if (state.outTab !== cfg.tabId) return;
 
-  const body = els.suffixTreeBody;
-  const out = first >= 0 ? frameAt(F, state.idx) : null;
+  const out = first >= 0 ? cfg.frameAt(F, state.idx) : null;
   if (!out || !out.ready) {
     if (body._stView && body._stView.ro) body._stView.ro.disconnect();
     body._stView = null;
-    showMessage(body, first < 0 ? NEEDS : out.message, 'Use Prev/Next to navigate.');
+    showMessage(body, first < 0 ? cfg.noTree : out.message, 'Use Prev/Next to navigate.');
     return;
   }
-  const v = ensureView(body);
+  const v = ensureView(body, P);
   const sameRun = v.stepsRef === state.steps;
   if (!sameRun) {
     for (const g of [v.gLinks, v.gEdges, v.gHi, v.gLabels, v.gNodes, v.gMarks, v.gTags]) g.innerHTML = '';
@@ -526,9 +554,9 @@ export function renderSuffixTreePanel() {
 
   const op = out.op;
   v.strip.innerHTML = `
-    <span class="tp-arr">Suffix tree (Ukkonen)</span>
+    <span class="tp-arr">${escapeHtml(cfg.title)}</span>
     ${op ? `<span class="tp-ptr${op.live ? '' : ' bst-op-last'}">${op.live ? '' : '<span class="tp-cap-muted">last: </span>'}${escapeHtml(op.label)}</span>` : ''}`;
-  const th = textHtml(out);
+  const th = textHtml(out, P.search());
   if (v.text._html !== th) { v.text.innerHTML = th; v.text._html = th; }
   setCaption(v, out.caption);
 
@@ -542,7 +570,7 @@ export function renderSuffixTreePanel() {
   const ch = cardHtml(out);
   if (v.card._html !== ch) { v.card.innerHTML = ch; v.card._html = ch; }
   v.card.classList.toggle('st-card-done', out.done);
-  const gh = gridHtml(out);
+  const gh = out.work ? workHtml(out) : gridHtml(out);
   if (v.grid._html !== gh) { v.grid.innerHTML = gh; v.grid._html = gh; }
   const cth = `<div class="st-card-title">counters</div>${out.counters.map(([k, n]) => `<div class="st-kv"><span>${escapeHtml(k)}</span><b>${escapeHtml(String(n))}</b></div>`).join('')}`;
   if (v.counters._html !== cth) { v.counters.innerHTML = cth; v.counters._html = cth; }
@@ -553,7 +581,14 @@ export function renderSuffixTreePanel() {
   const sh = `<div class="rt-stack-title">call stack</div>${rows.length ? rows.join('') : '<div class="bst-stack-empty">(no tree method running)</div>'}`;
   if (v.stack._html !== sh) { v.stack.innerHTML = sh; v.stack._html = sh; }
 
-  setLegend(v, [
+  setLegend(v, cfg.legend);
+}
+
+const ukkonen = makeSuffixTreePane({
+  analyse, frameAt, treeFound, noTree: NEEDS,
+  tabKey: 'tabSuffixTree', bodyKey: 'suffixTreeBody', tabId: 'suffix-tree', announcedKey: 'suffixTreeAnnounced',
+  title: 'Suffix tree (Ukkonen)',
+  legend: [
     ['bst-sw-active', 'active node'],
     ['st-sw-point', 'extension point'],
     ['st-sw-rem', 'remainder'],
@@ -562,5 +597,7 @@ export function renderSuffixTreePanel() {
     ['st-sw-new', 'new node'],
     ['st-sw-detached', 'detached for a moment'],
     ['bst-sw-err', 'invariant broken'],
-  ]);
-}
+  ],
+});
+export const suffixTreeVizFound = ukkonen.found;
+export const renderSuffixTreePanel = ukkonen.render;
