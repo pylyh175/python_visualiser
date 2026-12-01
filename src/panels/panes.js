@@ -36,6 +36,8 @@ import { renderFibPanel, fibFound } from './fibheap.js';
 import { renderTriePanel, trieVizFound } from './trie.js';
 import { renderSuffixTreePanel, suffixTreeVizFound } from './suffixTree.js';
 import { NEEDS as SUFFIX_TREE_NEEDS } from './suffixTreeFacts.js';
+import { renderNaiveSuffixTreePanel, naiveSuffixTreeFound } from './naiveSuffixTree.js';
+import { NEEDS as NAIVE_SUFFIX_TREE_NEEDS } from './naiveSuffixTreeFacts.js';
 import { renderBheapPanel, bheapFound } from './bheap.js';
 import { renderTwoPointersPanel } from './twoPointers.js';
 import { renderReversePanel } from './reverse.js';
@@ -81,6 +83,8 @@ export const PANES = [
     note: [fibFound, 'No Fibonacci heap found — needs a class with min_node, and nodes with key, degree, child, left and right.'] },
   { tab: 'trie', label: 'Trie', tabEl: 'tabTrie', bodyEl: 'trieBody', render: renderTriePanel, match: fam('trie'),
     note: [trieVizFound, 'No trie found — needs a class with root, and nodes with children and an end-of-word flag.'] },
+  { tab: 'naive-suffix-tree', label: 'Suffix Tree', tabEl: 'tabNaiveSuffixTree', bodyEl: 'naiveSuffixTreeBody', render: renderNaiveSuffixTreePanel, match: fam('suffix-tree'),
+    note: [naiveSuffixTreeFound, NAIVE_SUFFIX_TREE_NEEDS] },
   { tab: 'suffix-tree', label: 'Suffix Tree (Ukkonen)', tabEl: 'tabSuffixTree', bodyEl: 'suffixTreeBody', render: renderSuffixTreePanel, match: fam('suffix-tree-ukkonen'),
     note: [suffixTreeVizFound, SUFFIX_TREE_NEEDS] },
   { tab: 'bheap', label: 'Binary Heap', tabEl: 'tabBheap', bodyEl: 'bheapBody', render: renderBheapPanel, match: fam('binary-heap'),

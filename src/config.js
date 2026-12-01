@@ -3018,7 +3018,7 @@ export const DSA_MODES = [
       { id: 'red-black-tree', label: 'Red Black Tree', status: 'ready' },
       { id: 'b-tree', label: 'B-Tree', status: 'ready' },
       { id: 'trie', label: 'Trie', status: 'ready' },
-      { id: 'suffix-tree', label: 'Suffix Tree', status: 'planned' },
+      { id: 'suffix-tree', label: 'Suffix Tree', status: 'ready' },
       { id: 'suffix-tree-ukkonen', label: 'Suffix Tree (Ukkonen)', status: 'ready' },
       { id: 'binary-heap', label: 'Binary Heap', status: 'ready' },
       { id: 'fibonacci-heap', label: 'Fibonacci Heap', status: 'ready' }
