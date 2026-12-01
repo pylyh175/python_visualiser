@@ -7,8 +7,11 @@
      named by their path, leaves by their suffix number (Q11);
    - the active node, the extension point and the remainder, implicit-suffix
      ticks, suffix links, a detached edge, new nodes (Q7–Q9, Q12, Q21);
-   - the state card and extension grid, counters, rules, call stack (Q5, Q6,
-     Q10, Q14). Only a single forward step animates (Q20). */
+   - the side column: state card, extension grid, counters, rules, call
+     stack, legend (Q5, Q6, Q10, Q14). Only a single forward step animates (Q20).
+   Fit (2026-12-01 fit design, Q2–Q7, Q11–Q14): the tree gets the pane's full
+   height beside the side column; edge indexes sit inline after the text; one
+   zoom per run, fitted to the final tree, with − / Fit / + buttons. */
 
 import { state } from '../state.js';
 import { els } from '../dom.js';
@@ -23,15 +26,22 @@ const R = 8;          // internal node radius
 const LW = 22;        // leaf box width
 const LH = 16;
 const JOG = 12;       // the curve from a parent down to a child's row
-const ROW = 34;       // one leaf per row
+const ROW = 24;       // one leaf per row: label above the edge, index inline
 const TOP = 24;
 const LEFT = 44;      // room for the "root" label and suffix-link arcs
 const MAXC = 12;      // longer labels keep both ends: head … tail (Q18)
 const HEAD = 5;
+const IDXW = 0.75;    // the inline index's character width, relative to the label's
+const LEGEND_KEY = 'vizStLegend';
+const NARROW = 560;   // below this pane width the side column drops under the tree
 
-let cache = { steps: null, facts: null };
+let cache = { steps: null, facts: null, search: false };
 function facts() {
-  if (cache.steps !== state.steps) cache = { steps: state.steps, facts: analyse(state.steps) };
+  if (cache.steps !== state.steps) {
+    const F = analyse(state.steps);
+    // A run that searches keeps the pattern row all along, so the tree never shifts (fit Q12).
+    cache = { steps: state.steps, facts: F, search: !!F.calls && [...F.calls.values()].some((c) => c.kind === 'search') };
+  }
   return cache.facts;
 }
 export function suffixTreeVizFound() {
@@ -63,8 +73,14 @@ function ensureView(body) {
   body.innerHTML = `
     <div class="tp-strip bst-strip"></div>
     <div class="st-text"></div>
-    <div class="tp-caption" aria-live="polite"></div>
+    <div class="tp-caption st-caption" aria-live="polite"></div>
     <div class="bst-main">
+      <div class="st-treebox">
+      <div class="st-zoom" role="group" aria-label="Zoom the tree">
+        <button type="button" data-z="out" aria-label="Zoom out" title="Zoom out">−</button>
+        <button type="button" data-z="fit" aria-label="Fit the whole tree" title="Fit the whole tree">Fit</button>
+        <button type="button" data-z="in" aria-label="Zoom in" title="Zoom in">+</button>
+      </div>
       <div class="bst-scroll">
         <svg class="bst-svg st-svg" xmlns="${SVGNS}">
           <defs><marker id="stArrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L8 4 L0 8 z" class="st-arrow"/></marker>
@@ -74,36 +90,48 @@ function ensureView(body) {
           <text class="st-measure" x="-999" y="-999">aaaaaaaaaa</text>
         </svg>
       </div>
+      </div>
       <div class="st-side">
         <div class="st-card"></div>
         <div class="st-grid"></div>
+        <div class="st-card st-counters"></div>
+        <details class="st-rules"><summary></summary><div class="rb-rules"></div></details>
         <div class="rt-stack bst-stack"></div>
+        <details class="st-legend"><summary>Legend</summary><div class="tp-legend"></div></details>
       </div>
-    </div>
-    <div class="bst-counters st-counters"></div>
-    <div class="rb-rules"></div>
-    <div class="bst-result" hidden></div>
-    <div class="tp-legend"></div>`;
+    </div>`;
   const q = (s) => body.querySelector(s);
   const v = {
     body, strip: q('.bst-strip'), text: q('.st-text'), caption: q('.tp-caption'), main: q('.bst-main'), scroll: q('.bst-scroll'),
     svg: q('.st-svg'), gLinks: q('.st-g-links'), gEdges: q('.st-g-edges'), gHi: q('.st-g-hi'), gLabels: q('.st-g-labels'),
     gNodes: q('.st-g-nodes'), gMarks: q('.st-g-marks'), gTags: q('.st-g-tags'), measure: q('.st-measure'),
     stack: q('.bst-stack'), card: q('.st-card'), grid: q('.st-grid'), counters: q('.st-counters'), rules: q('.rb-rules'),
-    result: q('.bst-result'), legend: q('.tp-legend'),
+    rulesBox: q('.st-rules'), rulesSum: q('.st-rules summary'), legendBox: q('.st-legend'), zoomBox: q('.st-zoom'),
+    legend: q('.tp-legend'), zoom: null, fit: null, fitKey: '', maxRef: null, maxL: null,
     nodeEls: new Map(), edgeEls: new Map(), labelEls: new Map(), linkEls: new Map(), tickEls: new Map(), tagEls: new Map(),
     point: null, ghost: null, lastStep: -1, stepsRef: null, legendHtml: null, cw: 0,
   };
   if (typeof ResizeObserver !== 'undefined') {
     v.ro = new ResizeObserver(() => {
-      const w = v.body.clientWidth;
-      if (!w || w === v.lastW) return;
-      v.lastW = w;
-      v.main.classList.toggle('bst-narrow', w < 700);
+      const w = v.body.clientWidth, h = v.body.clientHeight;
+      if (!w || (w === v.lastW && h === v.lastH)) return;
+      v.lastW = w; v.lastH = h;
+      v.main.classList.toggle('bst-narrow', w < NARROW);
       if (v.lastModel) draw(v, v.lastModel, 0, true);
     });
     v.ro.observe(body);
   }
+  // Legend closed by default, the choice remembered (Q4); the rules chip opens itself on a break (Q3).
+  try { v.legendBox.open = localStorage.getItem(LEGEND_KEY) === '1'; } catch (e) { /* storage off */ }
+  v.legendBox.addEventListener('toggle', () => { try { localStorage.setItem(LEGEND_KEY, v.legendBox.open ? '1' : '0'); } catch (e) { /* storage off */ } });
+  // − / Fit / +: ×1.25 a click within 0.5–2; kept until Fit or a new run (Q6, Q13).
+  v.zoomBox.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b || !v.lastModel) return;
+    const z = b.dataset.z;
+    v.zoom = z === 'fit' ? null : Math.min(2, Math.max(0.5, (v.scaleNow || 1) * (z === 'in' ? 1.25 : 0.8)));
+    keepInView(v, draw(v, v.lastModel, 0, true), v.lastModel, 0);
+  });
   body._stView = v;
   return v;
 }
@@ -131,6 +159,8 @@ function slotOf(label, t) {
   return HEAD + 0.5;
 }
 
+const idxOf = (r) => (r ? `${r.start}..${r.end === 'e' ? 'e' : r.end}` : '');
+
 // ── layout: root on the left, one leaf per row, parents centred on their children ──
 function layout(v, out) {
   const { S, T } = out;
@@ -151,7 +181,7 @@ function layout(v, out) {
       const lab = shown(S.label.get(k) || '');
       const kr = T.recs.get(k);
       const kh = kr && kr.leaf >= 0 ? LW / 2 : R;
-      visit(k, x + half + JOG + 4 + Math.max(2, lab.length) * cw + 8 + kh, d + 1);
+      visit(k, x + half + JOG + 4 + Math.max(2, lab.length) * cw + 5 + idxOf(kr).length * cw * IDXW + 8 + kh, d + 1);
     }
     p.y = (pos.get(ks[0]).y + pos.get(ks[ks.length - 1]).y) / 2;
   };
@@ -164,8 +194,24 @@ function fitScale(v, w, hgt) {
   const base = vizScale(vp.device);
   const aw = v.scroll.clientWidth - 4, ah = v.scroll.clientHeight - 4;
   if (aw <= 0) return base;
-  // Never below 0.8: labels stay readable, the pane scrolls and follows the active node.
-  return Math.max(0.8, Math.min(base, aw / w, ah > 40 ? ah / hgt : base));
+  // Never below 0.5: labels stay readable, the pane scrolls and follows the active node.
+  return Math.max(0.5, Math.min(base, aw / w, ah > 40 ? ah / hgt : base));
+}
+
+// The run's final tree is its largest: fitting it once keeps the zoom still
+// while the tree grows (Q11). Refit only when the pane changes size, not when
+// a caption wraps (Q12).
+function runScale(v, L) {
+  if (v.maxRef !== state.steps) {
+    v.maxRef = state.steps;
+    const last = frameAt(facts(), state.steps.length - 1);
+    v.maxL = last && last.ready && last.S ? layout(v, last) : null;
+    v.fitKey = '';
+  }
+  const M = v.maxL || L;
+  const key = `${v.body.clientWidth}x${v.body.clientHeight}${v.main.className}`;
+  if (v.fitKey !== key || v.fit === null) { v.fitKey = key; v.fit = fitScale(v, M.width, M.height); }
+  return { scale: v.zoom ?? v.fit, w: Math.max(M.width, L.width), h: Math.max(M.height, L.height) };
 }
 
 // Where a point sits: on a node, or `offset` characters down the edge into `child`.
@@ -183,11 +229,13 @@ function draw(v, out, ms, jump) {
   const { pos, cw } = L;
   const { S, T } = out;
   const tree = T.tree;
-  const scale = fitScale(v, L.width, L.height);
-  v.svg.setAttribute('viewBox', `0 0 ${L.width} ${L.height}`);
-  v.svg.setAttribute('width', Math.ceil(L.width * scale));
-  v.svg.setAttribute('height', Math.ceil(L.height * scale));
+  // The svg keeps the final tree's size, so the root never shifts as the tree grows.
+  const { scale, w, h } = runScale(v, L);
+  v.svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  v.svg.setAttribute('width', Math.ceil(w * scale));
+  v.svg.setAttribute('height', Math.ceil(h * scale));
   v.scaleNow = scale;
+  for (const b of v.zoomBox.children) b.setAttribute('aria-pressed', String(b.dataset.z === 'fit' && v.zoom === null));
 
   // Nodes.
   const seenN = new Set();
@@ -242,7 +290,7 @@ function draw(v, out, ms, jump) {
       const full = svgEl('title');
       lg.appendChild(full);
       lg.appendChild(svgEl('text', { class: 'st-etext', x: 0, y: -5 }));
-      lg.appendChild(svgEl('text', { class: 'st-eidx', x: 0, y: 11 }));
+      lg.appendChild(svgEl('text', { class: 'st-eidx', x: 0, y: -5 }));
       v.gLabels.appendChild(lg);
       v.labelEls.set(o, lg);
       appear(lg, `translate(${xm + 4}px, ${c.y}px)`);
@@ -250,7 +298,9 @@ function draw(v, out, ms, jump) {
     const r = T.recs.get(o);
     const label = S.label.get(o) || '';
     lg.querySelector('.st-etext').textContent = shown(label);
-    lg.querySelector('.st-eidx').textContent = r ? `${r.start}..${r.end === 'e' ? 'e' : r.end}` : '';
+    const ix = lg.querySelector('.st-eidx');
+    ix.textContent = idxOf(r);
+    ix.setAttribute('x', Math.max(2, shown(label).length) * cw + 5);
     lg.querySelector('title').textContent = `${label}  = text[${r ? r.start : '?'}..${r && r.end === 'e' ? `e = ${tree.e}` : r ? r.end : '?'}]`;
     lg.setAttribute('class', `st-elab${m === 'detached' ? ' st-elab-detached' : m === 'dim' ? ' st-elab-dim' : ''}${r && r.end === 'e' ? ' st-elab-leaf' : ''}`);
     lg.style.opacity = '';
@@ -308,12 +358,16 @@ function draw(v, out, ms, jump) {
     if (!g) {
       g = svgEl('g', { class: 'st-tick' });
       g.appendChild(svgEl('circle', { r: 3.2 }));
-      g.appendChild(svgEl('text', { y: 14, 'text-anchor': 'middle' }));
+      // Beside the circle, on the edge line: rows are too tight for a label below (fit Q5).
+      g.appendChild(svgEl('text', { x: 5, y: 3 }));
       v.gMarks.appendChild(g);
       v.tickEls.set(t.j, g);
       appear(g, `translate(${xy.x}px, ${xy.y}px)`);
     }
-    g.querySelector('text').textContent = `j${t.j}`;
+    const tt = g.querySelector('text');
+    tt.textContent = `j${t.j}`;
+    // On a node the label goes up, into the gap between its two child rows.
+    tt.setAttribute('y', xy.onNode ? -4 : 3);
     g.style.opacity = '1';
     place(g, xy.x + (xy.onNode ? 10 : 0), xy.y + n * 12 + (xy.onNode ? 0 : 3), jump);
   }
@@ -391,13 +445,16 @@ function textHtml(out) {
     return `<span class="${cls.join(' ')}"><small class="st-mk">${top || '&nbsp;'}</small><b>${escapeHtml(ch)}</b><small class="st-idx">${k}</small><small class="st-e">${k === s.e ? '▲e' : '&nbsp;'}</small></span>`;
   }).join('');
   let pat = '';
-  if (out.pattern) {
+  if (out.pattern || out.collect || cache.search) {
     const p = out.pattern;
-    const letters = [...p.text].map((ch, k) => {
+    const letters = p ? [...p.text].map((ch, k) => {
       const st = p.failAt !== null && k === p.failAt ? 'bad' : k < p.matched ? 'done' : k === p.matched && p.live ? 'cur' : '';
       return `<span class="tr-ch${st ? ` tr-ch-${st}` : ''}">${escapeHtml(ch)}</span>`;
-    }).join('');
-    pat = `<div class="tr-row"><span class="tr-row-label">pattern</span><span class="tr-letters">${letters}</span></div>`;
+    }).join('') : '<span class="tp-cap-muted">—</span>';
+    // The leaves search collects sit on the pattern's own row: input and answer together.
+    const c = out.collect;
+    const res = c ? `<span class="bst-result"><span class="bst-result-name">${escapeHtml(c.name)} =</span> [${c.items.map((x) => `<span class="bst-chip">${escapeHtml(x)}</span>`).join(', ')}]${c.sorted ? ' <span class="tp-cap-muted">sorted</span>' : ''}</span>` : '';
+    pat = `<div class="tr-row"><span class="tr-row-label">pattern</span><span class="tr-letters">${letters}</span>${res}</div>`;
   }
   return `<div class="st-chars"><span class="st-row-label">text</span>${cells}</div>${pat}`;
 }
@@ -410,7 +467,8 @@ function cardHtml(out) {
 function gridHtml(out) {
   const g = out.grid;
   const n = g.n;
-  const head = `<span class="st-gh"></span>${Array.from({ length: n }, (_, j) => `<span class="st-gh">${j}</span>`).join('')}`;
+  // Long texts: number every 5th column so narrow cells stay legible (Q7).
+  const head = `<span class="st-gh"></span>${Array.from({ length: n }, (_, j) => `<span class="st-gh">${n <= 20 || j % 5 === 0 ? j : ''}</span>`).join('')}`;
   const NAMES = { r1: 'rule 1 (via e)', r2: 'rule 2', r3: 'rule 3 — showstopper', skip: 'skipped by the showstopper' };
   let body = '';
   for (let i = 0; i < n; i++) {
@@ -422,7 +480,7 @@ function gridHtml(out) {
       body += `<span class="st-gc${t ? ` st-gc-${t}` : ''}${cur ? ' st-gc-cur' : ''}" title="phase ${i}, extension ${j}${t ? `: ${NAMES[t]}` : ''}"></span>`;
     }
   }
-  return `<div class="st-card-title">extensions — phase i ↓, suffix j →</div><div class="st-gridbox" style="grid-template-columns: 34px repeat(${n}, 1fr)">${head}${body}</div>`;
+  return `<div class="st-card-title">extensions — phase i ↓, suffix j →</div><div class="st-gridbox" style="grid-template-columns: 34px repeat(${n}, minmax(8px, 1fr))">${head}${body}</div>`;
 }
 
 export function renderSuffixTreePanel() {
@@ -456,6 +514,7 @@ export function renderSuffixTreePanel() {
     for (const g of [v.gLinks, v.gEdges, v.gHi, v.gLabels, v.gNodes, v.gMarks, v.gTags]) g.innerHTML = '';
     for (const m of [v.nodeEls, v.edgeEls, v.labelEls, v.linkEls, v.tickEls, v.tagEls]) m.clear();
     v.point = null; v.ghost = null;
+    v.zoom = null;
   }
   // Only a single step forward animates; jumps and steps back redraw (Q20).
   const forward = sameRun && state.idx === v.lastStep + 1;
@@ -474,6 +533,7 @@ export function renderSuffixTreePanel() {
   if (v.text._html !== th) { v.text.innerHTML = th; v.text._html = th; }
   setCaption(v, out.caption);
 
+  v.main.classList.toggle('bst-narrow', body.clientWidth < NARROW);
   const L = draw(v, out, ms, !forward);
   if (newStep) {
     if (forward) for (const [o, cls] of out.flashes) { const g = v.nodeEls.get(o); if (g) flash(g, cls); }
@@ -485,21 +545,20 @@ export function renderSuffixTreePanel() {
   v.card.classList.toggle('st-card-done', out.done);
   const gh = gridHtml(out);
   if (v.grid._html !== gh) { v.grid.innerHTML = gh; v.grid._html = gh; }
-  const cth = out.counters.map(([k, n]) => `${escapeHtml(k)} <b>${escapeHtml(String(n))}</b>`).join('<span class="rt-dot">·</span>');
+  const cth = `<div class="st-card-title">counters</div>${out.counters.map(([k, n]) => `<div class="st-kv"><span>${escapeHtml(k)}</span><b>${escapeHtml(String(n))}</b></div>`).join('')}`;
   if (v.counters._html !== cth) { v.counters.innerHTML = cth; v.counters._html = cth; }
   const rh = out.rules.items.map((x) => `<span class="rb-rule ${x.ok ? 'rb-rule-ok' : 'rb-rule-bad'}">${x.ok ? '✓' : '✗'} rule ${x.n}: ${escapeHtml(x.text)}</span>`).join('');
   if (v.rules._html !== rh) { v.rules.innerHTML = rh; v.rules._html = rh; }
+  const broken = out.rules.items.filter((x) => !x.ok).length;
+  const sum = broken ? `✗ ${broken} of ${out.rules.items.length} invariants broken` : `✓ ${out.rules.items.length} invariants hold`;
+  if (v.rulesSum.textContent !== sum) v.rulesSum.textContent = sum;
+  v.rulesBox.classList.toggle('st-rules-bad', broken > 0);
+  if (broken && !v.rulesBroken) v.rulesBox.open = true;
+  v.rulesBroken = broken > 0;
 
   const rows = out.stack.map((f) => `<div class="rt-fr${f.ret !== null ? ' rt-fr-ret' : f.active ? ' rt-fr-active' : ''}" title="${escapeHtml(f.label)}">${escapeHtml(f.label)}${f.ret !== null ? `<span class="rt-fr-val">→ ${escapeHtml(f.ret)}</span>` : ''}</div>`);
   const sh = `<div class="rt-stack-title">call stack</div>${rows.length ? rows.join('') : '<div class="bst-stack-empty">(no tree method running)</div>'}`;
   if (v.stack._html !== sh) { v.stack.innerHTML = sh; v.stack._html = sh; }
-
-  v.result.hidden = !out.collect;
-  if (out.collect) {
-    const c = out.collect;
-    const rh2 = `<span class="bst-result-name">${escapeHtml(c.name)} =</span> [${c.items.map((x) => `<span class="bst-chip">${escapeHtml(x)}</span>`).join(', ')}]${c.sorted ? ' <span class="tp-cap-muted">sorted</span>' : ''}`;
-    if (v.result._html !== rh2) { v.result.innerHTML = rh2; v.result._html = rh2; }
-  }
 
   setLegend(v, [
     ['bst-sw-active', 'active node'],
