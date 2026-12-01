@@ -141,6 +141,16 @@ To stop the server, close its minimized console window.
   heapify shades leaves and finished subtrees as heaps, bottom-up. Rules
   (heap order, the root, the shape), comparisons / swaps per operation, and an
   "extracted so far" row that shows heap sort.
+- **Suffix Tree** (naive build) — the same drawing as the Ukkonen pane: every
+  suffix, longest first, walked down from the root one character at a time.
+  The text strip marks the suffix, its matched part and the character being
+  compared; on the tree `curr` and the path from the root light up, matched
+  characters turn green, the one being compared amber, a mismatch red. A
+  split shows `mid_node` made, the old child detached and shortened, then
+  re-attached beside the new leaf. Edges store copies, so a counter sets the
+  characters stored against index pairs, and a work chart shows the characters
+  compared per suffix against the n(n+1)/2 bound. Search walks and collects
+  the leaves as in the Ukkonen pane; invariants and a legend sit under the tree.
 - **Suffix Tree (Ukkonen)** — the tree left to right, each edge labelled with
   its text then its `start..end` indexes (leaf ends read `e`, the one shared
   end), internal nodes named by the string they spell. The whole final tree is
@@ -183,7 +193,7 @@ Implemented (v1 + DSA visualisers):
 - stepper UI, arrows, output and variables visualisation for single-file scripts
 - recursion tree, stack, queue, two pointers, container visualisers
 - hash table (linear probing, separate chaining) visualisers
-- binary search tree, AVL tree, red-black tree, B-tree, Fibonacci heap, trie, binary heap, suffix tree (Ukkonen) visualisers
+- binary search tree, AVL tree, red-black tree, B-tree, Fibonacci heap, trie, binary heap, suffix tree (naive and Ukkonen) visualisers
 - responsive layouts: stacked (phone/tablet) with bottom dock + swipe step,
   split (laptop/monitor) side-by-side; CSS device tokens
 - class cards in Variables panel with call facts (×N calls, last return, exceptions)
