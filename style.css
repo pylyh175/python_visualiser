@@ -1517,7 +1517,8 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
 #fibBody,
 #trieBody,
 #bheapBody,
-#suffixTreeBody {
+#suffixTreeBody,
+#naiveSuffixTreeBody {
   flex: 1 1 auto;
   /* grow to fill available space */
   min-height: 0;
@@ -4259,7 +4260,8 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
 #fibBody,
 #trieBody,
 #bheapBody,
-#suffixTreeBody {
+#suffixTreeBody,
+#naiveSuffixTreeBody {
   overflow: hidden;
   position: relative;
 }
@@ -6387,6 +6389,116 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
 .st-zoom button[aria-pressed="true"] {
   color: #fde68a;
   border-color: #92400e;
+}
+
+/* Naive suffix tree pane (2026-12-01 naive design): the Ukkonen pane's
+   classes plus a floating edge (a node made, not attached yet), the work
+   chart (Q8, Q18) and legend swatches (Q16). */
+.st-edge-float {
+  stroke: #34d399;
+  stroke-dasharray: 2 4;
+  opacity: 0.7;
+}
+
+.nst-work {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 9.5px;
+}
+
+.nst-wr {
+  display: grid;
+  grid-template-columns: 18px 1fr 22px;
+  align-items: center;
+  gap: 4px;
+  padding: 0 2px;
+  border-radius: 2px;
+}
+
+.nst-wr-cur {
+  outline: 1px solid #f9fafb;
+}
+
+.nst-wr-todo {
+  opacity: 0.45;
+}
+
+.nst-wl,
+.nst-wn {
+  color: #9ca3af;
+  text-align: right;
+}
+
+.nst-wbar {
+  position: relative;
+  height: 7px;
+}
+
+.nst-wmax,
+.nst-wcmp {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 100%;
+  border-radius: 1px;
+}
+
+.nst-wmax {
+  background: #374151;
+}
+
+.nst-wcmp {
+  background: #60a5fa;
+  transition: width var(--tp-anim, 0ms);
+}
+
+.nst-wtot {
+  margin-top: 4px;
+  font-size: 10.5px;
+  color: #9ca3af;
+}
+
+.nst-wtot b {
+  color: #e5e7eb;
+}
+
+.nst-sw-max,
+.nst-sw-cmp {
+  display: inline-block;
+  width: 10px;
+  height: 7px;
+  border-radius: 1px;
+  background: #374151;
+}
+
+.nst-sw-cmp {
+  background: #60a5fa;
+}
+
+.nst-sw-path {
+  border: 1.5px solid #60a5fa;
+  background: transparent;
+}
+
+.nst-sw-match {
+  background: rgba(52, 211, 153, 0.25);
+  border: 1px solid #34d399;
+}
+
+.nst-sw-char {
+  background: rgba(251, 191, 36, 0.3);
+  border: 1px solid #fbbf24;
+}
+
+.nst-sw-bad {
+  background: rgba(239, 68, 68, 0.35);
+  border: 1px solid #ef4444;
+}
+
+.nst-sw-ghost {
+  border: 1.5px dashed #ef4444;
+  background: transparent;
 }
 
 /* The grid's colour key: which Ukkonen rule each extension used. */
