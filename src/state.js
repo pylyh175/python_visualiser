@@ -42,6 +42,7 @@ export const state = {
   // resetAnnounced() below.
   lastValidFrame: -1,     // the step whose algorithm frame rendered last — frozen later when a step doesn't touch it (2026-11-06 persistent-animation design)
   stackScan: null,        // scanStackSource() result for the running code
+  bubbleScan: null,       // scanBubble() result for the running code (Bubble Sort pane)
   defs: null,             // runner's run-level definition metadata (class cards)
   pointerHints: null,     // scanPointerHints() result: { seq: [idxName…] } for the running code
   pointerPin: null,       // user-pinned two-pointer names { arr, left, right } (null = auto-detect)

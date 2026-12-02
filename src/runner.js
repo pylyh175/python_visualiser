@@ -7,6 +7,7 @@ import { render } from './panels/output.js';
 import { resetContainerScale } from './panels/container.js';
 import { scanStackSource } from './panels/stack.js';
 import { scanPointerHints } from './panels/pointerLogic.js';
+import { scanBubble } from './panels/bubbleFacts.js';
 import { clearDetectCache } from './panels/twoPointers.js';
 import { cancelStepGlide, scrollToLine } from './navigation/steps.js';
 import { stopPlayback } from './navigation/play.js';
@@ -27,6 +28,7 @@ export function resetRun() {
   resetAnnounced();
   state.lastValidFrame = -1;
   state.stackScan = null;
+  state.bubbleScan = null;
   state.defs = null;
   state.pointerHints = null;
   clearDetectCache();
@@ -57,6 +59,7 @@ els.visualize.addEventListener('click', async () => {
   // Which names index which sequence (2026-11-24): the two-pointer detector
   // prefers real indices of the array over any two ints that fit its range.
   state.pointerHints = scanPointerHints(code);
+  state.bubbleScan = scanBubble(code);
   state.runInProgress = true;
   state.locked = true;
   syncVisualizeEnabled();

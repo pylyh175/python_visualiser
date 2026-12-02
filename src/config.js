@@ -3026,8 +3026,8 @@ export const HINT_DEFAULT = 'Type or paste Python code, then click Visualize.';
 export const DSA_MODES = [
   { id: 'none', label: '(none / normal run)', status: 'ready' },
   { id: 'recursion', label: 'Recursion', status: 'ready' },
-  { id: 'sorting', label: 'Sorting algorithm', status: 'planned', subModes: [
-    { id: 'sorting.bubble-sort', label: 'Bubble Sort', status: 'planned' },
+  { id: 'sorting', label: 'Sorting algorithm', status: 'ready', subModes: [
+    { id: 'sorting.bubble-sort', label: 'Bubble Sort', status: 'ready' },
     { id: 'sorting.selection-sort', label: 'Selection Sort', status: 'planned' },
     { id: 'sorting.insertion-sort', label: 'Insertion Sort', status: 'planned' },
     { id: 'sorting.quick-sort', label: 'Quick Sort' },

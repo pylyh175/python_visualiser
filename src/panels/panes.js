@@ -43,6 +43,7 @@ import { renderTwoPointersPanel } from './twoPointers.js';
 import { renderReversePanel } from './reverse.js';
 import { renderPalindromePanel } from './palindrome.js';
 import { renderContainerPanel } from './container.js';
+import { renderBubblePanel } from './bubble.js';
 
 const fam = (f) => (mode) => dsaFamily(mode) === f;
 const REVERSE = 'two-pointers.reverse-array-string';
@@ -55,6 +56,7 @@ export const PANES = [
   { tab: 'reverse', label: 'Reverse Array/String', tabEl: 'tabReverse', bodyEl: 'reverseBody', render: renderReversePanel, match: (m) => m === REVERSE },
   { tab: 'palindrome', label: 'Valid Palindrome', tabEl: 'tabPalindrome', bodyEl: 'palindromeBody', render: renderPalindromePanel, match: (m) => m === PALINDROME },
   { tab: 'container', label: 'Container With Most Water', tabEl: 'tabContainer', bodyEl: 'containerBody', render: renderContainerPanel, match: (m) => m === CONTAINER, lazyBody: true },
+  { tab: 'bubble-sort', label: 'Bubble Sort', tabEl: 'tabBubble', bodyEl: 'bubbleBody', render: renderBubblePanel, match: (m) => m === 'sorting.bubble-sort' },
   // Recursion verdict is about THE CODE, so it scans the whole trace (2026-11-03-dsa-mode-gating-design.md).
   { tab: 'tree', label: 'Recursion', tabEl: 'tabTree', bodyEl: 'treeBody', render: renderTree, match: fam('recursion'),
     note: [() => recursionSeenUpTo(state.steps.length - 1), 'No recursion detected in this code.', 'err'] },

@@ -9,6 +9,7 @@ import { dsaFamily } from '../config.js';
 import { renderVars } from './variables.js';
 import { engagePointerPane, detectTwoPointers, clearDetectCache } from './twoPointers.js';
 import { detectPalindrome } from './palindrome.js';
+import { detectBubbleStep } from './bubble.js';
 import { hideOutTabsAll } from './shared.js';
 import { PANES, paneFor } from './panes.js';
 
@@ -93,6 +94,7 @@ function syncOutFamily() {
 // The two-pointer panes' one-time jump to their first detected step (and tab
 // switch). Runs before render() draws anything — see engagePointerPane.
 function engageActivePane() {
+  if (state.dsaMode === 'sorting.bubble-sort') return engagePointerPane(detectBubbleStep, 'bubbleAnnounced', 'bubble-sort');
   if (dsaFamily(state.dsaMode) !== 'two-pointers') return;
   switch (state.dsaMode) {
     case 'two-pointers.reverse-array-string':
