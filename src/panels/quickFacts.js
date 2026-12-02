@@ -8,26 +8,14 @@
    pivot line (guide) and the range tree of every call so far (tree).
    Frames follow sortFacts.js. */
 
-import { ID, codeLines, isIdx, callId, fmt, cmpVals, isSorted, changedIdx, addTag, swapMoves, flashAll } from './sortFacts.js';
+import {
+  ID, codeLines, blockOf, defsOf, isIdx, callId, fmt, cmpVals, isSorted, changedIdx, addTag, swapMoves, flashAll,
+} from './sortFacts.js';
 
 export const NEEDS = 'No quick sort found — needs a function that calls itself twice and a partition loop: for i in range(…), if arr[i] < pivot, boundary += 1, then swap arr[i] and arr[boundary].';
 
-const indent = (t) => t.match(/^\s*/)[0].length;
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const plural = (k, w) => `${k} ${w}${k === 1 ? '' : 's'}`;
-
-// Lines (1-based) of the block under line k: deeper-indented lines, blank
-// lines inside it included, trailing blank lines dropped.
-function blockOf(lines, k) {
-  const ind = indent(lines[k - 1]);
-  const out = [];
-  for (let n = k; n < lines.length; n++) {
-    if (lines[n].trim() && indent(lines[n]) <= ind) break;
-    out.push(n + 1);
-  }
-  while (out.length && !lines[out[out.length - 1] - 1].trim()) out.pop();
-  return out;
-}
 
 // `A[x], A[y] = A[y], A[x]` → [x, y] (spaces dropped), else null.
 function swapOf(A, t) {
@@ -44,9 +32,8 @@ function swapOf(A, t) {
 // boundary's first value, park swaps before the loop, place swaps after it.
 export function scan(code) {
   const lines = codeLines(code);
-  const DEF = new RegExp(`^\\s*def\\s+(${ID})\\s*\\(`);
-  const defs = lines.flatMap((t, k) => { const m = DEF.exec(t); return m ? [{ fn: m[1], line: k + 1, body: blockOf(lines, k + 1) }] : []; });
-  const rec = defs.find((d) => d.body.reduce((c, ln) => c + (lines[ln - 1].match(new RegExp(`\\b${d.fn}\\s*\\(`, 'g')) || []).length, 0) >= 2);
+  const defs = defsOf(lines);
+  const rec = defs.find((d) => d.calls >= 2);
   if (!rec) return null;
   const FOR = new RegExp(`^\\s*for\\s+(${ID})\\s+in\\s+range\\s*\\(`);
   for (let k = 1; k <= lines.length; k++) {

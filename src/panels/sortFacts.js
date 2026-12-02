@@ -13,14 +13,17 @@
      name      the array's variable name (header strip)
      markers   [{ name, idx, role }]  role: left | right | slow | fast | min
      tags      { idx: [tag, …] }      tag: done | sorted | hit | cmp | key |
-                                      hole | range | out | less | more
+                                      hole | range | out | less | more |
+                                      lhalf | rhalf | taken
                                       (CSS .sb-<tag>; a
                                       held frame keeps only done / sorted /
                                       range / out). done = final place,
                                       sorted = in order so far, not final;
                                       hole = slot whose value was lifted out;
                                       less / more = partition zones (smaller
-                                      than the pivot / not smaller)
+                                      than the pivot / not smaller); lhalf /
+                                      rhalf = merge halves; taken = value
+                                      already copied out
      badges    [{ text, tone?: 'good'|'warn', title? }]  header strip
      caption   plain text; tone '' | 'good' | 'warn'; warn = extra ⚠ text
      event     free-form; 'done' = the final verdict, kept after return
@@ -39,12 +42,21 @@
      tree      [{ lo, hi, depth, state, pivot?, title? }]  a range tree under
                                       the bars, one row per depth, each node a
                                       bracket over columns lo..hi (lo > hi =
-                                      empty range); state active | open | done;
-                                      pivot = index marked inside the bracket
+                                      empty range); state active | open | done |
+                                      todo (planned, not called yet); pivot =
+                                      index marked inside the bracket; label =
+                                      text instead of the range (merged values)
+     lane      { label, values, offset, tags?, labels? } | null  a row of value
+                                      boxes under the bars, box k under bar
+                                      offset + k (merge sort's temp buffer);
+                                      tags { k: [tag] }, labels { k: text }
+     flights   [{ from, to, value }]  a value copied this step, drawn flying
+                                      between { bar: idx } and { lane: k }
+     labels    { idx: text }          bar text instead of the value (5ᵃ / 5ᵇ)
    checkFrame() below is the executable form of this contract. */
 
-export const TAGS = ['done', 'sorted', 'hit', 'cmp', 'key', 'hole', 'range', 'out', 'less', 'more'];
-export const TREE_STATES = ['active', 'open', 'done'];
+export const TAGS = ['done', 'sorted', 'hit', 'cmp', 'key', 'hole', 'range', 'out', 'less', 'more', 'lhalf', 'rhalf', 'taken'];
+export const TREE_STATES = ['active', 'open', 'done', 'todo'];
 export const ROLES = ['left', 'right', 'slow', 'fast', 'min'];
 
 export const ID = '[A-Za-z_]\\w*';
@@ -58,6 +70,31 @@ export function rangeLoopVars(lines) {
   return lines.map((t) => re.exec(t)).filter(Boolean).map((m) => m[1]);
 }
 export const lineSet = (lines, re) => new Set(lines.flatMap((t, k) => (re.test(t) ? [k + 1] : [])));
+
+const indent = (t) => t.match(/^\s*/)[0].length;
+// Lines (1-based) of the block under line k: deeper-indented lines, blank
+// lines inside it included, trailing blank lines dropped.
+export function blockOf(lines, k) {
+  const ind = indent(lines[k - 1]);
+  const out = [];
+  for (let n = k; n < lines.length; n++) {
+    if (lines[n].trim() && indent(lines[n]) <= ind) break;
+    out.push(n + 1);
+  }
+  while (out.length && !lines[out[out.length - 1] - 1].trim()) out.pop();
+  return out;
+}
+// Every `def`: name, line, body lines, how often the body calls itself
+// (2+ = the recursive sort of quick / merge sort).
+export function defsOf(lines) {
+  return lines.flatMap((t, k) => {
+    const m = new RegExp(`^\\s*def\\s+(${ID})\\s*\\(`).exec(t);
+    if (!m) return [];
+    const body = blockOf(lines, k + 1);
+    const calls = body.reduce((c, ln) => c + (lines[ln - 1].match(new RegExp(`\\b${m[1]}\\s*\\(`, 'g')) || []).length, 0);
+    return [{ fn: m[1], line: k + 1, body, calls }];
+  });
+}
 
 export const isIdx = (v, n) => Number.isInteger(v) && v >= 0 && v < n;
 export const callId = (st) => {
@@ -130,8 +167,19 @@ export function checkFrame(f, where = 'frame') {
     const ok = Number.isInteger(t.lo) && Number.isInteger(t.hi) && t.lo >= 0 && t.lo <= n && t.hi >= -1 && t.hi < n
       && t.lo <= t.hi + 1 && Number.isInteger(t.depth) && t.depth >= 0 && TREE_STATES.includes(t.state)
       && (t.pivot == null || (idxOk(t.pivot) && t.pivot >= t.lo && t.pivot <= t.hi));
-    if (!ok) fail(`bad tree node ${JSON.stringify(t)}`);
+    if (!ok || (t.label != null && typeof t.label !== 'string')) fail(`bad tree node ${JSON.stringify(t)}`);
   }
+  if (f.lane != null) {
+    const l = f.lane, len = Array.isArray(l.values) ? l.values.length : -1;
+    if (typeof l.label !== 'string' || len < 0 || !Number.isInteger(l.offset) || l.offset < 0 || l.offset + len > n) fail(`bad lane ${JSON.stringify(l)}`);
+    for (const [k, list] of Object.entries(l.tags || {})) {
+      if (!idxOk(Number(k), len) || !Array.isArray(list) || list.some((t) => !TAGS.includes(t))) fail(`bad lane tags at ${k}`);
+    }
+    for (const [k, t] of Object.entries(l.labels || {})) if (!idxOk(Number(k), len) || typeof t !== 'string') fail(`bad lane label at ${k}`);
+  }
+  const endOk = (e) => e && ((e.bar != null && idxOk(e.bar)) || (e.lane != null && f.lane && idxOk(e.lane, f.lane.values.length)));
+  for (const x of f.flights || []) if (!endOk(x.from) || !endOk(x.to)) fail(`bad flight ${JSON.stringify(x)}`);
+  for (const [k, t] of Object.entries(f.labels || {})) if (!idxOk(Number(k)) || typeof t !== 'string') fail(`bad label at ${k}`);
   for (const r of f.rows || []) {
     if (typeof r.label !== 'string' || !Array.isArray(r.values)) fail('bad row');
     for (const list of Object.values(r.tags || {})) if (list.some((t) => !TAGS.includes(t))) fail(`bad row tag ${list}`);
