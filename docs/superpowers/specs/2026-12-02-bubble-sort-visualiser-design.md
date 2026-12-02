@@ -42,3 +42,8 @@ engage line in `output.js`, `state.bubbleScan` (set in `runner.js`), styles in
   (44 comparisons, 22 swaps, 8 passes), the shaded tail is always sorted, it
   grows one cell per pass, key captions, and a broken inner bound never shades
   a wrong tail and shows the warning.
+
+Update 2026-12-02: the pane is now the generic `src/panels/sortPane.js` fed by
+this facts module through the frame contract and registry of the sorting
+framework (2026-12-02-sorting-framework-design.md); `bubble.js` /
+`selection.js` / `sortBars.js` and `state.<x>Scan` are gone.

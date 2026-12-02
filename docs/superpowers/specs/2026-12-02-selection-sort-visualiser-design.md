@@ -48,3 +48,8 @@ Sort), `tests/selection.sim.mjs`, a `PANES` entry, the engage line in
   and grows one slot per pass, the minimum marker never sits in the prefix,
   key captions, bubble and selection code are not mistaken for each other, and
   a broken scan bound never shades a wrong prefix and shows the warning.
+
+Update 2026-12-02: the pane is now the generic `src/panels/sortPane.js` fed by
+this facts module through the frame contract and registry of the sorting
+framework (2026-12-02-sorting-framework-design.md); `bubble.js` /
+`selection.js` / `sortBars.js` and `state.<x>Scan` are gone.

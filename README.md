@@ -180,6 +180,9 @@ To stop the server, close its minimized console window.
   (a self-swap pulses in place); the proven-sorted prefix turns green. The strip
   counts comparisons against n(n−1)/2 (always reached, whatever the input) and
   swaps against n−1.
+
+  Both are drawn by one generic sorting pane; adding a sort is a facts module
+  plus a registry line — see `docs/superpowers/specs/2026-12-02-sorting-framework-design.md`.
 - **Two Pointers** — generic two-pointer animation (e.g. two-sum, remove
   duplicates); cell windowing keeps both pointers in view on narrow screens;
   reverse array and palindrome sub-modes.
