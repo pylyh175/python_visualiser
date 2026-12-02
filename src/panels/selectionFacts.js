@@ -26,13 +26,15 @@ export function scanSelection(code) {
   const assigns = [];
   lines.forEach((t, k) => { const m = ASSIGN.exec(t); if (m) assigns.push({ to: m[1], from: m[2], line: k + 1 }); });
   let scan = null;
+  // The scanner is a `for … in range` variable (heap sort's `largest = left` is not a scan).
+  const loopVars = new Set(rangeLoopVars(lines));
   lines.forEach((t, k) => {
     if (scan) return;
     const m = PAIR.exec(t);
     if (!m || m[2] === m[4]) return;
     const [, arr, p, op, q] = m;
     // The min variable is the one that takes the scanner's value.
-    const a = assigns.find((x) => (x.to === p && x.from === q) || (x.to === q && x.from === p));
+    const a = assigns.find((x) => ((x.to === p && x.from === q) || (x.to === q && x.from === p)) && loopVars.has(x.from));
     if (!a) return;
     const min = a.to, j = a.from;
     scan = { arr, j, min, op: p === j ? op : FLIP[op], cmpLine: k + 1 };
