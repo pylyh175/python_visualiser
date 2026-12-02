@@ -12,9 +12,12 @@
      arr       main array snapshot (bars; numbers get value heights)
      name      the array's variable name (header strip)
      markers   [{ name, idx, role }]  role: left | right | slow | fast | min
-     tags      { idx: [tag, …] }      tag: done | hit | cmp | key | range | out
-                                      (CSS .sb-<tag>; a held frame keeps only
-                                      done / range / out)
+     tags      { idx: [tag, …] }      tag: done | sorted | hit | cmp | key |
+                                      hole | range | out  (CSS .sb-<tag>; a
+                                      held frame keeps only done / sorted /
+                                      range / out). done = final place,
+                                      sorted = in order so far, not final;
+                                      hole = slot whose value was lifted out
      badges    [{ text, tone?: 'good'|'warn', title? }]  header strip
      caption   plain text; tone '' | 'good' | 'warn'; warn = extra ⚠ text
      event     free-form; 'done' = the final verdict, kept after return
@@ -24,9 +27,12 @@
      flashes   [{ idx, cls }]         one-shot CSS classes (tp-found, sb-pop …)
      rows      [{ label, values, tags? }]  optional extra arrays drawn as
                                       small cells (merge buffer, counts, buckets)
+     float     { idx, value } | null  a value held outside the array (insertion
+                                      key), drawn as a bar hovering over slot idx;
+                                      it glides as idx changes
    checkFrame() below is the executable form of this contract. */
 
-export const TAGS = ['done', 'hit', 'cmp', 'key', 'range', 'out'];
+export const TAGS = ['done', 'sorted', 'hit', 'cmp', 'key', 'hole', 'range', 'out'];
 export const ROLES = ['left', 'right', 'slow', 'fast', 'min'];
 
 export const ID = '[A-Za-z_]\\w*';
@@ -59,6 +65,14 @@ export const inOrder = (x, y, asc) => cmpVals(x, y, asc ? '<=' : '>=') === true;
 export function isSorted(arr, from = 0, to = arr.length, asc = true) {
   for (let k = from; k + 1 < to; k++) if (!inOrder(arr[k], arr[k + 1], asc)) return false;
   return true;
+}
+
+// Pairs out of order (k < m but arr[k] belongs after arr[m]): the work any
+// sort of neighbour moves (bubble swaps, insertion shifts) must do.
+export function inversions(arr, asc = true) {
+  let c = 0;
+  for (let k = 0; k < arr.length; k++) for (let m = k + 1; m < arr.length; m++) if (cmpVals(arr[k], arr[m], asc ? '>' : '<') === true) c++;
+  return c;
 }
 
 // Indexes whose value differs between two snapshots of the same array.
@@ -95,6 +109,7 @@ export function checkFrame(f, where = 'frame') {
   for (const m of f.moves || []) if (!idxOk(m.from) || !idxOk(m.to)) fail(`bad move ${JSON.stringify(m)}`);
   for (const k of f.writes || []) if (!idxOk(k)) fail(`bad write ${k}`);
   for (const x of f.flashes || []) if (!idxOk(x.idx) || typeof x.cls !== 'string') fail(`bad flash ${JSON.stringify(x)}`);
+  if (f.float != null && !idxOk(f.float.idx)) fail(`bad float ${JSON.stringify(f.float)}`);
   for (const r of f.rows || []) {
     if (typeof r.label !== 'string' || !Array.isArray(r.values)) fail('bad row');
     for (const list of Object.values(r.tags || {})) if (list.some((t) => !TAGS.includes(t))) fail(`bad row tag ${list}`);

@@ -2681,6 +2681,61 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
   border-color: #fde68a;
 }
 
+/* sorted: in order so far, not final (insertion prefix) */
+.sort-bars .tp-array[data-container] .tp-cell.sb-sorted,
+.sb-sw-sorted {
+  background: rgba(96, 165, 250, 0.45);
+  border-color: rgba(52, 211, 153, 0.95);
+  border-width: 2px;
+}
+
+/* hole: the slot a value was lifted out of. Drawn as an empty slot — its
+   stale copy (still in the snapshot) is noise; !important beats the inline height. */
+.sort-bars .tp-array[data-container] .tp-cell.sb-hole,
+.sb-sw-hole {
+  background: transparent;
+  border-style: dashed;
+  border-color: #9ca3af;
+  opacity: 0.7;
+}
+
+.sort-bars .tp-array[data-container] .tp-cell.sb-hole {
+  height: 8px !important;
+}
+
+.sort-bars .tp-array[data-container] .tp-cell.sb-hole .tp-val {
+  visibility: hidden;
+}
+
+/* float: the lifted value (frame.float), hovering over its slot */
+.sb-float {
+  position: absolute;
+  z-index: 3;
+  border: 2px solid #e9d5ff;
+  border-radius: 4px;
+  background: rgba(192, 132, 252, 0.8);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+  transition: left var(--tp-anim, 320ms) ease-in-out, bottom var(--tp-anim, 320ms) ease,
+    height var(--tp-anim, 320ms) ease;
+}
+
+/* writes: the value drops into its slot */
+.sb-drop {
+  animation: sbDrop 0.5s ease-out;
+}
+
+@keyframes sbDrop {
+  0% {
+    transform: translateY(-28px);
+    background: rgba(192, 132, 252, 0.8);
+  }
+
+  100% {
+    transform: translateY(0);
+  }
+}
+
 /* Moving bars take their new height at once; the slide does the moving. */
 .sort-bars .tp-array[data-container] .tp-cell.sb-moving {
   transition: none;
@@ -2741,6 +2796,7 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
   .rt-node,
   .rt-edge,
   .tp-water-container,
+  .sb-float,
   .tp-best {
     transition: none !important;
   }

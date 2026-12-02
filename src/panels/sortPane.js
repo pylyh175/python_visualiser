@@ -5,7 +5,8 @@
    below), any number of markers, tag colours (.sb-<tag>), a header strip of
    marker chips + badges, the caption, optional extra rows, and the step's
    animations — moves slide bars from their old slot (a swap is two moves, a
-   shift one), writes drop in, flashes play. Nothing here knows an algorithm. */
+   shift one), writes drop in, flashes play — and a float (a value held
+   outside the array) hovering over its slot. Nothing here knows an algorithm. */
 
 import { state } from '../state.js';
 import { els } from '../dom.js';
@@ -17,10 +18,11 @@ import {
 } from './pointerKit.js';
 
 const TONE = { good: 'tp-cap-good', warn: 'tp-cap-warn' };
-const HELD_TAGS = new Set(['done', 'range', 'out']);   // what a held frame still shows
+const HELD_TAGS = new Set(['done', 'sorted', 'range', 'out']);   // what a held frame still shows
 const TOP_BOTTOM_BANDS = 42;   // value label above + index label below (container CSS)
 const PROVISIONAL_AREA = 180;  // a hidden pane has no height yet
 const MIN_BAR = 6;
+const LIFT = 28;               // how high a float hovers over its slot (px)
 
 // DOM ids (els keys) of a sort's tab button and pane body.
 export const sortIds = (s) => ({ tabEl: `tabSort-${s.tab}`, bodyEl: `sortBody-${s.tab}` });
@@ -31,7 +33,9 @@ function framesFor(s) {
   let m = memo.get(s);
   if (!m || m.steps !== state.steps || m.code !== state.runCode) {
     const scan = s.facts.scan(state.runCode);
-    m = { steps: state.steps, code: state.runCode, scan, frames: scan ? s.facts.analyse(state.steps, scan) : [] };
+    const frames = scan ? s.facts.analyse(state.steps, scan) : [];
+    // A sort that lifts values out (float) keeps headroom above the bars all run long.
+    m = { steps: state.steps, code: state.runCode, scan, frames, lift: frames.some((f) => f && f.float) ? LIFT : 0 };
     memo.set(s, m);
   }
   return m;
@@ -66,11 +70,12 @@ function windowFor(n, markers, fit) {
 }
 
 // Bar height = value, scaled min..max so zero and negatives still draw; the
-// tallest bar fills the pane. Called after the text rows are filled.
-function barPxFor(v, body, arr) {
-  const area = !body.hidden && v.array.clientHeight > 0
-    ? Math.max(60, v.array.clientHeight - TOP_BOTTOM_BANDS) : PROVISIONAL_AREA;
-  const nums = arr.filter((x) => typeof x === 'number');
+// tallest bar fills the pane. Called after the text rows are filled. A float's
+// value joins the scale: while it is out, arr holds a stale copy instead.
+function barPxFor(v, body, arr, f, lift) {
+  const area = (!body.hidden && v.array.clientHeight > 0
+    ? Math.max(60, v.array.clientHeight - TOP_BOTTOM_BANDS) : PROVISIONAL_AREA) - lift;
+  const nums = [...arr, ...(f.float ? [f.float.value] : [])].filter((x) => typeof x === 'number');
   const lo = Math.min(...nums), hi = Math.max(...nums);
   return (x) => (typeof x !== 'number' ? MIN_BAR
     : hi === lo ? area : Math.round(MIN_BAR + ((area - MIN_BAR) * (x - lo)) / (hi - lo)));
@@ -98,6 +103,30 @@ function slideMoves(v, moves, ms) {
   }
 }
 
+// The float: one persistent bar hovering LIFT px over its slot, so it glides
+// (CSS transition on left / bottom) as the slot moves.
+function placeFloat(v, fl, barPx) {
+  let el = v.array.querySelector(':scope > .sb-float');
+  if (!el) {
+    el = document.createElement('div');
+    el.className = 'sb-float';
+    el.innerHTML = '<span class="tp-val"></span>';
+    el.hidden = true;
+    v.array.appendChild(el);
+  }
+  const cell = fl ? cellAt(v, fl.idx) : null;
+  if (!cell) { el.hidden = true; return; }
+  const appear = el.hidden;
+  el.hidden = false;
+  el.firstChild.textContent = fmtValue(fl.value);
+  if (appear) el.style.transition = 'none';
+  el.style.left = `${cell.offsetLeft}px`;
+  el.style.width = `${cell.offsetWidth}px`;
+  el.style.height = `${barPx(fl.value)}px`;
+  el.style.bottom = `${v.array.clientHeight - cell.offsetTop - cell.offsetHeight + LIFT}px`;
+  if (appear) { void el.offsetWidth; el.style.transition = ''; }
+}
+
 function caption(v, f, r) {
   let cap;
   // After the sort returned, the held frame's verdict is still the news.
@@ -121,7 +150,7 @@ export function renderSortPane(s) {
   body.hidden = state.outTab !== s.tab;
   if (!state.steps.length) { hideOutTabsAll(state.dsaMode); return; }
 
-  const { scan, frames } = framesFor(s);
+  const { scan, frames, lift } = framesFor(s);
   const r = resolve(frames, state.idx);
   if (!r) {
     state.lastValidFrame = -1;
@@ -150,7 +179,7 @@ export function renderSortPane(s) {
   // Bars: sized after the text above and below them is in place.
   const [start, end] = windowFor(n, markers, fit);
   const moving = new Set(travel ? (f.moves || []).map((m) => m.to) : []);
-  const barPx = barPxFor(v, body, arr);
+  const barPx = barPxFor(v, body, arr, f, lift);
   const specs = [];
   if (start > 0) specs.push(gapSpec('gap-lo', start));
   for (let k = start; k < end; k++) {
@@ -165,11 +194,12 @@ export function renderSortPane(s) {
   if (end < n) specs.push(gapSpec('gap-hi', n - end));
   syncCells(v.array, specs);
   placeMarkers(v, markers, animate);
+  placeFloat(v, r.frozen ? null : f.float, barPx);
 
   if (r.frozen) return;
   if (travel) slideMoves(v, f.moves || [], fr.ms);
   else if (animate) for (const m of f.moves || []) flash(cellAt(v, m.to), 'tp-swap');
   if (!animate) return;
-  for (const k of f.writes || []) flash(cellAt(v, k), 'tp-write');
+  for (const k of f.writes || []) flash(cellAt(v, k), 'sb-drop');
   for (const x of f.flashes || []) flash(cellAt(v, x.idx), x.cls);
 }
