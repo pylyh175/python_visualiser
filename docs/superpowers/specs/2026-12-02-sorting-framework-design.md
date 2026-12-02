@@ -21,9 +21,8 @@ bar colours with `.sb-sw-<tag>` swatches, `.sb-row` extra rows, `sb-pop`.
 
 ## What the contract covers for the sorts still to come
 
-- **Insertion:** the key as a `key` tag (or a one-cell `rows` entry while it is
-  lifted out), each shift as one `move` (`{ from: j, to: j + 1 }`), the placed
-  key as a `write`.
+- **Insertion:** built (2026-12-02 insertion sort design) — added the `float`
+  field (the lifted key), the `sorted` and `hole` tags, and drop-in writes.
 - **Quick:** the pivot as `key`, the partition window as `range` with `out`
   outside it, `i` / `j` markers, swaps as moves. Recursion: frames carry the
   active call's window; counters are the facts module's business.
