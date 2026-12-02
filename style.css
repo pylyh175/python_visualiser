@@ -2667,18 +2667,29 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
   border-color: #bfdbfe;
 }
 
-/* less: partition zone, smaller than the pivot */
+/* less: partition zone, smaller than the pivot; lhalf: merge's left half */
 .sort-bars .tp-array[data-container] .tp-cell.sb-less,
-.sb-sw-less {
+.sb-sw-less,
+.sort-bars .tp-array[data-container] .tp-cell.sb-lhalf,
+.sb-sw-lhalf {
   background: rgba(45, 212, 191, 0.5);
   border-color: rgba(94, 234, 212, 0.9);
 }
 
-/* more: partition zone, scanned and not smaller than the pivot */
+/* more: partition zone, scanned and not smaller than the pivot; rhalf: merge's right half */
 .sort-bars .tp-array[data-container] .tp-cell.sb-more,
-.sb-sw-more {
+.sb-sw-more,
+.sort-bars .tp-array[data-container] .tp-cell.sb-rhalf,
+.sb-sw-rhalf {
   background: rgba(251, 146, 60, 0.45);
   border-color: rgba(253, 186, 116, 0.9);
+}
+
+/* taken: a value already copied out (merge): dashed and faded, still in arr */
+.sort-bars .tp-array[data-container] .tp-cell.sb-taken,
+.sb-sw-taken {
+  opacity: 0.4;
+  border-style: dashed;
 }
 
 /* key: the value the pass is about (minimum, key, pivot) */
@@ -2766,6 +2777,74 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
   white-space: nowrap;
 }
 
+/* lane (frame.lane): value boxes aligned under the bars (merge's temp) */
+.sb-lane {
+  position: relative;
+  flex: 0 0 auto;
+  height: 26px;
+  margin: 6px 0 2px;
+}
+
+.sb-lane-label {
+  position: absolute;
+  left: 0;
+  top: 5px;
+  color: #9ca3af;
+  font-family: var(--mono);
+  font-size: 10px;
+}
+
+.sb-lcell {
+  position: absolute;
+  top: 0;
+  box-sizing: border-box;
+  height: 24px;
+  border: 1px solid #4b5563;
+  border-radius: 4px;
+  background: rgba(31, 41, 55, 0.9);
+  color: #e5e7eb;
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 22px;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.sb-lnone {
+  color: #6b7280;
+}
+
+/* lane tags: written by this merge (sorted), just written / copied (hit), stale (out) */
+.sb-lcell.sb-sorted {
+  border-color: rgba(52, 211, 153, 0.95);
+}
+
+.sb-lcell.sb-hit {
+  border-color: #fde68a;
+  background: rgba(251, 191, 36, 0.45);
+}
+
+.sb-lcell.sb-out {
+  opacity: 0.35;
+}
+
+/* a value in flight between a bar and a lane box (frame.flights) */
+.sb-ghost {
+  position: fixed;
+  z-index: 50;
+  padding: 1px 6px;
+  border: 1px solid #fde68a;
+  border-radius: 4px;
+  background: rgba(251, 191, 36, 0.9);
+  color: #111827;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+
 /* range tree (frame.tree): one row per recursion depth, under the bars */
 .sb-tree {
   position: relative;
@@ -2805,6 +2884,12 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
 
 .sb-t-done {
   opacity: 0.45;
+}
+
+/* planned call, not reached yet (merge sort draws its whole split plan) */
+.sb-t-todo {
+  border-style: dotted;
+  opacity: 0.3;
 }
 
 .sb-t-empty {

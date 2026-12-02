@@ -6,8 +6,10 @@
    marker chips + badges, the caption, optional extra rows, and the step's
    animations — moves slide bars from their old slot (a swap is two moves, a
    shift one), writes drop in, flashes play — a float (a value held outside
-   the array) hovering over its slot, a guide line at a value's height and a
-   range tree under the bars. Nothing here knows an algorithm. */
+   the array) hovering over its slot, a guide line at a value's height, a lane
+   of value boxes aligned under the bars (a buffer), values flying between
+   bars and lane boxes, and a range tree under it all. Nothing here knows an
+   algorithm. */
 
 import { state } from '../state.js';
 import { els } from '../dom.js';
@@ -159,7 +161,7 @@ const TREE_ROW = 22;
 function drawTree(v, body, tree) {
   let el = body.querySelector(':scope > .sb-tree');
   if (!tree || !tree.length) { if (el) el.hidden = true; return; }
-  if (!el) { el = document.createElement('div'); el.className = 'sb-tree'; v.track.after(el); }
+  if (!el) { el = document.createElement('div'); el.className = 'sb-tree'; (body.querySelector(':scope > .sb-lane') || v.track).after(el); }
   el.hidden = false;
   const x0 = el.getBoundingClientRect().left;
   const rect = (k) => { const c = cellAt(v, k); return c && c.getBoundingClientRect(); };
@@ -179,7 +181,7 @@ function drawTree(v, body, tree) {
       if (!a) continue;
       left = a.left - x0;
       width = b.right - a.left;
-      label = t.lo === t.hi ? `${t.lo}` : `${t.lo}–${t.hi}`;
+      label = t.label != null ? t.label : t.lo === t.hi ? `${t.lo}` : `${t.lo}–${t.hi}`;
     }
     const p = t.pivot != null ? rect(t.pivot) : null;
     const piv = p ? `<i class="sb-tpiv" style="left:${Math.round(p.left - x0 - left)}px;width:${Math.round(p.width)}px"></i>` : '';
@@ -188,6 +190,55 @@ function drawTree(v, body, tree) {
   }
   el.style.height = `${rows * TREE_ROW}px`;
   if (el._html !== html) { el.innerHTML = html; el._html = html; }
+}
+
+// The lane: one value box under each bar offset + k (a buffer such as merge
+// sort's temp), labelled at the left; boxes outside the bar window are skipped.
+function drawLane(v, body, lane, frozen) {
+  let el = body.querySelector(':scope > .sb-lane');
+  if (!lane) { if (el) el.hidden = true; return; }
+  if (!el) { el = document.createElement('div'); el.className = 'sb-lane'; v.track.after(el); }
+  el.hidden = false;
+  const x0 = el.getBoundingClientRect().left;
+  let html = `<span class="sb-lane-label">${escapeHtml(lane.label)}</span>`;
+  lane.values.forEach((x, k) => {
+    const c = cellAt(v, lane.offset + k);
+    if (!c) return;
+    const r = c.getBoundingClientRect();
+    const tags = ((lane.tags && lane.tags[k]) || []).filter((t) => !frozen || HELD_TAGS.has(t));
+    const text = lane.labels && lane.labels[k] != null ? lane.labels[k] : x == null ? '·' : fmtValue(x);
+    html += `<span class="sb-lcell${x == null ? ' sb-lnone' : ''} ${tagCls(tags).join(' ')}" data-lane="${k}" style="left:${Math.round(r.left - x0)}px;width:${Math.round(r.width)}px">${escapeHtml(text)}</span>`;
+  });
+  if (el._html !== html) { el.innerHTML = html; el._html = html; }
+}
+
+// Flights: a ghost of the value travels from a bar to a lane box or back.
+function flyValues(v, body, flights, ms) {
+  const rectOf = (e) => {
+    const c = e.bar != null ? cellAt(v, e.bar) : body.querySelector(`:scope > .sb-lane > [data-lane="${e.lane}"]`);
+    return c && c.getBoundingClientRect();
+  };
+  for (const x of flights) {
+    const a = rectOf(x.from), b = rectOf(x.to);
+    if (!a || !b || typeof document.body.animate !== 'function') continue;
+    const g = document.createElement('div');
+    g.className = 'sb-ghost';
+    g.textContent = x.value;
+    // From a bar's top (its value label) or a lane box's middle.
+    const at = (rc, e) => ({ x: rc.left + rc.width / 2, y: e.bar != null ? rc.top + 8 : rc.top + rc.height / 2 });
+    const p = at(a, x.from), q = at(b, x.to);
+    g.style.left = `${p.x}px`;
+    g.style.top = `${p.y}px`;
+    document.body.appendChild(g);
+    const anim = g.animate([
+      { transform: 'translate(-50%, -50%)' },
+      { transform: `translate(calc(${q.x - p.x}px - 50%), calc(${q.y - p.y}px - 50%))` },
+    ], { duration: Math.round(ms * 1.6), easing: 'ease-in-out' });
+    const gone = () => g.remove();
+    anim.onfinish = gone;
+    anim.oncancel = gone;
+    v.flights.push(anim);
+  }
 }
 
 function caption(v, f, r) {
@@ -250,7 +301,7 @@ export function renderSortPane(s) {
     specs.push({
       key: `c${k}`, idx: k,
       cls: ['tp-cell', 'sb-bar', ...tagCls(r.frozen ? tags.filter((t) => HELD_TAGS.has(t)) : tags), ...(moving.has(k) ? ['sb-moving'] : [])].join(' '),
-      html: `<span class="tp-val">${escapeHtml(fmtValue(arr[k]))}</span>`,
+      html: `<span class="tp-val">${escapeHtml(f.labels && f.labels[k] != null ? f.labels[k] : fmtValue(arr[k]))}</span>`,
       style: `height: ${barPx(arr[k])}px;`,
     });
   }
@@ -259,7 +310,7 @@ export function renderSortPane(s) {
   placeMarkers(v, markers, animate);
   placeFloat(v, r.frozen ? null : f.float, barPx);
   // Guide and tree hang off the bars' geometry: lay them out again on resize.
-  v.extras = () => { placeGuide(v, r.frozen ? null : f.guide, barPx); drawTree(v, body, f.tree); };
+  v.extras = () => { placeGuide(v, r.frozen ? null : f.guide, barPx); drawLane(v, body, f.lane, r.frozen); drawTree(v, body, f.tree); };
   v.extras();
   if (!v.extrasRo && typeof ResizeObserver !== 'undefined') {
     v.extrasRo = new ResizeObserver(() => v.extras && v.extras());
@@ -267,7 +318,7 @@ export function renderSortPane(s) {
   }
 
   if (r.frozen) return;
-  if (travel) slideMoves(v, f.moves || [], fr.ms);
+  if (travel) { slideMoves(v, f.moves || [], fr.ms); flyValues(v, body, f.flights || [], fr.ms); }
   else if (animate) for (const m of f.moves || []) flash(cellAt(v, m.to), 'tp-swap');
   if (!animate) return;
   for (const k of f.writes || []) flash(cellAt(v, k), 'sb-drop');

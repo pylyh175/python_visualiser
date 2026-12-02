@@ -46,7 +46,7 @@ for (const s of SORTS) {
   assert.equal(last.event, 'done', `${where}: the last frame is the verdict`);
   assert.ok(isSorted(last.arr), `${where}: the demo ends sorted`);
   assert.ok(last.arr.every((_, k) => (last.tags[k] || []).includes('done')), `${where}: every bar is done at the end`);
-  assert.ok(live.some((f) => (f.moves || []).length), `${where}: some step moves bars`);
+  assert.ok(live.some((f) => (f.moves || []).length || (f.flights || []).length), `${where}: some step moves bars or flies a value`);
   console.log(`  ✓ ${where}: ${live.length} frames meet the contract`);
 }
 console.log(`sorting framework sim: ok (${SORTS.length} sorts)`);
