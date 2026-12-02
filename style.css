@@ -1519,7 +1519,8 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
 #bheapBody,
 #suffixTreeBody,
 #naiveSuffixTreeBody,
-#bubbleBody {
+#bubbleBody,
+#selectionBody {
   flex: 1 1 auto;
   /* grow to fill available space */
   min-height: 0;
@@ -2618,16 +2619,16 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
   font-weight: 700;
 }
 
-/* ═══════════════ Bubble Sort pane (panels/bubble.js) ═══════════════
+/* ═══════════════ Sorting panes (panels/sortBars.js: Bubble, Selection) ═══════════════
    The Container pane's bars (.tp-array[data-container]): one bar per value,
    height set by JS, value label on top, index below. Wider than the
    container's thin bars, so they fill the pane like a sorting chart. */
-#bubbleBody .tp-array[data-container] {
+.sort-bars .tp-array[data-container] {
   --gap: 6px;
   justify-content: center;
 }
 
-#bubbleBody .tp-array[data-container] .tp-cell.bs-bar {
+.sort-bars .tp-array[data-container] .tp-cell.bs-bar {
   flex: 1 1 0;
   width: auto !important;
   max-width: 48px;
@@ -2636,27 +2637,27 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
   border-color: rgba(96, 165, 250, 0.8);
 }
 
-#bubbleBody .tp-array[data-container] .tp-val {
+.sort-bars .tp-array[data-container] .tp-val {
   color: #e5e7eb;
 }
 
-#bubbleBody .tp-array[data-container] .tp-cell.bs-bar.tp-done {
+.sort-bars .tp-array[data-container] .tp-cell.bs-bar.tp-done {
   background: rgba(52, 211, 153, 0.45);
   border-color: rgba(52, 211, 153, 0.85);
 }
 
-#bubbleBody .tp-array[data-container] .tp-cell.bs-bar.bs-cmp {
+.sort-bars .tp-array[data-container] .tp-cell.bs-bar.bs-cmp {
   background: rgba(96, 165, 250, 0.8);
   border-color: #bfdbfe;
 }
 
-#bubbleBody .tp-array[data-container] .tp-cell.bs-bar.bs-cmp-swap {
+.sort-bars .tp-array[data-container] .tp-cell.bs-bar.bs-cmp-swap {
   background: rgba(251, 191, 36, 0.75);
   border-color: #fde68a;
 }
 
 /* Swapping bars take their new height at once; the slide does the moving. */
-#bubbleBody .tp-array[data-container] .tp-cell.bs-bar.bs-moving {
+.sort-bars .tp-array[data-container] .tp-cell.bs-bar.bs-moving {
   transition: none;
   z-index: 2;
 }
@@ -2669,6 +2670,38 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
 .bs-sw-swap {
   border-color: #fde68a;
   background: rgba(251, 191, 36, 0.75);
+}
+
+/* Selection sort: the minimum found so far (purple) and its marker. */
+.sort-bars .tp-array[data-container] .tp-cell.bs-bar.ss-min {
+  background: rgba(192, 132, 252, 0.75);
+  border-color: #e9d5ff;
+}
+
+.tp-role-min,
+.tp-role-text-min {
+  color: #c084fc;
+}
+
+.ss-sw-min {
+  border-color: #e9d5ff;
+  background: rgba(192, 132, 252, 0.75);
+}
+
+.ss-newmin {
+  animation: ssNewMin 0.6s ease;
+}
+
+@keyframes ssNewMin {
+  0% {
+    box-shadow: 0 0 0 0 rgba(192, 132, 252, 0.9);
+    transform: translateY(-6px);
+  }
+
+  100% {
+    box-shadow: 0 0 0 10px rgba(192, 132, 252, 0);
+    transform: translateY(0);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
