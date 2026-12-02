@@ -35,7 +35,8 @@ engage line in `output.js`, `state.bubbleScan` (set in `runner.js`), styles in
   lifts over the other; pulse when not a single forward step); the settled cell flashes at a new pass; every cell flashes on the
   early exit or return when the array is sorted.
 - **Q5 Scope.** Bubble Sort only, matched by its exact mode id. Shared parts
-  move out when the second sort is built. No pin control
+  moved to `src/panels/sortBars.js` with Selection Sort (2026-12-02 selection
+  sort design). No pin control
   (`renderPointerPane(..., { pin: false })`): `j+1` is not a variable.
 - **Q6 Checks.** `tests/bubble.sim.mjs`: counts match a reference run
   (44 comparisons, 22 swaps, 8 passes), the shaded tail is always sorted, it
