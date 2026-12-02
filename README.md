@@ -173,6 +173,13 @@ To stop the server, close its minimized console window.
   and the tail turns green once the snapshot proves it sorted. A strip
   counts the pass, comparisons, swaps and the `swapped` flag; captions name
   each comparison, swap, settled value and the early exit.
+- **Selection Sort** — the same bars, with three markers: `i` (the slot being
+  filled), `j` (the scanner) and `min_idx` (the minimum so far, purple). Each
+  comparison lights the scanned bar amber (new minimum) or blue (not smaller);
+  a new minimum flashes; the end-of-pass swap slides the minimum into slot `i`
+  (a self-swap pulses in place); the proven-sorted prefix turns green. The strip
+  counts comparisons against n(n−1)/2 (always reached, whatever the input) and
+  swaps against n−1.
 - **Two Pointers** — generic two-pointer animation (e.g. two-sum, remove
   duplicates); cell windowing keeps both pointers in view on narrow screens;
   reverse array and palindrome sub-modes.
@@ -197,7 +204,7 @@ To stop the server, close its minimized console window.
 
 Implemented (v1 + DSA visualisers):
 - stepper UI, arrows, output and variables visualisation for single-file scripts
-- recursion tree, stack, queue, two pointers, container, bubble sort visualisers
+- recursion tree, stack, queue, two pointers, container, bubble sort, selection sort visualisers
 - hash table (linear probing, separate chaining) visualisers
 - binary search tree, AVL tree, red-black tree, B-tree, Fibonacci heap, trie, binary heap, suffix tree (naive and Ukkonen) visualisers
 - responsive layouts: stacked (phone/tablet) with bottom dock + swipe step,
