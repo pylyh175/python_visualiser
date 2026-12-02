@@ -3028,7 +3028,7 @@ export const DSA_MODES = [
   { id: 'recursion', label: 'Recursion', status: 'ready' },
   { id: 'sorting', label: 'Sorting algorithm', status: 'ready', subModes: [
     { id: 'sorting.bubble-sort', label: 'Bubble Sort', status: 'ready' },
-    { id: 'sorting.selection-sort', label: 'Selection Sort', status: 'planned' },
+    { id: 'sorting.selection-sort', label: 'Selection Sort', status: 'ready' },
     { id: 'sorting.insertion-sort', label: 'Insertion Sort', status: 'planned' },
     { id: 'sorting.quick-sort', label: 'Quick Sort' },
     { id: 'sorting.merge-sort', label: 'Merge Sort' },
