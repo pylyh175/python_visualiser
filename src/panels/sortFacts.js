@@ -34,8 +34,11 @@
                                       this step (a swap is two moves, a shift one)
      writes    [idx]                  values written from outside the array
      flashes   [{ idx, cls }]         one-shot CSS classes (tp-found, sb-pop …)
-     rows      [{ label, values, tags? }]  optional extra arrays drawn as
-                                      small cells (merge buffer, counts, buckets)
+     rows      [{ label, values, tags?, heads?, subs? }]  optional extra
+                                      arrays drawn as small cells (counts,
+                                      buckets); heads / subs = text above /
+                                      below each cell (the value a counter
+                                      counts, its index)
      float     { idx, value } | null  a value held outside the array (insertion
                                       key), drawn as a bar hovering over slot idx;
                                       it glides as idx changes
@@ -54,7 +57,8 @@
                                       offset + k (merge sort's temp buffer);
                                       tags { k: [tag] }, labels { k: text }
      flights   [{ from, to, value }]  a value copied this step, drawn flying
-                                      between { bar: idx } and { lane: k }
+                                      between { bar: idx }, { lane: k } and
+                                      { row: r, k } (cell k of rows[r])
      labels    { idx: text }          bar text instead of the value (5ᵃ / 5ᵇ)
      heap      { size, ids, path } | null  the array drawn again as a binary
                                       tree under the bars (node k's children
@@ -189,7 +193,8 @@ export function checkFrame(f, where = 'frame') {
     }
     for (const [k, t] of Object.entries(l.labels || {})) if (!idxOk(Number(k), len) || typeof t !== 'string') fail(`bad lane label at ${k}`);
   }
-  const endOk = (e) => e && ((e.bar != null && idxOk(e.bar)) || (e.lane != null && f.lane && idxOk(e.lane, f.lane.values.length)));
+  const endOk = (e) => e && ((e.bar != null && idxOk(e.bar)) || (e.lane != null && f.lane && idxOk(e.lane, f.lane.values.length))
+    || (e.row != null && f.rows && f.rows[e.row] && idxOk(e.k, f.rows[e.row].values.length)));
   for (const x of f.flights || []) if (!endOk(x.from) || !endOk(x.to)) fail(`bad flight ${JSON.stringify(x)}`);
   for (const [k, t] of Object.entries(f.labels || {})) if (!idxOk(Number(k)) || typeof t !== 'string') fail(`bad label at ${k}`);
   if (f.heap != null) {
@@ -200,6 +205,7 @@ export function checkFrame(f, where = 'frame') {
   }
   for (const r of f.rows || []) {
     if (typeof r.label !== 'string' || !Array.isArray(r.values)) fail('bad row');
+    for (const key of ['heads', 'subs']) if (r[key] != null && (!Array.isArray(r[key]) || r[key].length !== r.values.length)) fail(`bad row ${key}`);
     for (const list of Object.values(r.tags || {})) if (list.some((t) => !TAGS.includes(t))) fail(`bad row tag ${list}`);
   }
   return true;

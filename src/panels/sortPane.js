@@ -87,10 +87,15 @@ function barPxFor(v, body, arr, f, lift) {
 
 const tagCls = (list) => (list || []).map((t) => `sb-${t}`);
 
-// Extra arrays under the bars (merge buffer, counts, buckets …).
+// Extra arrays under the bars (counts, buckets …); heads / subs label each
+// cell above / below (the value a counter counts, its index).
 export function rowsHtml(rows) {
-  return (rows || []).map((r) => `<div class="sb-row"><span class="sb-row-label">${escapeHtml(r.label)}</span>${
-    r.values.map((x, k) => `<span class="tp-cell sb-chip ${tagCls(r.tags && r.tags[k]).join(' ')}" data-idx="${k}">${escapeHtml(fmtValue(x))}</span>`).join('')
+  return (rows || []).map((r) => `<div class="sb-row${r.heads || r.subs ? ' sb-row-cols' : ''}"><span class="sb-row-label">${escapeHtml(r.label)}</span>${
+    r.values.map((x, k) => {
+      const chip = `<span class="tp-cell sb-chip ${tagCls(r.tags && r.tags[k]).join(' ')}" data-idx="${k}">${escapeHtml(fmtValue(x))}</span>`;
+      if (!r.heads && !r.subs) return chip;
+      return `<span class="sb-col">${r.heads ? `<span class="sb-head">${escapeHtml(r.heads[k])}</span>` : ''}${chip}${r.subs ? `<span class="sb-sub">${escapeHtml(r.subs[k])}</span>` : ''}</span>`;
+    }).join('')
   }</div>`).join('');
 }
 
@@ -173,9 +178,9 @@ function drawTree(v, body, tree) {
     if (t.lo > t.hi) {
       const r = rect(t.lo), l = rect(t.hi);
       if (!r && !l) continue;
-      left = (r ? r.left - 3 : l.right + 3) - x0 - 5;
-      width = 10;
-      label = '∅';
+      width = t.label != null ? 52 : 10;
+      left = (r ? r.left - 3 : l.right + 3) - x0 - width / 2;
+      label = t.label != null ? t.label : '∅';
     } else {
       let a = null, b = null;
       for (let k = t.lo; k <= t.hi; k++) { const r = rect(k); if (r) { a = a || r; b = r; } }
@@ -313,7 +318,9 @@ function drawLane(v, body, lane, frozen) {
 // Flights: a ghost of the value travels from a bar to a lane box or back.
 function flyValues(v, body, flights, ms) {
   const rectOf = (e) => {
-    const c = e.bar != null ? cellAt(v, e.bar) : body.querySelector(`:scope > .sb-lane > [data-lane="${e.lane}"]`);
+    const c = e.bar != null ? cellAt(v, e.bar)
+      : e.row != null ? body.querySelector(`:scope > .sb-rows > .sb-row:nth-child(${e.row + 1}) .sb-chip[data-idx="${e.k}"]`)
+        : body.querySelector(`:scope > .sb-lane > [data-lane="${e.lane}"]`);
     return c && c.getBoundingClientRect();
   };
   for (const x of flights) {
@@ -323,7 +330,7 @@ function flyValues(v, body, flights, ms) {
     g.className = 'sb-ghost';
     g.textContent = x.value;
     // From a bar's top (its value label) or a lane box's middle.
-    const at = (rc, e) => ({ x: rc.left + rc.width / 2, y: e.bar != null ? rc.top + 8 : rc.top + rc.height / 2 });
+    const at = (rc, e) => ({ x: rc.left + rc.width / 2, y: e.bar != null ? rc.top + 8 : rc.top + rc.height / 2 });   // a bar's value label, else the box's middle
     const p = at(a, x.from), q = at(b, x.to);
     g.style.left = `${p.x}px`;
     g.style.top = `${p.y}px`;
@@ -387,11 +394,17 @@ export function renderSortPane(s) {
   if (!rowsEl) { rowsEl = document.createElement('div'); rowsEl.className = 'sb-rows'; v.legend.before(rowsEl); }
   const rh = rowsHtml(f.rows);
   if (rowsEl._html !== rh) { rowsEl.innerHTML = rh; rowsEl._html = rh; }
+  // A row wider than the pane scrolls: keep its active cell in view.
+  for (const row of rowsEl.children) {
+    const hot = row.querySelector('.sb-chip.sb-hit');
+    if (hot && row.scrollWidth > row.clientWidth) row.scrollLeft = Math.max(0, hot.parentElement.offsetLeft - row.clientWidth / 2);
+  }
 
   // Bars: sized after the text above and below them is in place.
   const [start, end] = windowFor(n, markers, fit);
   const moving = new Set(travel ? (f.moves || []).map((m) => m.to) : []);
-  const barPx = barPxFor(v, body, arr, f, lift);
+  let barPx = barPxFor(v, body, arr, f, lift);
+  const areaH = v.array.clientHeight;
   const specs = [];
   if (start > 0) specs.push(gapSpec('gap-lo', start));
   for (let k = start; k < end; k++) {
@@ -416,6 +429,15 @@ export function renderSortPane(s) {
     drawTree(v, body, f.tree);
   };
   v.extras();
+  // A lane / tree that just appeared (counting sort's output row) took room from
+  // the bars: size them again for the height left, then re-place what hangs off them.
+  if (v.array.clientHeight !== areaH) {
+    barPx = barPxFor(v, body, arr, f, lift);
+    for (const sp of specs) if (sp.idx != null) sp.style = `height: ${barPx(arr[sp.idx])}px;`;
+    syncCells(v.array, specs);
+    placeFloat(v, r.frozen ? null : f.float, barPx);
+    v.extras();
+  }
   if (!v.extrasRo && typeof ResizeObserver !== 'undefined') {
     v.extrasRo = new ResizeObserver(() => v.extras && v.extras());
     v.extrasRo.observe(v.track);
