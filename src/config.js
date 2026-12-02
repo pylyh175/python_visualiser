@@ -3077,7 +3077,7 @@ export const DSA_MODES = [
     { id: 'sorting.bubble-sort', label: 'Bubble Sort', status: 'ready' },
     { id: 'sorting.selection-sort', label: 'Selection Sort', status: 'ready' },
     { id: 'sorting.insertion-sort', label: 'Insertion Sort', status: 'ready' },
-    { id: 'sorting.quick-sort', label: 'Quick Sort' },
+    { id: 'sorting.quick-sort', label: 'Quick Sort', status: 'ready' },
     { id: 'sorting.merge-sort', label: 'Merge Sort' },
     { id: 'sorting.heap-sort', label: 'Heap Sort' },
     { id: 'sorting.counting-sort', label: 'Counting Sort' },

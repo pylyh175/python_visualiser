@@ -7,11 +7,13 @@
 import * as bubble from './bubbleFacts.js';
 import * as selection from './selectionFacts.js';
 import * as insertion from './insertionFacts.js';
+import * as quick from './quickFacts.js';
 
 export const SORTS = [
   { id: 'sorting.bubble-sort', tab: 'bubble-sort', facts: bubble },
   { id: 'sorting.selection-sort', tab: 'selection-sort', facts: selection },
   { id: 'sorting.insertion-sort', tab: 'insertion-sort', facts: insertion },
+  { id: 'sorting.quick-sort', tab: 'quick-sort', facts: quick },
 ];
 
 export const sortFor = (mode) => SORTS.find((s) => s.id === mode);
