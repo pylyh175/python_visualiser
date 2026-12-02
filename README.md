@@ -211,8 +211,22 @@ To stop the server, close its minimized console window.
   strip counts comparisons, free takes, writes to temp and copies back; the
   verdict sets n·log₂n for any input against quick sort's worst case and the
   n extra slots it costs.
+- **Heap Sort** — the list is drawn twice: as bars, and as a binary tree
+  under them (node `i` has children `2i+1` and `2i+2`, same colours). Phase 1
+  builds a max-heap from the bottom up: heap-ordered subtrees turn teal while
+  each parent sinks. A sink shows the value being sunk (amber), its children
+  being compared (blue) and the largest so far (gold outline), with a caption
+  for the child formula, every check (a child outside the heap, a tie) and
+  why the sink stops; its path down the tree stays highlighted and the values
+  glide along the edges as they swap. Phase 2 swaps the root to the end: a
+  divider splits the heap from the sorted tail, which is final at once and
+  cut off from the tree. The strip shows the phase, `heap_size`, sink depth,
+  comparisons, sink swaps and root swaps; duplicates carry `ᵃ`/`ᵇ` tags, and
+  the verdict sets n·log₂n for any input against quick sort's worst case,
+  notes it sorts in place, the O(n) cost of building the heap, and that it
+  is not stable.
 
-  All five are drawn by one generic sorting pane; adding a sort is a facts module
+  All six are drawn by one generic sorting pane; adding a sort is a facts module
   plus a registry line — see `docs/superpowers/specs/2026-12-02-sorting-framework-design.md`.
 - **Two Pointers** — generic two-pointer animation (e.g. two-sum, remove
   duplicates); cell windowing keeps both pointers in view on narrow screens;
@@ -238,7 +252,7 @@ To stop the server, close its minimized console window.
 
 Implemented (v1 + DSA visualisers):
 - stepper UI, arrows, output and variables visualisation for single-file scripts
-- recursion tree, stack, queue, two pointers, container, bubble sort, selection sort, insertion sort, quick sort, merge sort visualisers
+- recursion tree, stack, queue, two pointers, container, bubble sort, selection sort, insertion sort, quick sort, merge sort, heap sort visualisers
 - hash table (linear probing, separate chaining) visualisers
 - binary search tree, AVL tree, red-black tree, B-tree, Fibonacci heap, trie, binary heap, suffix tree (naive and Ukkonen) visualisers
 - responsive layouts: stacked (phone/tablet) with bottom dock + swipe step,
