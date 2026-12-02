@@ -39,12 +39,16 @@ export function scan(code) {
     if (!cmpLine) continue;
     const J = esc(j);
     const at = (re) => { const s = lineSet(lines, re); return s.size ? Math.min(...s) : null; };
+    const jInitLine = at(new RegExp(`^\\s*${J}\\s*=\\s*${esc(i)}\\s*-\\s*1\\s*$`));
+    const shiftLine = at(new RegExp(`^\\s*${A}\\s*\\[\\s*${J}\\s*\\+\\s*1\\s*\\]\\s*=\\s*${A}\\s*\\[\\s*${J}\\s*\\]\\s*$`));
+    const placeLine = at(new RegExp(`^\\s*${A}\\s*\\[\\s*${J}\\s*\\+\\s*1\\s*\\]\\s*=\\s*${K}\\s*$`));
+    // A quick sort pivot compared in its scan looks like a key: insertion also
+    // needs j = i - 1, the shift or the placement.
+    if (jInitLine == null && shiftLine == null && placeLine == null) continue;
     return {
       arr, key, i, j, op, cmpLine,
       liftLine: k + 1,
-      jInitLine: at(new RegExp(`^\\s*${J}\\s*=\\s*${esc(i)}\\s*-\\s*1\\s*$`)),
-      shiftLine: at(new RegExp(`^\\s*${A}\\s*\\[\\s*${J}\\s*\\+\\s*1\\s*\\]\\s*=\\s*${A}\\s*\\[\\s*${J}\\s*\\]\\s*$`)),
-      placeLine: at(new RegExp(`^\\s*${A}\\s*\\[\\s*${J}\\s*\\+\\s*1\\s*\\]\\s*=\\s*${K}\\s*$`)),
+      jInitLine, shiftLine, placeLine,
       returnLines: lineSet(lines, /^\s*return\b/),
       // Ascending when a value shifts on arr[j] > key.
       asc: op === '>' || op === '>=',
