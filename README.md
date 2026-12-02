@@ -167,6 +167,12 @@ To stop the server, close its minimized console window.
   state card, a phase × suffix grid of rule 1 / rule 2 / rule 3 / skipped,
   counters (explicit vs naive extensions, hops, links) and rules; search walks
   every character and collects the leaves below the match.
+- **Bubble Sort** — one bar per value, as in the Container pane; `j` and `j+1`
+  markers slide underneath. The compared pair lights up amber (out of order,
+  swap) or blue (in order, keep), a swap slides the two bars past each other,
+  and the tail turns green once the snapshot proves it sorted. A strip
+  counts the pass, comparisons, swaps and the `swapped` flag; captions name
+  each comparison, swap, settled value and the early exit.
 - **Two Pointers** — generic two-pointer animation (e.g. two-sum, remove
   duplicates); cell windowing keeps both pointers in view on narrow screens;
   reverse array and palindrome sub-modes.
@@ -191,7 +197,7 @@ To stop the server, close its minimized console window.
 
 Implemented (v1 + DSA visualisers):
 - stepper UI, arrows, output and variables visualisation for single-file scripts
-- recursion tree, stack, queue, two pointers, container visualisers
+- recursion tree, stack, queue, two pointers, container, bubble sort visualisers
 - hash table (linear probing, separate chaining) visualisers
 - binary search tree, AVL tree, red-black tree, B-tree, Fibonacci heap, trie, binary heap, suffix tree (naive and Ukkonen) visualisers
 - responsive layouts: stacked (phone/tablet) with bottom dock + swipe step,
