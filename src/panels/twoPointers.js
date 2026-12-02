@@ -173,7 +173,8 @@ export function frozenCaption(frame) {
 
 // Shared render flow for every array pane: resolve the frame, build the
 // persistent view, hand the per-mode builder everything it needs.
-export function renderPointerPane(body, { detect, kind = 'array', variant = 'cells', empty, build }) {
+// pin=false: the pane has no two-pointer pin control (Bubble Sort's j+1 is not a variable).
+export function renderPointerPane(body, { detect, kind = 'array', variant = 'cells', empty, build, pin = true }) {
   if (!state.steps.length) { hideOutTabsAll(state.dsaMode); return; }
   const frame = resolveDetectedFrame(detect, state.idx);
   if (!frame) {
@@ -197,7 +198,7 @@ export function renderPointerPane(body, { detect, kind = 'array', variant = 'cel
     travel: f.forward && !frame.frozen && f.ms > 0, // flights (single forward step only)
     ms: f.ms,
   });
-  renderPin(v, state.steps[frame.frameStep]?.locals, kind);
+  if (pin) renderPin(v, state.steps[frame.frameStep]?.locals, kind);
 }
 
 /* ---------- the generic / Two Sum / Remove Duplicate pane ---------- */
