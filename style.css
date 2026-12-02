@@ -2667,6 +2667,20 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
   border-color: #bfdbfe;
 }
 
+/* less: partition zone, smaller than the pivot */
+.sort-bars .tp-array[data-container] .tp-cell.sb-less,
+.sb-sw-less {
+  background: rgba(45, 212, 191, 0.5);
+  border-color: rgba(94, 234, 212, 0.9);
+}
+
+/* more: partition zone, scanned and not smaller than the pivot */
+.sort-bars .tp-array[data-container] .tp-cell.sb-more,
+.sb-sw-more {
+  background: rgba(251, 146, 60, 0.45);
+  border-color: rgba(253, 186, 116, 0.9);
+}
+
 /* key: the value the pass is about (minimum, key, pivot) */
 .sort-bars .tp-array[data-container] .tp-cell.sb-key,
 .sb-sw-key {
@@ -2705,6 +2719,104 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
 
 .sort-bars .tp-array[data-container] .tp-cell.sb-hole .tp-val {
   visibility: hidden;
+}
+
+/* sb-noop: a swap that changes nothing (a bar swapped with itself) */
+.sb-noop {
+  animation: sbNoop 0.7s ease;
+}
+
+@keyframes sbNoop {
+  0%, 100% {
+    transform: none;
+    box-shadow: 0 0 0 0 rgba(229, 231, 235, 0);
+  }
+
+  30% {
+    transform: translateY(-5px);
+    box-shadow: 0 0 0 4px rgba(229, 231, 235, 0.55);
+  }
+
+  60% {
+    transform: none;
+  }
+}
+
+/* guide: a dashed line at a value's height (frame.guide, the pivot line) */
+.sb-guide {
+  position: absolute;
+  z-index: 2;
+  height: 0;
+  border-top: 2px dashed rgba(233, 213, 255, 0.85);
+  pointer-events: none;
+  transition: bottom var(--tp-anim, 320ms) ease, left var(--tp-anim, 320ms) ease,
+    width var(--tp-anim, 320ms) ease;
+}
+
+.sb-guide-label {
+  position: absolute;
+  right: 0;
+  bottom: 2px;
+  padding: 0 4px;
+  border-radius: 3px;
+  background: rgba(17, 24, 39, 0.8);
+  color: #e9d5ff;
+  font-family: var(--mono);
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+/* range tree (frame.tree): one row per recursion depth, under the bars */
+.sb-tree {
+  position: relative;
+  flex: 0 0 auto;
+  max-height: 154px;
+  margin: 4px 0 2px;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.sb-tnode {
+  position: absolute;
+  box-sizing: border-box;
+  height: 18px;
+  border: 1px solid #6b7280;
+  border-top: none;
+  border-radius: 0 0 5px 5px;
+  color: #d1d5db;
+  font-family: var(--mono);
+  font-size: 10px;
+  line-height: 16px;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.sb-tnode span {
+  position: relative;
+}
+
+.sb-t-active {
+  border-color: #c084fc;
+  background: rgba(192, 132, 252, 0.18);
+  color: #f3e8ff;
+  font-weight: 700;
+}
+
+.sb-t-done {
+  opacity: 0.45;
+}
+
+.sb-t-empty {
+  border-style: dashed;
+}
+
+/* the call's pivot, marked inside its bracket */
+.sb-tpiv {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: rgba(52, 211, 153, 0.35);
 }
 
 /* float: the lifted value (frame.float), hovering over its slot */
@@ -2797,6 +2909,7 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
   .rt-edge,
   .tp-water-container,
   .sb-float,
+  .sb-guide,
   .tp-best {
     transition: none !important;
   }

@@ -5,8 +5,9 @@
    below), any number of markers, tag colours (.sb-<tag>), a header strip of
    marker chips + badges, the caption, optional extra rows, and the step's
    animations — moves slide bars from their old slot (a swap is two moves, a
-   shift one), writes drop in, flashes play — and a float (a value held
-   outside the array) hovering over its slot. Nothing here knows an algorithm. */
+   shift one), writes drop in, flashes play — a float (a value held outside
+   the array) hovering over its slot, a guide line at a value's height and a
+   range tree under the bars. Nothing here knows an algorithm. */
 
 import { state } from '../state.js';
 import { els } from '../dom.js';
@@ -127,6 +128,68 @@ function placeFloat(v, fl, barPx) {
   if (appear) { void el.offsetWidth; el.style.transition = ''; }
 }
 
+// The visible cells of from..to (the window may hide some): first, last, x span.
+function cellSpan(v, from, to) {
+  let a = null, b = null;
+  for (let k = from; k <= to; k++) { const c = cellAt(v, k); if (c) { a = a || c; b = c; } }
+  return a && { a, left: a.offsetLeft, right: b.offsetLeft + b.offsetWidth };
+}
+
+// The guide: a dashed line at the height `value` would have, across from..to.
+function placeGuide(v, g, barPx) {
+  let el = v.array.querySelector(':scope > .sb-guide');
+  if (!el) {
+    el = document.createElement('div');
+    el.className = 'sb-guide';
+    el.innerHTML = '<span class="sb-guide-label"></span>';
+    v.array.appendChild(el);
+  }
+  const span = g ? cellSpan(v, g.from, g.to) : null;
+  if (!span) { el.hidden = true; return; }
+  el.hidden = false;
+  el.firstChild.textContent = g.label;
+  el.style.left = `${span.left}px`;
+  el.style.width = `${span.right - span.left}px`;
+  el.style.bottom = `${v.array.clientHeight - span.a.offsetTop - span.a.offsetHeight + barPx(g.value)}px`;
+}
+
+// The range tree: one row per depth, each node a bracket under the bars it
+// covers (x measured from the bar cells), an empty range a tick between two.
+const TREE_ROW = 22;
+function drawTree(v, body, tree) {
+  let el = body.querySelector(':scope > .sb-tree');
+  if (!tree || !tree.length) { if (el) el.hidden = true; return; }
+  if (!el) { el = document.createElement('div'); el.className = 'sb-tree'; v.track.after(el); }
+  el.hidden = false;
+  const x0 = el.getBoundingClientRect().left;
+  const rect = (k) => { const c = cellAt(v, k); return c && c.getBoundingClientRect(); };
+  const rows = Math.max(...tree.map((t) => t.depth)) + 1;
+  let html = '';
+  for (const t of tree) {
+    let left, width, label;
+    if (t.lo > t.hi) {
+      const r = rect(t.lo), l = rect(t.hi);
+      if (!r && !l) continue;
+      left = (r ? r.left - 3 : l.right + 3) - x0 - 5;
+      width = 10;
+      label = '∅';
+    } else {
+      let a = null, b = null;
+      for (let k = t.lo; k <= t.hi; k++) { const r = rect(k); if (r) { a = a || r; b = r; } }
+      if (!a) continue;
+      left = a.left - x0;
+      width = b.right - a.left;
+      label = t.lo === t.hi ? `${t.lo}` : `${t.lo}–${t.hi}`;
+    }
+    const p = t.pivot != null ? rect(t.pivot) : null;
+    const piv = p ? `<i class="sb-tpiv" style="left:${Math.round(p.left - x0 - left)}px;width:${Math.round(p.width)}px"></i>` : '';
+    html += `<div class="sb-tnode sb-t-${t.state}${t.lo > t.hi ? ' sb-t-empty' : ''}" style="left:${Math.round(left)}px;width:${Math.round(width)}px;top:${t.depth * TREE_ROW}px"${
+      t.title ? ` title="${escapeHtml(t.title)}"` : ''}>${piv}<span>${escapeHtml(label)}</span></div>`;
+  }
+  el.style.height = `${rows * TREE_ROW}px`;
+  if (el._html !== html) { el.innerHTML = html; el._html = html; }
+}
+
 function caption(v, f, r) {
   let cap;
   // After the sort returned, the held frame's verdict is still the news.
@@ -195,6 +258,13 @@ export function renderSortPane(s) {
   syncCells(v.array, specs);
   placeMarkers(v, markers, animate);
   placeFloat(v, r.frozen ? null : f.float, barPx);
+  // Guide and tree hang off the bars' geometry: lay them out again on resize.
+  v.extras = () => { placeGuide(v, r.frozen ? null : f.guide, barPx); drawTree(v, body, f.tree); };
+  v.extras();
+  if (!v.extrasRo && typeof ResizeObserver !== 'undefined') {
+    v.extrasRo = new ResizeObserver(() => v.extras && v.extras());
+    v.extrasRo.observe(v.track);
+  }
 
   if (r.frozen) return;
   if (travel) slideMoves(v, f.moves || [], fr.ms);

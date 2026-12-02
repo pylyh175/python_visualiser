@@ -13,11 +13,14 @@
      name      the array's variable name (header strip)
      markers   [{ name, idx, role }]  role: left | right | slow | fast | min
      tags      { idx: [tag, …] }      tag: done | sorted | hit | cmp | key |
-                                      hole | range | out  (CSS .sb-<tag>; a
+                                      hole | range | out | less | more
+                                      (CSS .sb-<tag>; a
                                       held frame keeps only done / sorted /
                                       range / out). done = final place,
                                       sorted = in order so far, not final;
-                                      hole = slot whose value was lifted out
+                                      hole = slot whose value was lifted out;
+                                      less / more = partition zones (smaller
+                                      than the pivot / not smaller)
      badges    [{ text, tone?: 'good'|'warn', title? }]  header strip
      caption   plain text; tone '' | 'good' | 'warn'; warn = extra ⚠ text
      event     free-form; 'done' = the final verdict, kept after return
@@ -30,9 +33,18 @@
      float     { idx, value } | null  a value held outside the array (insertion
                                       key), drawn as a bar hovering over slot idx;
                                       it glides as idx changes
+     guide     { value, from, to, label } | null  a dashed line at the height
+                                      value would have, across bars from..to
+                                      (the quick sort pivot line)
+     tree      [{ lo, hi, depth, state, pivot?, title? }]  a range tree under
+                                      the bars, one row per depth, each node a
+                                      bracket over columns lo..hi (lo > hi =
+                                      empty range); state active | open | done;
+                                      pivot = index marked inside the bracket
    checkFrame() below is the executable form of this contract. */
 
-export const TAGS = ['done', 'sorted', 'hit', 'cmp', 'key', 'hole', 'range', 'out'];
+export const TAGS = ['done', 'sorted', 'hit', 'cmp', 'key', 'hole', 'range', 'out', 'less', 'more'];
+export const TREE_STATES = ['active', 'open', 'done'];
 export const ROLES = ['left', 'right', 'slow', 'fast', 'min'];
 
 export const ID = '[A-Za-z_]\\w*';
@@ -110,6 +122,16 @@ export function checkFrame(f, where = 'frame') {
   for (const k of f.writes || []) if (!idxOk(k)) fail(`bad write ${k}`);
   for (const x of f.flashes || []) if (!idxOk(x.idx) || typeof x.cls !== 'string') fail(`bad flash ${JSON.stringify(x)}`);
   if (f.float != null && !idxOk(f.float.idx)) fail(`bad float ${JSON.stringify(f.float)}`);
+  if (f.guide != null) {
+    const g = f.guide;
+    if (typeof g.value !== 'number' || !idxOk(g.from) || !idxOk(g.to) || g.from > g.to || typeof g.label !== 'string') fail(`bad guide ${JSON.stringify(g)}`);
+  }
+  for (const t of f.tree || []) {
+    const ok = Number.isInteger(t.lo) && Number.isInteger(t.hi) && t.lo >= 0 && t.lo <= n && t.hi >= -1 && t.hi < n
+      && t.lo <= t.hi + 1 && Number.isInteger(t.depth) && t.depth >= 0 && TREE_STATES.includes(t.state)
+      && (t.pivot == null || (idxOk(t.pivot) && t.pivot >= t.lo && t.pivot <= t.hi));
+    if (!ok) fail(`bad tree node ${JSON.stringify(t)}`);
+  }
   for (const r of f.rows || []) {
     if (typeof r.label !== 'string' || !Array.isArray(r.values)) fail('bad row');
     for (const list of Object.values(r.tags || {})) if (list.some((t) => !TAGS.includes(t))) fail(`bad row tag ${list}`);
