@@ -3029,7 +3029,7 @@ export const DSA_MODES = [
   { id: 'sorting', label: 'Sorting algorithm', status: 'ready', subModes: [
     { id: 'sorting.bubble-sort', label: 'Bubble Sort', status: 'ready' },
     { id: 'sorting.selection-sort', label: 'Selection Sort', status: 'ready' },
-    { id: 'sorting.insertion-sort', label: 'Insertion Sort', status: 'planned' },
+    { id: 'sorting.insertion-sort', label: 'Insertion Sort', status: 'ready' },
     { id: 'sorting.quick-sort', label: 'Quick Sort' },
     { id: 'sorting.merge-sort', label: 'Merge Sort' },
     { id: 'sorting.heap-sort', label: 'Heap Sort' },

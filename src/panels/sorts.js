@@ -6,10 +6,12 @@
 
 import * as bubble from './bubbleFacts.js';
 import * as selection from './selectionFacts.js';
+import * as insertion from './insertionFacts.js';
 
 export const SORTS = [
   { id: 'sorting.bubble-sort', tab: 'bubble-sort', facts: bubble },
   { id: 'sorting.selection-sort', tab: 'selection-sort', facts: selection },
+  { id: 'sorting.insertion-sort', tab: 'insertion-sort', facts: insertion },
 ];
 
 export const sortFor = (mode) => SORTS.find((s) => s.id === mode);
