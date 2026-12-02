@@ -10,6 +10,7 @@ import * as insertion from './insertionFacts.js';
 import * as quick from './quickFacts.js';
 import * as merge from './mergeFacts.js';
 import * as heap from './heapFacts.js';
+import * as counting from './countingFacts.js';
 
 export const SORTS = [
   { id: 'sorting.bubble-sort', tab: 'bubble-sort', facts: bubble },
@@ -18,6 +19,7 @@ export const SORTS = [
   { id: 'sorting.quick-sort', tab: 'quick-sort', facts: quick },
   { id: 'sorting.merge-sort', tab: 'merge-sort', facts: merge },
   { id: 'sorting.heap-sort', tab: 'heap-sort', facts: heap },
+  { id: 'sorting.counting-sort', tab: 'counting-sort', facts: counting },
 ];
 
 export const sortFor = (mode) => SORTS.find((s) => s.id === mode);
