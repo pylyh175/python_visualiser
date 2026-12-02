@@ -188,7 +188,18 @@ To stop the server, close its minimized console window.
   The strip counts comparisons against best n−1 / worst n(n−1)/2 and shifts
   against the input's inversion count (always equal).
 
-  All three are drawn by one generic sorting pane; adding a sort is a facts module
+- **Quick Sort** — the active call's range stays bright while the rest dims,
+  with a dashed `pivot = v` line across it. The pivot (purple) is parked, then
+  `i` scans the range: smaller items join a teal zone behind `boundary`, the
+  rest an orange zone; swaps slide, and swaps that change nothing (`i ==
+  boundary`, a pivot already in place) pulse with a caption saying why. The
+  pivot then drops between the zones and turns green: its final position. A
+  range tree under the bars grows one row per recursion depth, down to the
+  empty and one-item base cases. The strip shows the current call, depth,
+  comparisons, swaps (+ no-ops) and items final; the verdict compares the
+  comparisons with n·log₂n and the worst case n(n−1)/2.
+
+  All four are drawn by one generic sorting pane; adding a sort is a facts module
   plus a registry line — see `docs/superpowers/specs/2026-12-02-sorting-framework-design.md`.
 - **Two Pointers** — generic two-pointer animation (e.g. two-sum, remove
   duplicates); cell windowing keeps both pointers in view on narrow screens;
@@ -214,7 +225,7 @@ To stop the server, close its minimized console window.
 
 Implemented (v1 + DSA visualisers):
 - stepper UI, arrows, output and variables visualisation for single-file scripts
-- recursion tree, stack, queue, two pointers, container, bubble sort, selection sort, insertion sort visualisers
+- recursion tree, stack, queue, two pointers, container, bubble sort, selection sort, insertion sort, quick sort visualisers
 - hash table (linear probing, separate chaining) visualisers
 - binary search tree, AVL tree, red-black tree, B-tree, Fibonacci heap, trie, binary heap, suffix tree (naive and Ukkonen) visualisers
 - responsive layouts: stacked (phone/tablet) with bottom dock + swipe step,
