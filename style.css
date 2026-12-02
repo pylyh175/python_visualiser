@@ -1518,7 +1518,8 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
 #trieBody,
 #bheapBody,
 #suffixTreeBody,
-#naiveSuffixTreeBody {
+#naiveSuffixTreeBody,
+#bubbleBody {
   flex: 1 1 auto;
   /* grow to fill available space */
   min-height: 0;
@@ -2615,6 +2616,59 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
 .tn-rep {
   font-size: 11px;
   font-weight: 700;
+}
+
+/* ═══════════════ Bubble Sort pane (panels/bubble.js) ═══════════════
+   The Container pane's bars (.tp-array[data-container]): one bar per value,
+   height set by JS, value label on top, index below. Wider than the
+   container's thin bars, so they fill the pane like a sorting chart. */
+#bubbleBody .tp-array[data-container] {
+  --gap: 6px;
+  justify-content: center;
+}
+
+#bubbleBody .tp-array[data-container] .tp-cell.bs-bar {
+  flex: 1 1 0;
+  width: auto !important;
+  max-width: 48px;
+  border-radius: 4px 4px 0 0;
+  background: rgba(96, 165, 250, 0.45);
+  border-color: rgba(96, 165, 250, 0.8);
+}
+
+#bubbleBody .tp-array[data-container] .tp-val {
+  color: #e5e7eb;
+}
+
+#bubbleBody .tp-array[data-container] .tp-cell.bs-bar.tp-done {
+  background: rgba(52, 211, 153, 0.45);
+  border-color: rgba(52, 211, 153, 0.85);
+}
+
+#bubbleBody .tp-array[data-container] .tp-cell.bs-bar.bs-cmp {
+  background: rgba(96, 165, 250, 0.8);
+  border-color: #bfdbfe;
+}
+
+#bubbleBody .tp-array[data-container] .tp-cell.bs-bar.bs-cmp-swap {
+  background: rgba(251, 191, 36, 0.75);
+  border-color: #fde68a;
+}
+
+/* Swapping bars take their new height at once; the slide does the moving. */
+#bubbleBody .tp-array[data-container] .tp-cell.bs-bar.bs-moving {
+  transition: none;
+  z-index: 2;
+}
+
+.bs-sw-cmp {
+  border-color: #bfdbfe;
+  background: rgba(96, 165, 250, 0.8);
+}
+
+.bs-sw-swap {
+  border-color: #fde68a;
+  background: rgba(251, 191, 36, 0.75);
 }
 
 @media (prefers-reduced-motion: reduce) {
