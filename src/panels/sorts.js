@@ -8,12 +8,14 @@ import * as bubble from './bubbleFacts.js';
 import * as selection from './selectionFacts.js';
 import * as insertion from './insertionFacts.js';
 import * as quick from './quickFacts.js';
+import * as merge from './mergeFacts.js';
 
 export const SORTS = [
   { id: 'sorting.bubble-sort', tab: 'bubble-sort', facts: bubble },
   { id: 'sorting.selection-sort', tab: 'selection-sort', facts: selection },
   { id: 'sorting.insertion-sort', tab: 'insertion-sort', facts: insertion },
   { id: 'sorting.quick-sort', tab: 'quick-sort', facts: quick },
+  { id: 'sorting.merge-sort', tab: 'merge-sort', facts: merge },
 ];
 
 export const sortFor = (mode) => SORTS.find((s) => s.id === mode);
