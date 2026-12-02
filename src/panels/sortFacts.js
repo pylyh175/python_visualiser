@@ -1,0 +1,103 @@
+/* ═══════════════ Sorting facts: shared contract + helpers (pure) ═══════════════
+   2026-12-02 sorting framework design. Every sorting algorithm is one facts
+   module (bubbleFacts.js, selectionFacts.js, …) registered in sorts.js and
+   drawn by the one generic pane, sortPane.js. A facts module exports:
+
+     NEEDS                 message when the code has no such sort
+     scan(code)            source scan → scan object, or null
+     analyse(steps, scan)  one FRAME per tracer step (null = not detected)
+     legend(scan)          [[tag, text], …] under the bars
+
+   FRAME — everything the pane draws for one step:
+     arr       main array snapshot (bars; numbers get value heights)
+     name      the array's variable name (header strip)
+     markers   [{ name, idx, role }]  role: left | right | slow | fast | min
+     tags      { idx: [tag, …] }      tag: done | hit | cmp | key | range | out
+                                      (CSS .sb-<tag>; a held frame keeps only
+                                      done / range / out)
+     badges    [{ text, tone?: 'good'|'warn', title? }]  header strip
+     caption   plain text; tone '' | 'good' | 'warn'; warn = extra ⚠ text
+     event     free-form; 'done' = the final verdict, kept after return
+     moves     [{ from, to, lift? }]  a bar that arrived at `to` from `from`
+                                      this step (a swap is two moves, a shift one)
+     writes    [idx]                  values written from outside the array
+     flashes   [{ idx, cls }]         one-shot CSS classes (tp-found, sb-pop …)
+     rows      [{ label, values, tags? }]  optional extra arrays drawn as
+                                      small cells (merge buffer, counts, buckets)
+   checkFrame() below is the executable form of this contract. */
+
+export const TAGS = ['done', 'hit', 'cmp', 'key', 'range', 'out'];
+export const ROLES = ['left', 'right', 'slow', 'fast', 'min'];
+
+export const ID = '[A-Za-z_]\\w*';
+export const FLIP = { '<': '>', '>': '<', '<=': '>=', '>=': '<=' };
+
+// Source lines with comments dropped (1-based line k is lines[k - 1]).
+export const codeLines = (code) => String(code || '').split('\n').map((t) => t.replace(/#.*$/, ''));
+// `for x in range(` loop variables in source order.
+export function rangeLoopVars(lines) {
+  const re = new RegExp(`^\\s*for\\s+(${ID})\\s+in\\s+range\\s*\\(`);
+  return lines.map((t) => re.exec(t)).filter(Boolean).map((m) => m[1]);
+}
+export const lineSet = (lines, re) => new Set(lines.flatMap((t, k) => (re.test(t) ? [k + 1] : [])));
+
+export const isIdx = (v, n) => Number.isInteger(v) && v >= 0 && v < n;
+export const callId = (st) => {
+  const s = (st && st.stack) || [];
+  return s.length ? s[s.length - 1].id : null;
+};
+export const fmt = (v) => (typeof v === 'string' ? JSON.stringify(v) : String(v));
+
+// a OP b the way Python would for numbers / strings; null for anything else.
+export function cmpVals(x, y, op) {
+  const ok = (typeof x === 'number' && typeof y === 'number') || (typeof x === 'string' && typeof y === 'string');
+  if (!ok) return null;
+  return op === '>' ? x > y : op === '<' ? x < y : op === '>=' ? x >= y : x <= y;
+}
+// x may sit before y in a sorted (asc / desc) array.
+export const inOrder = (x, y, asc) => cmpVals(x, y, asc ? '<=' : '>=') === true;
+export function isSorted(arr, from = 0, to = arr.length, asc = true) {
+  for (let k = from; k + 1 < to; k++) if (!inOrder(arr[k], arr[k + 1], asc)) return false;
+  return true;
+}
+
+// Indexes whose value differs between two snapshots of the same array.
+export function changedIdx(before, after) {
+  if (!before || !after) return [];
+  const out = [];
+  for (let k = 0; k < Math.max(before.length, after.length); k++) {
+    if (JSON.stringify(before[k]) !== JSON.stringify(after[k])) out.push(k);
+  }
+  return out;
+}
+
+// Frame builders.
+export function addTag(tags, idx, tag) { (tags[idx] || (tags[idx] = [])).push(tag); }
+export function tagRange(tags, from, to, tag) { for (let k = from; k < to; k++) addTag(tags, k, tag); }
+export const swapMoves = (a, b) => [{ from: a, to: b, lift: true }, { from: b, to: a }];
+export const flashAll = (n, cls = 'tp-found') => Array.from({ length: n }, (_, idx) => ({ idx, cls }));
+
+// The executable contract: throws on the first malformed field.
+export function checkFrame(f, where = 'frame') {
+  const fail = (m) => { throw new Error(`${where}: ${m}`); };
+  if (!Array.isArray(f.arr)) fail('arr must be an array');
+  if (typeof f.name !== 'string') fail('name must be a string');
+  const n = f.arr.length;
+  const idxOk = (k, len = n) => Number.isInteger(k) && k >= 0 && k < len;
+  for (const m of f.markers || []) {
+    if (typeof m.name !== 'string' || !ROLES.includes(m.role) || !idxOk(m.idx)) fail(`bad marker ${JSON.stringify(m)}`);
+  }
+  for (const [k, list] of Object.entries(f.tags || {})) {
+    if (!idxOk(Number(k)) || !Array.isArray(list) || list.some((t) => !TAGS.includes(t))) fail(`bad tags at ${k}: ${JSON.stringify(list)}`);
+  }
+  for (const b of f.badges || []) if (typeof b.text !== 'string') fail('badge text');
+  if (typeof f.caption !== 'string') fail('caption must be a string');
+  for (const m of f.moves || []) if (!idxOk(m.from) || !idxOk(m.to)) fail(`bad move ${JSON.stringify(m)}`);
+  for (const k of f.writes || []) if (!idxOk(k)) fail(`bad write ${k}`);
+  for (const x of f.flashes || []) if (!idxOk(x.idx) || typeof x.cls !== 'string') fail(`bad flash ${JSON.stringify(x)}`);
+  for (const r of f.rows || []) {
+    if (typeof r.label !== 'string' || !Array.isArray(r.values)) fail('bad row');
+    for (const list of Object.values(r.tags || {})) if (list.some((t) => !TAGS.includes(t))) fail(`bad row tag ${list}`);
+  }
+  return true;
+}

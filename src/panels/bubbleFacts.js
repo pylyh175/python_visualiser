@@ -3,11 +3,16 @@
    (scanBubble) and the tracer's per-step snapshots (analyse): which pair is
    compared, which swap happened, which pass is running, how much of the tail
    is in its final place. Every fact comes from the snapshots; the sorted tail
-   is only shaded once the snapshot proves it. Importable from Node. */
+   is only shaded once the snapshot proves it. Importable from Node.
+   Frames follow the sorting contract in sortFacts.js. */
+
+import {
+  FLIP, codeLines, rangeLoopVars, lineSet, callId, fmt, cmpVals, inOrder,
+  changedIdx, addTag, tagRange, swapMoves, flashAll,
+} from './sortFacts.js';
 
 export const NEEDS = 'No bubble sort found — needs a comparison of neighbours such as arr[j] > arr[j + 1].';
 
-const FLIP = { '<': '>', '>': '<', '<=': '>=', '>=': '<=' };
 // arr[j] > arr[j + 1]   and the mirrored   arr[j + 1] < arr[j]
 const CMP = /([A-Za-z_]\w*)\s*\[\s*([A-Za-z_]\w*)\s*\]\s*(<=|>=|<|>)\s*\1\s*\[\s*\2\s*\+\s*1\s*\]/;
 const CMP_REV = /([A-Za-z_]\w*)\s*\[\s*([A-Za-z_]\w*)\s*\+\s*1\s*\]\s*(<=|>=|<|>)\s*\1\s*\[\s*\2\s*\]/;
@@ -16,7 +21,7 @@ const CMP_REV = /([A-Za-z_]\w*)\s*\[\s*([A-Za-z_]\w*)\s*\+\s*1\s*\]\s*(<=|>=|<|>
 // outer loop variable, the early-exit flag and the break/return lines.
 // shortcut: only the arr[j] / arr[j + 1] pair is recognised, add arr[j - 1] / arr[j] when a demo needs it.
 export function scanBubble(code) {
-  const lines = String(code || '').split('\n').map((t) => t.replace(/#.*$/, ''));
+  const lines = codeLines(code);
   let scan = null;
   lines.forEach((t, k) => {
     if (scan) return;
@@ -25,43 +30,31 @@ export function scanBubble(code) {
     else if ((m = CMP_REV.exec(t))) scan = { arr: m[1], j: m[2], op: FLIP[m[3]], cmpLine: k + 1 };
   });
   if (!scan) return null;
-  scan.i = null; scan.flag = null; scan.flagLine = null;
-  scan.breakLines = new Set(); scan.returnLines = new Set();
+  scan.i = rangeLoopVars(lines).find((x) => x !== scan.j) ?? null;
+  scan.flag = null; scan.flagLine = null;
   lines.forEach((t, k) => {
-    let m = /^\s*for\s+([A-Za-z_]\w*)\s+in\s+range\s*\(/.exec(t);
-    if (m && m[1] !== scan.j && scan.i == null) scan.i = m[1];
-    if ((m = /^\s*if\s+not\s+([A-Za-z_]\w*)\s*:/.exec(t)) && scan.flag == null) { scan.flag = m[1]; scan.flagLine = k + 1; }
-    if (/^\s*break\b/.test(t)) scan.breakLines.add(k + 1);
-    if (/^\s*return\b/.test(t)) scan.returnLines.add(k + 1);
+    const m = /^\s*if\s+not\s+([A-Za-z_]\w*)\s*:/.exec(t);
+    if (m && scan.flag == null) { scan.flag = m[1]; scan.flagLine = k + 1; }
   });
+  scan.breakLines = lineSet(lines, /^\s*break\b/);
+  scan.returnLines = lineSet(lines, /^\s*return\b/);
   // Ascending when a swap fires on arr[j] > arr[j + 1].
   scan.asc = scan.op === '>' || scan.op === '>=';
   return scan;
 }
+export const scan = scanBubble;
 
-// The array plus j and j + 1 in one step's locals, in the shape the pointer
-// kit draws (two markers: j and j+1).
+export const legend = () => [['hit', 'compared: out of order'], ['cmp', 'compared: in order'], ['done', 'sorted (final place)']];
+
+// The array plus j in one step's locals.
 export function detectBubble(locals, scan) {
   if (!scan || !locals) return null;
   const arr = locals[scan.arr];
   const j = locals[scan.j];
   if (!Array.isArray(arr) || !Number.isInteger(j) || j < 0 || j >= arr.length) return null;
-  return {
-    arrName: scan.arr, arrValue: arr,
-    leftName: scan.j, leftIdx: j,
-    rightName: `${scan.j}+1`, rightIdx: j + 1,
-  };
+  return { arr, j };
 }
 
-const cmpVals = (x, y, op) => {
-  const ok = (typeof x === 'number' && typeof y === 'number') || (typeof x === 'string' && typeof y === 'string');
-  if (!ok) return null;
-  return op === '>' ? x > y : op === '<' ? x < y : op === '>=' ? x >= y : x <= y;
-};
-const inOrder = (x, y, asc) => {
-  const r = cmpVals(x, y, asc ? '<=' : '>=');
-  return r == null ? false : r;
-};
 // arr[from:] is in order and every value there belongs after every value before it.
 export function tailSettled(arr, from, asc) {
   for (let k = from; k + 1 < arr.length; k++) if (!inOrder(arr[k], arr[k + 1], asc)) return false;
@@ -70,27 +63,21 @@ export function tailSettled(arr, from, asc) {
   return true;
 }
 
-const callId = (st) => {
-  const s = (st && st.stack) || [];
-  return s.length ? s[s.length - 1].id : null;
-};
-const fmt = (v) => (typeof v === 'string' ? JSON.stringify(v) : String(v));
-
-// One fact per step (null where the step has no array + j in scope).
-// fact: { det, n, pass, comparisons, swaps, flag, sortedFrom, event,
-//         cmp, swap, settled, caption, tone }
+// One frame per step (null where the step has no array + j in scope). Besides
+// the contract fields: n, pass, comparisons, swaps, flag, sortedFrom, cmp,
+// swap, settled (read by the sim).
 export function analyse(steps, scan) {
   let prev = null, comparisons = 0, swaps = 0, passSwaps = 0, broke = false;
   return steps.map((st) => {
     const loc = (st && st.locals) || {};
     const det = detectBubble(loc, scan);
     if (!det) return null;
-    const arr = det.arrValue, j = det.leftIdx, n = arr.length, A = scan.arr;
+    const { arr, j } = det, n = arr.length, A = scan.arr;
     const call = callId(st);
     if (prev && prev.call !== call) { comparisons = 0; swaps = 0; passSwaps = 0; broke = false; prev = null; }
     const pi = scan.i != null && Number.isInteger(loc[scan.i]) ? loc[scan.i] : null;
     const f = {
-      det, n, call, arr, pass: pi == null ? null : pi + 1, pi,
+      n, call, arr, j, pass: pi == null ? null : pi + 1, pi,
       flag: scan.flag && typeof loc[scan.flag] === 'boolean' ? loc[scan.flag] : null,
       event: null, cmp: null, swap: null, settled: null, tone: '', warn: '',
     };
@@ -103,8 +90,7 @@ export function analyse(steps, scan) {
     }
     // Swap: exactly two neighbours changed since the previous snapshot.
     if (prev) {
-      const ch = [];
-      for (let k = 0; k < n; k++) if (JSON.stringify(arr[k]) !== JSON.stringify(prev.arr[k])) ch.push(k);
+      const ch = changedIdx(prev.arr, arr);
       if (ch.length === 2 && ch[1] === ch[0] + 1) {
         f.event = 'swap'; f.swap = ch; swaps++; passSwaps++;
       }
@@ -157,14 +143,32 @@ export function analyse(steps, scan) {
         ? `sorted ✓ — ${comparisons} comparisons, ${swaps} swaps`
         : `returned, but ${A} is not sorted ✗`;
       f.tone = f.sortedFrom === 0 ? 'good' : 'warn';
-    } else if (prev && prev.event === 'compare' && prev.cmp.result && prev.det.leftIdx === j) {
+    } else if (prev && prev.event === 'compare' && prev.cmp.result && prev.j === j) {
       f.caption = `${fmt(arr[j])} and ${fmt(arr[j + 1])} are out of order → swapping ${A}[${j}] and ${A}[${j + 1}]`;
       f.tone = 'warn';
-    } else if (prev && prev.det.leftIdx !== j) {
-      f.caption = `${scan.j} ${prev.det.leftIdx} → ${j}: next pair ${A}[${j}], ${A}[${j + 1}]`;
+    } else if (prev && prev.j !== j) {
+      f.caption = `${scan.j} ${prev.j} → ${j}: next pair ${A}[${j}], ${A}[${j + 1}]`;
     } else {
       f.caption = pi != null ? `pass ${f.pass}: compare neighbours in ${A}[0..${Math.max(0, n - pi - 1)}]` : `compare neighbours ${A}[${j}], ${A}[${j + 1}]`;
     }
+
+    // The pane's view of this step (sortFacts.js contract).
+    f.name = A;
+    f.markers = [{ name: scan.j, idx: j, role: 'fast' }, ...(j + 1 < n ? [{ name: `${scan.j}+1`, idx: j + 1, role: 'right' }] : [])];
+    f.tags = {};
+    if (f.sortedFrom != null) tagRange(f.tags, f.sortedFrom, n, 'done');
+    if (f.cmp) for (const k of [f.cmp.a, f.cmp.b]) addTag(f.tags, k, f.cmp.result ? 'hit' : 'cmp');
+    f.badges = [
+      ...(f.pass != null ? [{ text: `pass ${f.pass} / ${n}` }] : []),
+      { text: `comparisons ${comparisons}` },
+      { text: `swaps ${swaps}` },
+      ...(f.flag != null ? [{ text: `${scan.flag}=${f.flag ? 'True' : 'False'}`, tone: f.flag ? 'warn' : '' }] : []),
+    ];
+    f.moves = f.swap ? swapMoves(f.swap[0], f.swap[1]) : [];
+    f.flashes = [];
+    if (f.event === 'pass' && f.sortedFrom != null && f.settled >= f.sortedFrom) f.flashes.push({ idx: f.settled, cls: 'tp-found' });
+    const finished = (x) => x && (x.event === 'break' || x.event === 'done');
+    if (finished(f) && !finished(prev) && f.sortedFrom === 0) f.flashes.push(...flashAll(n));
     prev = f;
     return f;
   });

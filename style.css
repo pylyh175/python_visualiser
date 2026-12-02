@@ -1519,8 +1519,7 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
 #bheapBody,
 #suffixTreeBody,
 #naiveSuffixTreeBody,
-#bubbleBody,
-#selectionBody {
+.sort-bars {
   flex: 1 1 auto;
   /* grow to fill available space */
   min-height: 0;
@@ -2619,16 +2618,17 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
   font-weight: 700;
 }
 
-/* ═══════════════ Sorting panes (panels/sortBars.js: Bubble, Selection) ═══════════════
+/* ═══════════════ Sorting panes (panels/sortPane.js) ═══════════════
    The Container pane's bars (.tp-array[data-container]): one bar per value,
    height set by JS, value label on top, index below. Wider than the
-   container's thin bars, so they fill the pane like a sorting chart. */
+   container's thin bars, so they fill the pane like a sorting chart.
+   One class per frame tag (sortFacts.js TAGS) and its legend swatch. */
 .sort-bars .tp-array[data-container] {
   --gap: 6px;
   justify-content: center;
 }
 
-.sort-bars .tp-array[data-container] .tp-cell.bs-bar {
+.sort-bars .tp-array[data-container] .tp-cell.sb-bar {
   flex: 1 1 0;
   width: auto !important;
   max-width: 48px;
@@ -2641,41 +2641,50 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
   color: #e5e7eb;
 }
 
-.sort-bars .tp-array[data-container] .tp-cell.bs-bar.tp-done {
+/* done: in its final place */
+.sort-bars .tp-array[data-container] .tp-cell.sb-done,
+.sb-sw-done {
   background: rgba(52, 211, 153, 0.45);
   border-color: rgba(52, 211, 153, 0.85);
 }
 
-.sort-bars .tp-array[data-container] .tp-cell.bs-bar.bs-cmp {
+/* range: the active sub-array (e.g. a partition or merge window) */
+.sort-bars .tp-array[data-container] .tp-cell.sb-range,
+.sb-sw-range {
+  border-color: #f9fafb;
+}
+
+/* out: outside the active sub-array */
+.sort-bars .tp-array[data-container] .tp-cell.sb-out,
+.sb-sw-out {
+  opacity: 0.35;
+}
+
+/* cmp: compared, nothing happens */
+.sort-bars .tp-array[data-container] .tp-cell.sb-cmp,
+.sb-sw-cmp {
   background: rgba(96, 165, 250, 0.8);
   border-color: #bfdbfe;
 }
 
-.sort-bars .tp-array[data-container] .tp-cell.bs-bar.bs-cmp-swap {
-  background: rgba(251, 191, 36, 0.75);
-  border-color: #fde68a;
-}
-
-/* Swapping bars take their new height at once; the slide does the moving. */
-.sort-bars .tp-array[data-container] .tp-cell.bs-bar.bs-moving {
-  transition: none;
-  z-index: 2;
-}
-
-.bs-sw-cmp {
-  border-color: #bfdbfe;
-  background: rgba(96, 165, 250, 0.8);
-}
-
-.bs-sw-swap {
-  border-color: #fde68a;
-  background: rgba(251, 191, 36, 0.75);
-}
-
-/* Selection sort: the minimum found so far (purple) and its marker. */
-.sort-bars .tp-array[data-container] .tp-cell.bs-bar.ss-min {
+/* key: the value the pass is about (minimum, key, pivot) */
+.sort-bars .tp-array[data-container] .tp-cell.sb-key,
+.sb-sw-key {
   background: rgba(192, 132, 252, 0.75);
   border-color: #e9d5ff;
+}
+
+/* hit: compared and acted on (swap, new minimum, shift) — wins over key */
+.sort-bars .tp-array[data-container] .tp-cell.sb-hit,
+.sb-sw-hit {
+  background: rgba(251, 191, 36, 0.75);
+  border-color: #fde68a;
+}
+
+/* Moving bars take their new height at once; the slide does the moving. */
+.sort-bars .tp-array[data-container] .tp-cell.sb-moving {
+  transition: none;
+  z-index: 2;
 }
 
 .tp-role-min,
@@ -2683,16 +2692,37 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
   color: #c084fc;
 }
 
-.ss-sw-min {
-  border-color: #e9d5ff;
-  background: rgba(192, 132, 252, 0.75);
+/* Extra rows (frame.rows): small cells under the bars. */
+.sb-rows:empty {
+  display: none;
 }
 
-.ss-newmin {
-  animation: ssNewMin 0.6s ease;
+.sb-row {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin: 18px 0 4px;
+  font-family: var(--mono);
+  font-size: 11px;
 }
 
-@keyframes ssNewMin {
+.sb-row-label {
+  min-width: 56px;
+  color: #9ca3af;
+}
+
+.sort-bars .sb-row .tp-cell.sb-chip {
+  flex: 0 0 auto;
+  min-width: 28px;
+  height: 26px;
+}
+
+/* sb-pop: a bar that just became the key (new minimum …) */
+.sb-pop {
+  animation: sbPop 0.6s ease;
+}
+
+@keyframes sbPop {
   0% {
     box-shadow: 0 0 0 0 rgba(192, 132, 252, 0.9);
     transform: translateY(-6px);

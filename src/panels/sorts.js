@@ -1,0 +1,15 @@
+/* ═══════════════ Sorting algorithm registry (pure) ═══════════════
+   2026-12-02 sorting framework design. One line per animated sort: its DSA
+   mode id, its tab id and its facts module (contract in sortFacts.js). The
+   pane, the tab, the auto-engage and tests/sorting.sim.mjs all come from this
+   list — a new sort is a facts module plus one line here. */
+
+import * as bubble from './bubbleFacts.js';
+import * as selection from './selectionFacts.js';
+
+export const SORTS = [
+  { id: 'sorting.bubble-sort', tab: 'bubble-sort', facts: bubble },
+  { id: 'sorting.selection-sort', tab: 'selection-sort', facts: selection },
+];
+
+export const sortFor = (mode) => SORTS.find((s) => s.id === mode);

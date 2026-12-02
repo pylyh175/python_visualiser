@@ -4,12 +4,16 @@
    being filled, the scanner j, the minimum found so far, each comparison, the
    swap at the end of a pass (or the self-swap when the minimum is already in
    place), and how much of the prefix is final. The sorted prefix is only
-   shaded once the snapshot proves it. Importable from Node. */
+   shaded once the snapshot proves it. Importable from Node.
+   Frames follow the sorting contract in sortFacts.js. */
+
+import {
+  ID, FLIP, codeLines, rangeLoopVars, lineSet, isIdx, callId, fmt, cmpVals, inOrder,
+  changedIdx, addTag, tagRange, swapMoves, flashAll,
+} from './sortFacts.js';
 
 export const NEEDS = 'No selection sort found — needs a comparison such as arr[j] < arr[min_idx] and an assignment min_idx = j.';
 
-const FLIP = { '<': '>', '>': '<', '<=': '>=', '>=': '<=' };
-const ID = '[A-Za-z_]\\w*';
 // arr[a] OP arr[b] with two plain index names (arr[j + 1] does not match).
 const PAIR = new RegExp(`(${ID})\\s*\\[\\s*(${ID})\\s*\\]\\s*(<=|>=|<|>)\\s*\\1\\s*\\[\\s*(${ID})\\s*\\]`);
 const ASSIGN = new RegExp(`^\\s*(${ID})\\s*=\\s*(${ID})\\s*$`);
@@ -18,7 +22,7 @@ const ASSIGN = new RegExp(`^\\s*(${ID})\\s*=\\s*(${ID})\\s*$`);
 // `min = j`), the direction, the outer loop variable, and the lines of the
 // comparison, the `min = i` reset, the swap and the returns.
 export function scanSelection(code) {
-  const lines = String(code || '').split('\n').map((t) => t.replace(/#.*$/, ''));
+  const lines = codeLines(code);
   const assigns = [];
   lines.forEach((t, k) => { const m = ASSIGN.exec(t); if (m) assigns.push({ to: m[1], from: m[2], line: k + 1 }); });
   let scan = null;
@@ -34,75 +38,61 @@ export function scanSelection(code) {
     scan = { arr, j, min, op: p === j ? op : FLIP[op], cmpLine: k + 1 };
   });
   if (!scan) return null;
-  scan.i = null;
-  lines.forEach((t) => {
-    const m = new RegExp(`^\\s*for\\s+(${ID})\\s+in\\s+range\\s*\\(`).exec(t);
-    if (m && m[1] !== scan.j && scan.i == null) scan.i = m[1];
-  });
+  scan.i = rangeLoopVars(lines).find((x) => x !== scan.j) ?? null;
   const reset = assigns.find((x) => x.to === scan.min && x.from === scan.i);
   scan.minInitLine = reset ? reset.line : null;
   scan.swapLine = null;
-  scan.returnLines = new Set();
   const A = scan.arr.replace(/\W/g, '');
   const SWAP = new RegExp(`^\\s*${A}\\s*\\[\\s*(${ID})\\s*\\]\\s*,\\s*${A}\\s*\\[\\s*(${ID})\\s*\\]\\s*=`);
   lines.forEach((t, k) => {
     const m = SWAP.exec(t);
     if (m && scan.swapLine == null && new Set([m[1], m[2]]).has(scan.min)) scan.swapLine = k + 1;
-    if (/^\s*return\b/.test(t)) scan.returnLines.add(k + 1);
   });
+  scan.returnLines = lineSet(lines, /^\s*return\b/);
   // Ascending when a new minimum is taken on arr[j] < arr[min].
   scan.asc = scan.op === '<' || scan.op === '<=';
   return scan;
 }
 
-const isIdx = (v, n) => Number.isInteger(v) && v >= 0 && v < n;
+export const scan = scanSelection;
 
-// The array plus i in one step's locals (j and the min index when in range),
-// in the kit's two-pointer shape: i and j (or i twice before j exists).
+export const legend = (s) => {
+  const MIN = s && !s.asc ? 'maximum' : 'minimum';
+  return [['key', `current ${MIN}`], ['hit', `compared: new ${MIN}`], ['cmp', `compared: not ${s && !s.asc ? 'larger' : 'smaller'}`], ['done', 'sorted (final place)']];
+};
+
+// The array plus i in one step's locals.
 export function detectSelection(locals, scan) {
   if (!scan || !locals || scan.i == null) return null;
   const arr = locals[scan.arr];
   if (!Array.isArray(arr)) return null;
   const i = locals[scan.i];
   if (!isIdx(i, arr.length)) return null;
-  const j = isIdx(locals[scan.j], arr.length) ? locals[scan.j] : i;
-  return { arrName: scan.arr, arrValue: arr, leftName: scan.i, leftIdx: i, rightName: scan.j, rightIdx: j };
+  return { arr, i };
 }
 
-const cmpVals = (x, y, op) => {
-  const ok = (typeof x === 'number' && typeof y === 'number') || (typeof x === 'string' && typeof y === 'string');
-  if (!ok) return null;
-  return op === '>' ? x > y : op === '<' ? x < y : op === '>=' ? x >= y : x <= y;
-};
-const before = (x, y, asc) => cmpVals(x, y, asc ? '<=' : '>=') === true;
 // arr[:to] is in order and no value after it belongs before arr[to - 1].
 export function prefixSettled(arr, to, asc) {
-  for (let k = 0; k + 1 < to; k++) if (!before(arr[k], arr[k + 1], asc)) return false;
+  for (let k = 0; k + 1 < to; k++) if (!inOrder(arr[k], arr[k + 1], asc)) return false;
   if (to <= 0 || to >= arr.length) return true;
-  for (let k = to; k < arr.length; k++) if (!before(arr[to - 1], arr[k], asc)) return false;
+  for (let k = to; k < arr.length; k++) if (!inOrder(arr[to - 1], arr[k], asc)) return false;
   return true;
 }
 
-const callId = (st) => {
-  const s = (st && st.stack) || [];
-  return s.length ? s[s.length - 1].id : null;
-};
-const fmt = (v) => (typeof v === 'string' ? JSON.stringify(v) : String(v));
-
-// One fact per step (null where the step has no array + i in scope).
-// fact: { det, n, arr, pass, passes, i, j, m, comparisons, swaps, selfSwaps,
-//         cmpTotal, sortedTo, event, cmp, swap, settled, caption, tone, warn }
+// One frame per step (null where the step has no array + i in scope). Besides
+// the contract fields: n, pass, passes, i, j, m, comparisons, swaps,
+// selfSwaps, cmpTotal, sortedTo, cmp, swap, settled (read by the sim).
 export function analyse(steps, scan) {
   let prev = null, comparisons = 0, swaps = 0, selfSwaps = 0, passCmp = 0;
   return steps.map((st) => {
     const loc = (st && st.locals) || {};
     const det = detectSelection(loc, scan);
     if (!det) return null;
-    const arr = det.arrValue, n = arr.length, i = det.leftIdx, A = scan.arr;
+    const { arr, i } = det, n = arr.length, A = scan.arr;
     const call = callId(st);
     if (prev && prev.call !== call) { comparisons = 0; swaps = 0; selfSwaps = 0; passCmp = 0; prev = null; }
     const f = {
-      det, n, arr, call, i, pass: i + 1, passes: n - 1, cmpTotal: (n * (n - 1)) / 2,
+      n, arr, call, i, pass: i + 1, passes: n - 1, cmpTotal: (n * (n - 1)) / 2,
       event: null, cmp: null, swap: null, settled: null, tone: '', warn: '',
     };
     const newPass = !!prev && prev.i !== i;
@@ -114,8 +104,7 @@ export function analyse(steps, scan) {
     f.m = isIdx(mv, n) && mv >= i && st.line !== scan.minInitLine && !(newPass && mv !== i) ? mv : null;
 
     if (prev) {
-      const ch = [];
-      for (let k = 0; k < n; k++) if (JSON.stringify(arr[k]) !== JSON.stringify(prev.arr[k])) ch.push(k);
+      const ch = changedIdx(prev.arr, arr);
       if (ch.length === 2) { f.event = 'swap'; f.swap = ch; swaps++; }
     }
     if (onCmp && f.j != null && f.m != null) {
@@ -180,6 +169,30 @@ export function analyse(steps, scan) {
     } else {
       f.caption = `pass ${f.pass}: fill ${A}[${i}] with the ${SM} of ${rest}`;
     }
+
+    // The pane's view of this step (sortFacts.js contract).
+    f.name = A;
+    f.markers = [
+      { name: scan.i, idx: i, role: 'left' },
+      ...(f.j != null ? [{ name: scan.j, idx: f.j, role: 'fast' }] : []),
+      ...(f.m != null ? [{ name: scan.min, idx: f.m, role: 'min' }] : []),
+    ];
+    f.tags = {};
+    if (f.sortedTo != null) tagRange(f.tags, 0, f.sortedTo, 'done');
+    // After the swap the old minimum slot holds another value: no purple there.
+    if (f.m != null && f.event !== 'swap') addTag(f.tags, f.m, 'key');
+    if (f.cmp) addTag(f.tags, f.cmp.j, f.cmp.result ? 'hit' : 'cmp');
+    f.badges = [
+      { text: `pass ${f.pass} / ${f.passes}` },
+      { text: `comparisons ${comparisons} of ${f.cmpTotal}`, title: 'Selection sort always compares n(n−1)/2 pairs, whatever the input' },
+      { text: `swaps ${swaps} (≤ ${f.passes})${selfSwaps ? ` + ${selfSwaps} self` : ''}`, title: 'At most one swap per pass' },
+    ];
+    f.moves = f.swap ? swapMoves(f.swap[0], f.swap[1]) : [];
+    f.flashes = [];
+    if (f.event === 'new-min') f.flashes.push({ idx: f.m, cls: 'sb-pop' });
+    if (f.event === 'self-swap') f.flashes.push({ idx: i, cls: 'tp-found' });
+    if (f.event === 'pass' && f.sortedTo != null && f.settled < f.sortedTo) f.flashes.push({ idx: f.settled, cls: 'tp-found' });
+    if (f.event === 'done' && !(prev && prev.event === 'done') && f.sortedTo === n) f.flashes.push(...flashAll(n));
     prev = f;
     return f;
   });

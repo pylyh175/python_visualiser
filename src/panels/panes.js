@@ -16,11 +16,12 @@
    render   draws the pane
    note     optional [found(), text, class]: printed under Output when found()
             is false
-   lazyBody optional: the body stays hidden until its tab is active */
+   lazyBody optional: the body stays hidden until its tab is active
+   cls      optional class on the body (sorting panes: sort-bars) */
 
 import { state } from '../state.js';
 import { els } from '../dom.js';
-import { dsaFamily } from '../config.js';
+import { dsaFamily, dsaEntryById } from '../config.js';
 import { renderTree, recursionSeenUpTo } from './recursion.js';
 import { renderStack } from './stack.js';
 import { renderQueuePanel, queueFound } from './queue.js';
@@ -43,8 +44,8 @@ import { renderTwoPointersPanel } from './twoPointers.js';
 import { renderReversePanel } from './reverse.js';
 import { renderPalindromePanel } from './palindrome.js';
 import { renderContainerPanel } from './container.js';
-import { renderBubblePanel } from './bubble.js';
-import { renderSelectionPanel } from './selection.js';
+import { SORTS } from './sorts.js';
+import { renderSortPane, sortIds } from './sortPane.js';
 
 const fam = (f) => (mode) => dsaFamily(mode) === f;
 const REVERSE = 'two-pointers.reverse-array-string';
@@ -57,8 +58,11 @@ export const PANES = [
   { tab: 'reverse', label: 'Reverse Array/String', tabEl: 'tabReverse', bodyEl: 'reverseBody', render: renderReversePanel, match: (m) => m === REVERSE },
   { tab: 'palindrome', label: 'Valid Palindrome', tabEl: 'tabPalindrome', bodyEl: 'palindromeBody', render: renderPalindromePanel, match: (m) => m === PALINDROME },
   { tab: 'container', label: 'Container With Most Water', tabEl: 'tabContainer', bodyEl: 'containerBody', render: renderContainerPanel, match: (m) => m === CONTAINER, lazyBody: true },
-  { tab: 'bubble-sort', label: 'Bubble Sort', tabEl: 'tabBubble', bodyEl: 'bubbleBody', render: renderBubblePanel, match: (m) => m === 'sorting.bubble-sort' },
-  { tab: 'selection-sort', label: 'Selection Sort', tabEl: 'tabSelection', bodyEl: 'selectionBody', render: renderSelectionPanel, match: (m) => m === 'sorting.selection-sort' },
+  // Every registered sort (sorts.js): one generic pane each (sortPane.js).
+  ...SORTS.map((s) => ({
+    tab: s.tab, label: dsaEntryById(s.id).label, ...sortIds(s), cls: 'sort-bars',
+    render: () => renderSortPane(s), match: (m) => m === s.id,
+  })),
   // Recursion verdict is about THE CODE, so it scans the whole trace (2026-11-03-dsa-mode-gating-design.md).
   { tab: 'tree', label: 'Recursion', tabEl: 'tabTree', bodyEl: 'treeBody', render: renderTree, match: fam('recursion'),
     note: [() => recursionSeenUpTo(state.steps.length - 1), 'No recursion detected in this code.', 'err'] },
@@ -109,6 +113,7 @@ for (const p of PANES) {
   const body = document.createElement('div');
   body.id = p.bodyEl;
   body.dataset.pane = p.tab;
+  if (p.cls) body.className = p.cls;
   body.hidden = true;
   els.output.parentElement.append(body);
   els[p.tabEl] = tab;

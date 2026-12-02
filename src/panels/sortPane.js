@@ -1,0 +1,175 @@
+/* ═══════════════ Sorting pane (generic renderer) ═══════════════
+   2026-12-02 sorting framework design. Draws any sort registered in sorts.js
+   from its facts module's frames (contract in sortFacts.js), with the pointer
+   kit's DOM layer: Container-style bars (one per value, value on top, index
+   below), any number of markers, tag colours (.sb-<tag>), a header strip of
+   marker chips + badges, the caption, optional extra rows, and the step's
+   animations — moves slide bars from their old slot (a swap is two moves, a
+   shift one), writes drop in, flashes play. Nothing here knows an algorithm. */
+
+import { state } from '../state.js';
+import { els } from '../dom.js';
+import { escapeHtml, fmtValue } from '../utils.js';
+import { hideOutTabsAll } from './shared.js';
+import {
+  ensureView, showMessage, beginFrame, syncCells, placeMarkers, cellAt, flash,
+  ptrChip, setCaption, setLegend, fitCells, gapSpec,
+} from './pointerKit.js';
+
+const TONE = { good: 'tp-cap-good', warn: 'tp-cap-warn' };
+const HELD_TAGS = new Set(['done', 'range', 'out']);   // what a held frame still shows
+const TOP_BOTTOM_BANDS = 42;   // value label above + index label below (container CSS)
+const PROVISIONAL_AREA = 180;  // a hidden pane has no height yet
+const MIN_BAR = 6;
+
+// DOM ids (els keys) of a sort's tab button and pane body.
+export const sortIds = (s) => ({ tabEl: `tabSort-${s.tab}`, bodyEl: `sortBody-${s.tab}` });
+
+// Scan + frames for the current run, recomputed when a new trace arrives.
+const memo = new Map();
+function framesFor(s) {
+  let m = memo.get(s);
+  if (!m || m.steps !== state.steps || m.code !== state.runCode) {
+    const scan = s.facts.scan(state.runCode);
+    m = { steps: state.steps, code: state.runCode, scan, frames: scan ? s.facts.analyse(state.steps, scan) : [] };
+    memo.set(s, m);
+  }
+  return m;
+}
+
+// The step's own frame, else the nearest earlier one (held), else the nearest later one.
+function resolve(frames, idx) {
+  if (frames[idx]) return { f: frames[idx], step: idx, frozen: false };
+  for (let k = idx - 1; k >= 0; k--) if (frames[k]) return { f: frames[k], step: k, frozen: true };
+  for (let k = idx + 1; k < frames.length; k++) if (frames[k]) return { f: frames[k], step: k, frozen: true };
+  return null;
+}
+
+// One-time engage per run: jump to the first step with a frame and open the tab.
+export function engageSortPane(s) {
+  if (!state.steps.length || state.userTab || state.sortAnnounced) return;
+  const { frames } = framesFor(s);
+  const at = frames[state.idx] ? state.idx : frames.findIndex(Boolean);
+  if (at < 0) return;
+  state.idx = at;
+  state.sortAnnounced = true;
+  state.outTab = s.tab;
+}
+
+// Cells that fit: all of them, else a window around the markers.
+// shortcut: one window from the leftmost marker; markers further apart than the pane is wide fall off — add per-marker bands (pointerBands) if a sort needs it.
+function windowFor(n, markers, fit) {
+  if (n <= fit) return [0, n];
+  const idx = markers.length ? markers.map((m) => m.idx) : [0];
+  const s = Math.max(0, Math.min(Math.min(...idx) - 1, n - fit));
+  return [s, s + fit];
+}
+
+// Bar height = value, scaled min..max so zero and negatives still draw; the
+// tallest bar fills the pane. Called after the text rows are filled.
+function barPxFor(v, body, arr) {
+  const area = !body.hidden && v.array.clientHeight > 0
+    ? Math.max(60, v.array.clientHeight - TOP_BOTTOM_BANDS) : PROVISIONAL_AREA;
+  const nums = arr.filter((x) => typeof x === 'number');
+  const lo = Math.min(...nums), hi = Math.max(...nums);
+  return (x) => (typeof x !== 'number' ? MIN_BAR
+    : hi === lo ? area : Math.round(MIN_BAR + ((area - MIN_BAR) * (x - lo)) / (hi - lo)));
+}
+
+const tagCls = (list) => (list || []).map((t) => `sb-${t}`);
+
+// Extra arrays under the bars (merge buffer, counts, buckets …).
+export function rowsHtml(rows) {
+  return (rows || []).map((r) => `<div class="sb-row"><span class="sb-row-label">${escapeHtml(r.label)}</span>${
+    r.values.map((x, k) => `<span class="tp-cell sb-chip ${tagCls(r.tags && r.tags[k]).join(' ')}" data-idx="${k}">${escapeHtml(fmtValue(x))}</span>`).join('')
+  }</div>`).join('');
+}
+
+// Moves: each bar slides in from its old slot; the first lifted moves arc over the rest.
+function slideMoves(v, moves, ms) {
+  const opts = { duration: Math.round(ms * 1.5), easing: 'ease-in-out' };
+  for (const m of moves) {
+    const to = cellAt(v, m.to), from = cellAt(v, m.from);
+    if (!to || !from || typeof to.animate !== 'function') continue;
+    const dx = from.getBoundingClientRect().left - to.getBoundingClientRect().left;
+    v.flights.push(to.animate(m.lift
+      ? [{ transform: `translateX(${dx}px)` }, { transform: `translate(${dx / 2}px, -14px)`, offset: 0.5 }, { transform: 'none' }]
+      : [{ transform: `translateX(${dx}px)` }, { transform: 'none' }], opts));
+  }
+}
+
+function caption(v, f, r) {
+  let cap;
+  // After the sort returned, the held frame's verdict is still the news.
+  if (r.frozen && f.event === 'done' && r.step < state.idx) cap = `<span class="${TONE[f.tone] || ''}">${escapeHtml(f.caption)}</span>`;
+  else if (r.frozen) cap = `<span class="tp-cap-muted">⏸ holding step ${r.step + 1}'s array — this step runs outside the sorting loop</span>`;
+  else {
+    cap = `<span class="${TONE[f.tone] || ''}">${escapeHtml(f.caption)}</span>`;
+    if (f.warn) cap += ` <span class="tp-cap-warn">⚠ ${escapeHtml(f.warn)}</span>`;
+  }
+  setCaption(v, cap);
+}
+
+export function renderSortPane(s) {
+  const { tabEl, bodyEl } = sortIds(s);
+  const body = els[bodyEl];
+  els.outTabs.hidden = false;
+  els.outTitle.hidden = true;
+  els[tabEl].hidden = false;
+  // Visibility first so the persistent view can measure its bars.
+  els.output.hidden = state.outTab !== 'out';
+  body.hidden = state.outTab !== s.tab;
+  if (!state.steps.length) { hideOutTabsAll(state.dsaMode); return; }
+
+  const { scan, frames } = framesFor(s);
+  const r = resolve(frames, state.idx);
+  if (!r) {
+    state.lastValidFrame = -1;
+    showMessage(body, s.facts.NEEDS, 'Use Prev/Next to navigate.');
+    return;
+  }
+  state.lastValidFrame = r.step;
+  const f = r.f, arr = f.arr, n = arr.length, markers = f.markers || [];
+  const v = ensureView(body, 'bars');
+  const fr = beginFrame(v);
+  const animate = fr.newStep && !r.frozen;
+  const travel = fr.forward && !r.frozen && fr.ms > 0;
+  const fit = fitCells(v);
+  v.lastFit = fit;
+
+  v.strip.innerHTML = `<span class="tp-arr">${escapeHtml(f.name)}[${n}]</span>${
+    markers.map((m) => ptrChip(m.name, m.idx, escapeHtml(fmtValue(arr[m.idx])), m.role)).join('')}${
+    (f.badges || []).map((b) => `<span class="tp-badge${b.tone ? ` tp-badge-${b.tone}` : ''}"${b.title ? ` title="${escapeHtml(b.title)}"` : ''}>${escapeHtml(b.text)}</span>`).join('')}`;
+  caption(v, f, r);
+  setLegend(v, s.facts.legend(scan).map(([tag, text]) => [`sb-sw-${tag}`, text]));
+  let rowsEl = body.querySelector(':scope > .sb-rows');
+  if (!rowsEl) { rowsEl = document.createElement('div'); rowsEl.className = 'sb-rows'; v.legend.before(rowsEl); }
+  const rh = rowsHtml(f.rows);
+  if (rowsEl._html !== rh) { rowsEl.innerHTML = rh; rowsEl._html = rh; }
+
+  // Bars: sized after the text above and below them is in place.
+  const [start, end] = windowFor(n, markers, fit);
+  const moving = new Set(travel ? (f.moves || []).map((m) => m.to) : []);
+  const barPx = barPxFor(v, body, arr);
+  const specs = [];
+  if (start > 0) specs.push(gapSpec('gap-lo', start));
+  for (let k = start; k < end; k++) {
+    const tags = (f.tags && f.tags[k]) || [];
+    specs.push({
+      key: `c${k}`, idx: k,
+      cls: ['tp-cell', 'sb-bar', ...tagCls(r.frozen ? tags.filter((t) => HELD_TAGS.has(t)) : tags), ...(moving.has(k) ? ['sb-moving'] : [])].join(' '),
+      html: `<span class="tp-val">${escapeHtml(fmtValue(arr[k]))}</span>`,
+      style: `height: ${barPx(arr[k])}px;`,
+    });
+  }
+  if (end < n) specs.push(gapSpec('gap-hi', n - end));
+  syncCells(v.array, specs);
+  placeMarkers(v, markers, animate);
+
+  if (r.frozen) return;
+  if (travel) slideMoves(v, f.moves || [], fr.ms);
+  else if (animate) for (const m of f.moves || []) flash(cellAt(v, m.to), 'tp-swap');
+  if (!animate) return;
+  for (const k of f.writes || []) flash(cellAt(v, k), 'tp-write');
+  for (const x of f.flashes || []) flash(cellAt(v, x.idx), x.cls);
+}
