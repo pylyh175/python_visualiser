@@ -181,7 +181,14 @@ To stop the server, close its minimized console window.
   counts comparisons against n(n−1)/2 (always reached, whatever the input) and
   swaps against n−1.
 
-  Both are drawn by one generic sorting pane; adding a sort is a facts module
+- **Insertion Sort** — the key is lifted out of `arr[i]` and hovers (purple)
+  over the hole it left; bigger values slide one slot right while the hole and
+  the key glide left, until a smaller value or the front stops it and the key
+  drops in. The prefix is outlined "sorted so far (not final)" until the end.
+  The strip counts comparisons against best n−1 / worst n(n−1)/2 and shifts
+  against the input's inversion count (always equal).
+
+  All three are drawn by one generic sorting pane; adding a sort is a facts module
   plus a registry line — see `docs/superpowers/specs/2026-12-02-sorting-framework-design.md`.
 - **Two Pointers** — generic two-pointer animation (e.g. two-sum, remove
   duplicates); cell windowing keeps both pointers in view on narrow screens;
@@ -207,7 +214,7 @@ To stop the server, close its minimized console window.
 
 Implemented (v1 + DSA visualisers):
 - stepper UI, arrows, output and variables visualisation for single-file scripts
-- recursion tree, stack, queue, two pointers, container, bubble sort, selection sort visualisers
+- recursion tree, stack, queue, two pointers, container, bubble sort, selection sort, insertion sort visualisers
 - hash table (linear probing, separate chaining) visualisers
 - binary search tree, AVL tree, red-black tree, B-tree, Fibonacci heap, trie, binary heap, suffix tree (naive and Ukkonen) visualisers
 - responsive layouts: stacked (phone/tablet) with bottom dock + swipe step,
