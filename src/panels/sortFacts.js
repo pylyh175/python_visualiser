@@ -14,7 +14,7 @@
      markers   [{ name, idx, role }]  role: left | right | slow | fast | min
      tags      { idx: [tag, …] }      tag: done | sorted | hit | cmp | key |
                                       hole | range | out | less | more |
-                                      lhalf | rhalf | taken
+                                      lhalf | rhalf | taken | heap | largest
                                       (CSS .sb-<tag>; a
                                       held frame keeps only done / sorted /
                                       range / out). done = final place,
@@ -23,7 +23,10 @@
                                       less / more = partition zones (smaller
                                       than the pivot / not smaller); lhalf /
                                       rhalf = merge halves; taken = value
-                                      already copied out
+                                      already copied out; heap = inside a
+                                      part that is heap-ordered; largest =
+                                      the largest of a parent and its children
+                                      so far (heap sort)
      badges    [{ text, tone?: 'good'|'warn', title? }]  header strip
      caption   plain text; tone '' | 'good' | 'warn'; warn = extra ⚠ text
      event     free-form; 'done' = the final verdict, kept after return
@@ -53,9 +56,18 @@
      flights   [{ from, to, value }]  a value copied this step, drawn flying
                                       between { bar: idx } and { lane: k }
      labels    { idx: text }          bar text instead of the value (5ᵃ / 5ᵇ)
+     heap      { size, ids, path } | null  the array drawn again as a binary
+                                      tree under the bars (node k's children
+                                      are 2k+1 and 2k+2, same tags, markers
+                                      and labels as the bars); nodes from size
+                                      on are cut off (sorted tail), with a
+                                      divider between bar size − 1 and size;
+                                      ids = a stable key per value so a swap
+                                      glides; path = the indexes the sinking
+                                      value has moved down, parent to child
    checkFrame() below is the executable form of this contract. */
 
-export const TAGS = ['done', 'sorted', 'hit', 'cmp', 'key', 'hole', 'range', 'out', 'less', 'more', 'lhalf', 'rhalf', 'taken'];
+export const TAGS = ['done', 'sorted', 'hit', 'cmp', 'key', 'hole', 'range', 'out', 'less', 'more', 'lhalf', 'rhalf', 'taken', 'heap', 'largest'];
 export const TREE_STATES = ['active', 'open', 'done', 'todo'];
 export const ROLES = ['left', 'right', 'slow', 'fast', 'min'];
 
@@ -180,6 +192,12 @@ export function checkFrame(f, where = 'frame') {
   const endOk = (e) => e && ((e.bar != null && idxOk(e.bar)) || (e.lane != null && f.lane && idxOk(e.lane, f.lane.values.length)));
   for (const x of f.flights || []) if (!endOk(x.from) || !endOk(x.to)) fail(`bad flight ${JSON.stringify(x)}`);
   for (const [k, t] of Object.entries(f.labels || {})) if (!idxOk(Number(k)) || typeof t !== 'string') fail(`bad label at ${k}`);
+  if (f.heap != null) {
+    const h = f.heap;
+    if (!Number.isInteger(h.size) || h.size < 0 || h.size > n || !Array.isArray(h.ids) || h.ids.length !== n
+      || new Set(h.ids.map(String)).size !== n || !Array.isArray(h.path)) fail(`bad heap ${JSON.stringify(h)}`);
+    h.path.forEach((k, j) => { if (!idxOk(k) || (j && (k - 1) >> 1 !== h.path[j - 1])) fail(`bad heap path ${JSON.stringify(h.path)}`); });
+  }
   for (const r of f.rows || []) {
     if (typeof r.label !== 'string' || !Array.isArray(r.values)) fail('bad row');
     for (const list of Object.values(r.tags || {})) if (list.some((t) => !TAGS.includes(t))) fail(`bad row tag ${list}`);

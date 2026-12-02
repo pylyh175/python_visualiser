@@ -2667,11 +2667,14 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
   border-color: #bfdbfe;
 }
 
-/* less: partition zone, smaller than the pivot; lhalf: merge's left half */
+/* less: partition zone, smaller than the pivot; lhalf: merge's left half;
+   heap: heap-ordered (heap sort) */
 .sort-bars .tp-array[data-container] .tp-cell.sb-less,
 .sb-sw-less,
 .sort-bars .tp-array[data-container] .tp-cell.sb-lhalf,
-.sb-sw-lhalf {
+.sb-sw-lhalf,
+.sort-bars .tp-array[data-container] .tp-cell.sb-heap,
+.sb-sw-heap {
   background: rgba(45, 212, 191, 0.5);
   border-color: rgba(94, 234, 212, 0.9);
 }
@@ -2843,6 +2846,84 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
   font-weight: 700;
   pointer-events: none;
   transform: translate(-50%, -50%);
+}
+
+/* largest: the largest of a parent and its children so far (heap sort) */
+.sort-bars .tp-array[data-container] .tp-cell.sb-largest,
+.sb-sw-largest {
+  outline: 2px solid #facc15;
+  outline-offset: 1px;
+}
+
+/* heap / sorted divider (frame.heap.size), between two bars */
+.sb-divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 2;
+  width: 0;
+  border-left: 2px dashed #fbbf24;
+  pointer-events: none;
+  transition: left var(--tp-anim, 320ms) ease;
+}
+
+.sb-divider-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0 4px;
+  border-radius: 3px;
+  background: rgba(17, 24, 39, 0.85);
+  color: #fde68a;
+  font-family: var(--mono);
+  font-size: 10px;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+/* heap tree (frame.heap): the array as a binary tree under the bars */
+.sb-htree {
+  position: relative;
+  flex: 0 0 auto;
+  margin: 2px 0;
+  overflow: hidden;
+}
+
+.sb-htree svg {
+  display: block;
+}
+
+.sb-hn.sb-heap .bh-circle {
+  fill: rgba(45, 212, 191, 0.22);
+  stroke: rgba(94, 234, 212, 0.9);
+}
+
+.sb-hn.sb-hit .bh-circle {
+  fill: rgba(251, 191, 36, 0.35);
+  stroke: #fbbf24;
+  stroke-width: 2.6;
+}
+
+.sb-hn.sb-cmp .bh-circle {
+  fill: rgba(96, 165, 250, 0.35);
+  stroke: #93c5fd;
+  stroke-width: 2.4;
+}
+
+.sb-hn.sb-done .bh-circle {
+  fill: rgba(52, 211, 153, 0.25);
+  stroke: rgba(52, 211, 153, 0.9);
+}
+
+.sb-hn.sb-largest .bh-circle {
+  stroke: #facc15;
+  stroke-width: 3.6;
+  filter: drop-shadow(0 0 5px rgba(250, 204, 21, 0.6));
+}
+
+/* the sorted tail: no longer part of the tree */
+.sb-hn-cut {
+  opacity: 0.45;
 }
 
 /* range tree (frame.tree): one row per recursion depth, under the bars */

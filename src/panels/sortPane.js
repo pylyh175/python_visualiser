@@ -8,8 +8,9 @@
    shift one), writes drop in, flashes play — a float (a value held outside
    the array) hovering over its slot, a guide line at a value's height, a lane
    of value boxes aligned under the bars (a buffer), values flying between
-   bars and lane boxes, and a range tree under it all. Nothing here knows an
-   algorithm. */
+   bars and lane boxes, a range tree under it all, or a heap: the array drawn
+   again as a binary tree whose values glide when swapped, with a divider
+   between the heap and the sorted tail. Nothing here knows an algorithm. */
 
 import { state } from '../state.js';
 import { els } from '../dom.js';
@@ -192,6 +193,103 @@ function drawTree(v, body, tree) {
   if (el._html !== html) { el.innerHTML = html; el._html = html; }
 }
 
+// The heap tree: the array again as a binary tree under the bars (node k's
+// children are 2k+1 and 2k+2), slots by index as in bheap.js. Each value is
+// one SVG group keyed by its identity, so a swap glides along the edge (CSS
+// transition on transform, .bh-node). Nodes from heap.size on are the sorted
+// tail: faded, no edge to their parent. heap.path's edges are highlighted.
+const SVGNS = 'http://www.w3.org/2000/svg';
+const HR = 13, HLEVEL = 38, HTOP = 17;
+const levelOf = (k) => (k <= 0 ? 0 : Math.floor(Math.log2(k + 1)));
+function svgEl(tag, attrs = {}) {
+  const el = document.createElementNS(SVGNS, tag);
+  for (const [k, x] of Object.entries(attrs)) el.setAttribute(k, x);
+  return el;
+}
+function drawHeap(v, body, f, frozen, ms) {
+  let el = body.querySelector(':scope > .sb-htree');
+  const h = f.heap;
+  if (!h) { if (el) el.hidden = true; return; }
+  if (!el) {
+    el = document.createElement('div');
+    el.className = 'sb-htree';
+    (body.querySelector(':scope > .sb-lane') || v.track).after(el);
+    el.svg = svgEl('svg');
+    el.gEdge = svgEl('g');
+    el.gTok = svgEl('g');
+    el.gName = svgEl('g');
+    el.svg.append(el.gEdge, el.gTok, el.gName);
+    el.appendChild(el.svg);
+    el.toks = new Map();
+  }
+  el.hidden = false;
+  if (el.steps !== state.steps) { el.gTok.innerHTML = ''; el.toks.clear(); el.steps = state.steps; }
+  el.style.setProperty('--tp-anim', `${ms}ms`);
+  const n = f.arr.length;
+  const W = Math.max(el.clientWidth, 200), H = HTOP + levelOf(Math.max(n - 1, 0)) * HLEVEL + HR + 24;
+  el.style.height = `${H}px`;
+  el.svg.setAttribute('width', W);
+  el.svg.setAttribute('height', H);
+  el.svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  const pos = (k) => { const d = levelOf(k), w = W / 2 ** d; return { x: (k - (2 ** d - 1) + 0.5) * w, y: HTOP + d * HLEVEL }; };
+  const onPath = new Set(h.path.slice(1));
+  let edges = '';
+  for (let k = 0; k < n; k++) {
+    const c = pos(k);
+    if (k > 0 && k < h.size) {
+      const p = pos((k - 1) >> 1);
+      edges += `<path class="bh-edge${onPath.has(k) ? ' bh-edge-cmp' : ''}" d="M ${p.x} ${p.y + HR} L ${c.x} ${c.y - HR}"/>`;
+    }
+    edges += `<text class="bh-idx" x="${c.x + HR + 2}" y="${c.y - HR + 4}">${k}</text>`;
+  }
+  if (el.gEdge._html !== edges) { el.gEdge.innerHTML = edges; el.gEdge._html = edges; }
+  const seen = new Set();
+  for (let k = 0; k < n; k++) {
+    const key = String(h.ids[k]), p = pos(k);
+    seen.add(key);
+    let g = el.toks.get(key);
+    if (!g) {
+      g = svgEl('g');
+      g.append(svgEl('circle', { class: 'bh-circle', r: HR }), svgEl('text', { class: 'bh-val', y: 4.5, 'text-anchor': 'middle' }));
+      el.gTok.appendChild(g);
+      el.toks.set(key, g);
+      g.style.transition = 'none';
+      g.style.transform = `translate(${p.x}px, ${p.y}px)`;
+      void g.getBoundingClientRect();
+      g.style.transition = '';
+    }
+    const tags = ((f.tags && f.tags[k]) || []).filter((t) => !frozen || HELD_TAGS.has(t));
+    g.setAttribute('class', ['bh-node', 'sb-hn', ...tagCls(tags), ...(k >= h.size ? ['sb-hn-cut'] : [])].join(' '));
+    g.lastChild.textContent = f.labels && f.labels[k] != null ? f.labels[k] : fmtValue(f.arr[k]);
+    g.style.transform = `translate(${p.x}px, ${p.y}px)`;
+  }
+  for (const [key, g] of el.toks) if (!seen.has(key)) { g.remove(); el.toks.delete(key); }
+  // The markers' names under their nodes.
+  const rows = new Map();
+  let names = '';
+  for (const m of frozen ? [] : f.markers || []) {
+    const p = pos(m.idx), r = rows.get(m.idx) || 0;
+    rows.set(m.idx, r + 1);
+    names += `<text class="bst-tag bh-ttag" x="${p.x}" y="${p.y + HR + 11 + r * 10}" text-anchor="middle">${escapeHtml(m.name)}</text>`;
+  }
+  el.gName.innerHTML = names;
+}
+
+// The heap / sorted divider: a dashed line between bar size - 1 and bar size.
+function placeDivider(v, h) {
+  let el = v.array.querySelector(':scope > .sb-divider');
+  if (!el) {
+    el = document.createElement('div');
+    el.className = 'sb-divider';
+    el.innerHTML = '<span class="sb-divider-label">heap │ sorted</span>';
+    v.array.appendChild(el);
+  }
+  const c = h && h.size > 0 ? cellAt(v, h.size) : null;
+  if (!c) { el.hidden = true; return; }
+  el.hidden = false;
+  el.style.left = `${c.offsetLeft - 3}px`;
+}
+
 // The lane: one value box under each bar offset + k (a buffer such as merge
 // sort's temp), labelled at the left; boxes outside the bar window are skipped.
 function drawLane(v, body, lane, frozen) {
@@ -310,7 +408,13 @@ export function renderSortPane(s) {
   placeMarkers(v, markers, animate);
   placeFloat(v, r.frozen ? null : f.float, barPx);
   // Guide and tree hang off the bars' geometry: lay them out again on resize.
-  v.extras = () => { placeGuide(v, r.frozen ? null : f.guide, barPx); drawLane(v, body, f.lane, r.frozen); drawTree(v, body, f.tree); };
+  v.extras = () => {
+    placeGuide(v, r.frozen ? null : f.guide, barPx);
+    placeDivider(v, f.heap);
+    drawLane(v, body, f.lane, r.frozen);
+    drawHeap(v, body, f, r.frozen, fr.ms);
+    drawTree(v, body, f.tree);
+  };
   v.extras();
   if (!v.extrasRo && typeof ResizeObserver !== 'undefined') {
     v.extrasRo = new ResizeObserver(() => v.extras && v.extras());
