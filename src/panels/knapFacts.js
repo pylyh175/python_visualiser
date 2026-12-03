@@ -125,6 +125,11 @@ function greedy(items, cap) {
   for (const x of order) while (x.w <= cap) { cap -= x.w; val += x.v; }
   return val;
 }
+function greedy01(items, cap) {
+  let val = 0;
+  for (const x of items.map((x, k) => ({ ...x, k })).filter((x) => x.w > 0).sort((a, b) => b.v / b.w - a.v / a.w || a.k - b.k)) if (x.w <= cap) { cap -= x.w; val += x.v; }
+  return val;
+}
 const rate = (it) => {
   const r = it.v / it.w;
   return Number.isInteger(r) ? String(r) : r.toFixed(2).replace(/0$/, '');
@@ -133,8 +138,10 @@ const rate = (it) => {
 // One frame per step (null outside the table's function). Besides the
 // contract fields: call, calls, phase, c, item, outcome, totals { checks,
 // tooHeavy, candidates, improves, ties }, table (numbers, -Infinity for −∞),
-// answer (read by the sim).
-export function analyse(steps, s) {
+// answer (read by the sim). opts.zeroOne: judge the code as 0/1 knapsack
+// (the 0/1 Knapsack mode draws a 1D rolling array with this module).
+export function analyse(steps, s, opts = {}) {
+  const zo = !!opts.zeroOne;
   const callIds = [];
   for (const st of steps) for (const fr of (st && st.stack) || []) if (fr.fn === s.fn && !callIds.includes(fr.id)) callIds.push(fr.id);
   let cur = null, prev = null;
@@ -241,15 +248,18 @@ export function analyse(steps, s) {
     if (s.order === 'item' && ran === s.outer && Number.isInteger(i) && i >= 0 && g.passItem !== i) {
       if (g.passItem != null) g.firstPassDone = true;
       g.passItem = i; g.passBefore = [...tab]; g.passChanged = []; event = 'pass-start';
-      if (!g.ladder.length) g.ladder.push({ label: 'start', values: tab.map(show), tags: {} });
-      if (s.desc && !g.zeroOneWarned) {
+      if (!g.ladder.length) { g.ladder.push({ label: 'start', values: tab.map(show), tags: {} }); g.ladderNums = [[...tab]]; g.passItems = []; }
+      if (s.desc !== zo && !g.zeroOneWarned) {
         g.zeroOneWarned = true;
-        warn = `the capacity loop counts down: ${At('c − w')} still holds the answer without ${tag(i)}, so each item is used at most once — this computes 0/1 knapsack, not unbounded`;
+        warn = zo
+          ? `the capacity loop counts up: ${At('c − w')} may already include ${tag(i)} from this pass, so it can be used again — this computes unbounded knapsack; count down with range(${s.X}, w - 1, -1)`
+          : `the capacity loop counts down: ${At('c − w')} still holds the answer without ${tag(i)}, so each item is used at most once — this computes 0/1 knapsack, not unbounded`;
       }
     }
     if (s.order === 'item' && g.passItem != null && g.passBefore && (st.line === s.outer || !inFill) && ran !== s.outer && event === 'loop') {
       const changed = tab.flatMap((x, k) => (x !== g.passBefore[k] ? [k] : []));
       g.ladder.push({ label: `after ${tag(g.passItem)}`, values: tab.map(show), tags: Object.fromEntries(changed.map((k) => [k, ['diff']])) });
+      g.ladderNums.push([...tab]); g.passItems.push(g.passItem);
       g.passChanged = changed; g.passBefore = null; event = 'pass-done';
       if (!inFill) g.firstPassDone = true;
     }
@@ -388,7 +398,19 @@ export function analyse(steps, s) {
       return k >= 0 && tab[w] > 0 ? k : null;
     };
     f.chains = {};
-    for (let k = 1; k < n; k++) {
+    // 0/1: the table after each pass is one row of the 2D table — walk back up those rows.
+    if (zo && g.ladderNums && g.ladderNums.length > 1) for (let k = 1; k < n; k++) {
+      const rows = g.ladderNums, cells = [k], picks = [], took = [];
+      let w = k;
+      for (let r = rows.length - 1; r >= 1; r--) {
+        const p = g.passItems[r - 1];
+        if (items[p] && rows[r][w] !== rows[r - 1][w] && w - items[p].w >= 0) { took.unshift(p); picks.push(`${tag(p)} +${items[p].v}`); w -= items[p].w; cells.push(w); }
+      }
+      const wt = took.reduce((q, p) => q + items[p].w, 0), vt = took.reduce((q, p) => q + items[p].v, 0);
+      f.chains[k] = { cells, picks, derived: true, took, hues: took.map((p) => hueOf(p)).reverse(),
+        text: took.length ? `${k}: ${took.map(tag).join(' + ')} — weight ${took.map((p) => items[p].w).join('+')} = ${wt}, value ${took.map((p) => items[p].v).join('+')} = ${vt}${k - wt ? `, ${k - wt} left empty` : ''} (walked back through the passes)` : `${k}: nothing fits — value 0` };
+    }
+    if (!zo) for (let k = 1; k < n; k++) {
       if (!visited(k) || tab[k] === -Infinity) continue;
       const cells = [k], picks = [], took = [];
       let w = k;
@@ -400,7 +422,7 @@ export function analyse(steps, s) {
       if (exact && w !== 0) continue;
       const wt = took.reduce((q, p) => q + items[p].w, 0), vt = took.reduce((q, p) => q + items[p].v, 0);
       f.chains[k] = {
-        cells, picks, derived: !Lt, hues: took.map(hueOf),
+        cells, picks, derived: !Lt, took, hues: took.map(hueOf),
         text: took.length ? `${k}: ${took.map(tag).join(' + ')} — weight ${took.map((p) => items[p].w).join('+')} = ${wt}, value ${took.map((p) => items[p].v).join('+')} = ${vt}${w ? `, ${w} left empty` : ''}${Lt ? '' : ' (derived from the table)'}`
           : `${k}: nothing fits — value ${show(tab[k])}`,
       };
@@ -408,10 +430,11 @@ export function analyse(steps, s) {
 
     // Rows: the pass ladder (item order); greedy at the end of a call.
     f.rows = s.order === 'item' && g.ladder.length ? g.ladder.map((r) => ({ ...r })) : [];
-    const zeroOne = s.order === 'item' && s.desc;  // computes 0/1: greedy-vs-unbounded is beside the point
+    const zeroOne = !zo && s.order === 'item' && s.desc;  // computes 0/1: greedy-vs-unbounded is beside the point
+    const gfn = zo ? greedy01 : greedy;
     if (g.done && items.length && !exact && !zeroOne) {
-      const gv = tab.map((_, k) => greedy(items, k));
-      f.rows.push({ label: 'greedy (best value per unit first)', values: gv.map(String), tags: Object.fromEntries(gv.map((x, k) => [k, [x === tab[k] ? 'same' : 'diff']])), title: 'Greedy: take the item worth the most per unit of weight as many times as it fits, then the next' });
+      const gv = tab.map((_, k) => gfn(items, k));
+      f.rows.push({ label: zo ? 'greedy (best value per unit first, each item once)' : 'greedy (best value per unit first)', values: gv.map(String), tags: Object.fromEntries(gv.map((x, k) => [k, [x === tab[k] ? 'same' : 'diff']])), title: 'Greedy: take the item worth the most per unit of weight as many times as it fits, then the next' });
     }
 
     // The items the walk back collected.
@@ -438,7 +461,7 @@ export function analyse(steps, s) {
     } else if (event === 'c-start') {
       f.caption = `c = ${c}: ${At(c)} = max(value + ${At(`${c} − weight`)}) over every item that fits in ${c} — try the items one by one`;
     } else if (event === 'pass-start') {
-      f.caption = it ? `item ${name(i)}: for every capacity from ${it.w} to ${X}, does one ${tag(i)} on top of ${At(`c − ${it.w}`)} beat ${At('c')}? (this order refines the whole table once per item)` : 'next item';
+      f.caption = it ? `item ${name(i)}: for every capacity from ${it.w} to ${X}, does one ${tag(i)} on top of ${At(`c − ${it.w}`)} beat ${At('c')}? (this order refines the whole table once per item)${zo && s.desc ? ` — counting down, so ${At(`c − ${it.w}`)} still holds the value from before this item: each item is used at most once` : ''}` : 'next item';
     } else if (event === 'init-last') {
       f.caption = `${s.L}: for each capacity, the item that gave its best value — none yet; the walk back will follow these`;
     } else if (event === 'fits') {
@@ -492,17 +515,17 @@ export function analyse(steps, s) {
       if (Array.isArray(rv) && rv[0] === '(tuple)') rv = rv.slice(1);
       const value = num(Array.isArray(rv) ? rv[0] : rv);
       const picked = Array.isArray(rv) && Array.isArray(rv[1]) && rv[1].every((p) => Number.isInteger(p) && items[p]) ? rv[1] : null;
-      const ref = items.length ? solve(items, X, exact) : null;
+      const ref = items.length ? (zo ? solve01(items, X) : solve(items, X, exact)) : null;
       const want = ref ? ref[X] : null;
       const right = want == null || value === want || (want === -Infinity && (value === -1 || value == null));
       const head = `call ${g.k} of ${callIds.length}: ${s.fn}(weights ${wl}, values ${vl}, ${X}) → `;
       const chain = f.chains[X];
-      const list = picked || (chain ? chain.cells.slice(0, -1).map((k) => pickAt(k)) : null);
+      const list = picked || (chain ? chain.took : null);
       const wt = list ? list.reduce((q, p) => q + items[p].w, 0) : null;
       const itemsTxt = list && list.length ? `${list.map(tag).join(' + ')}, weight ${list.map((p) => items[p].w).join('+')} = ${wt} of ${X}, value ${list.map((p) => items[p].v).join('+')} = ${list.reduce((q, p) => q + items[p].v, 0)}${picked ? ' ✓' : ' (derived from the table: this code does not record the items)'}` : '';
       const work = `${g.tot.checks} item checks ${g.tot.checks === X * items.length ? '=' : '≤'} ${X} capacities × ${plural(items.length, 'item')} (${g.tot.tooHeavy} too heavy, ${g.tot.candidates} candidates, ${g.tot.improves} improvements): each cell reuses smaller cells already solved instead of trying every combination`;
       const flat = exact ? [] : tab.flatMap((x, k) => (k > 0 && x > 0 && x === tab[k - 1] ? [k] : []));
-      const gw = exact || zeroOne ? [] : tab.flatMap((x, k) => { const gr = greedy(items, k); return gr !== x ? [`${k} (${gr} vs ${x})`] : []; });
+      const gw = exact || zeroOne ? [] : tab.flatMap((x, k) => { const gr = gfn(items, k); return gr !== x ? [`${k} (${gr} vs ${x})`] : []; });
       const r01 = items.length ? solve01(items, X)[X] : null;
       const parts = [`${head}${show(value)}${itemsTxt ? `: ${itemsTxt}` : ''}.`, `Table [${tab.map(show).join(', ')}].`, `${work}.`];
       if (right && wt != null && wt < X && !exact) parts.push(`${plural(X - wt, 'unit')} of space left empty: nothing fits in it — the best bag is not always a full one.`);
@@ -510,11 +533,14 @@ export function analyse(steps, s) {
       if (exact) { const un = tab.flatMap((x, k) => (x === -Infinity ? [k] : [])); if (un.length) parts.push(`Cannot be filled exactly: ${un.join(', ')}.`); }
       if (exact) parts.push(`This is the "fill exactly" version: starting at 0 would allow empty space and get ${show(solve(items, X, false)[X])}.`);
       else if (!zeroOne) parts.push(gw.length ? `Greedy (best value per unit first) is wrong at ${gw.join(', ')}.` : 'Greedy happens to match on every capacity here.');
-      if (r01 != null && !exact) parts.push(r01 < tab[X] ? `With each item at most once (0/1 knapsack) the best is ${r01}: reusing items is what makes ${show(tab[X])}.` : `0/1 knapsack (each item once) gets the same ${r01} here.`);
+      const unb = zo && items.length ? solve(items, X, false)[X] : null;
+      if (zo) parts.push(unb > want ? `Unbounded knapsack (items reusable) gets ${unb}: counting down keeps each item to one use.` : `Unbounded knapsack gets the same ${unb} here.`);
+      else if (r01 != null && !exact) parts.push(r01 < tab[X] ? `With each item at most once (0/1 knapsack) the best is ${r01}: reusing items is what makes ${show(tab[X])}.` : `0/1 knapsack (each item once) gets the same ${r01} here.`);
       f.caption = tab[0] !== 0 ? `${head}${show(value)}: ${At(0)} is ${show(tab[0])}, not 0, so no cell had a base case to build on.` : parts.join(' ');
       if (!right) {
-        const r01v = solve01(items, X)[X];
-        f.warn = value === r01v && r01v !== want ? `returned ${show(value)} — the 0/1 answer (each item once); unbounded knapsack gets ${show(want)}`
+        const r01v = solve01(items, X)[X], unbv = solve(items, X, false)[X];
+        f.warn = zo ? (value === unbv ? `returned ${show(value)} — the unbounded answer (items reused); 0/1 knapsack gets ${show(want)}` : `returned ${show(value)}, but the most value for capacity ${X} with each item once is ${show(want)}`)
+          : value === r01v && r01v !== want ? `returned ${show(value)} — the 0/1 answer (each item once); unbounded knapsack gets ${show(want)}`
           : `returned ${show(value)}, but the most value for capacity ${X} is ${show(want)}`;
       }
       f.tone = right && tab[0] === 0 ? 'good' : 'warn';
