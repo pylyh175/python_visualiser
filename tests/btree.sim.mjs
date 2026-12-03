@@ -18,7 +18,7 @@ sys.stdout.write(g["__viz_run"](sys.stdin.read()))
 `;
 const run = (code) => JSON.parse(execFileSync(process.env.PYTHON || 'python', ['-c', py], { cwd: root, input: code, maxBuffer: 1 << 28 }).toString());
 
-const trace = run(DSA_DEFAULT_CODE['b-tree']);
+const trace = run(DSA_DEFAULT_CODE['dsa.b-tree']);
 assert.equal(trace.error, null, 'default code runs without error');
 const facts = analyse(trace.steps);
 const frames = trace.steps.map((_, i) => frameAt(facts, i));
