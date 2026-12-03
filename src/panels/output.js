@@ -11,6 +11,8 @@ import { engagePointerPane, detectTwoPointers, clearDetectCache } from './twoPoi
 import { detectPalindrome } from './palindrome.js';
 import { sortFor } from './sorts.js';
 import { engageSortPane } from './sortPane.js';
+import { dpFor } from './dps.js';
+import { engageDpPane } from './dpPane.js';
 import { hideOutTabsAll } from './shared.js';
 import { PANES, paneFor } from './panes.js';
 
@@ -97,6 +99,8 @@ function syncOutFamily() {
 function engageActivePane() {
   const sort = sortFor(state.dsaMode);
   if (sort) return engageSortPane(sort);
+  const dp = dpFor(state.dsaMode);
+  if (dp) return engageDpPane(dp);
   if (dsaFamily(state.dsaMode) !== 'two-pointers') return;
   switch (state.dsaMode) {
     case 'two-pointers.reverse-array-string':

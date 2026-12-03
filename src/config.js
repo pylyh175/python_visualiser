@@ -2827,6 +2827,7 @@ export const DSA_DEFAULT_CODE = {
     '#   Greedy (always take the biggest coin that fits) gets this wrong:',
     '#     10 -> 6 + 2 + 2 = 3 coins, but 5 + 5 is 2',
     '#     9  -> 6, then 3 is left and no coin fits: greedy finds no answer at all',
+    '#     7  -> 6, then 1 is left: no answer, but 5 + 2 works',
     '# Second call (coins 4, 6; target 7): both coins are even, so no odd amount',
     '#   can be made; min_coins[7] stays INF and the answer is -1',
   ].join('\n'),
@@ -3489,11 +3490,11 @@ export const DSA_MODES = [
     ]
   },
   {
-    id: 'dynamic-programming', label: 'Dynamic Programming', status: 'planned', subModes: [
-      { id: 'dynamic-programming.coins-change', label: 'Coins Change' },
-      { id: 'dynamic-programming.unbounded-knapsack', label: 'Unbounded Knapsack' },
-      { id: 'dynamic-programming.0-1-knapsack', label: '0/1 Knapsack' },
-      { id: 'dynamic-programming.edit-distance', label: 'Edit Distance' }
+    id: 'dynamic-programming', label: 'Dynamic Programming', status: 'ready', subModes: [
+      { id: 'dynamic-programming.coins-change', label: 'Coins Change', status: 'ready' },
+      { id: 'dynamic-programming.unbounded-knapsack', label: 'Unbounded Knapsack', status: 'planned' },
+      { id: 'dynamic-programming.0-1-knapsack', label: '0/1 Knapsack', status: 'planned' },
+      { id: 'dynamic-programming.edit-distance', label: 'Edit Distance', status: 'planned' }
     ]
   },
   {

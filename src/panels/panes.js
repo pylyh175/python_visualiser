@@ -46,6 +46,8 @@ import { renderPalindromePanel } from './palindrome.js';
 import { renderContainerPanel } from './container.js';
 import { SORTS } from './sorts.js';
 import { renderSortPane, sortIds } from './sortPane.js';
+import { DPS } from './dps.js';
+import { renderDpPane, dpIds } from './dpPane.js';
 
 const fam = (f) => (mode) => dsaFamily(mode) === f;
 const REVERSE = 'two-pointers.reverse-array-string';
@@ -62,6 +64,11 @@ export const PANES = [
   ...SORTS.map((s) => ({
     tab: s.tab, label: dsaEntryById(s.id).label, ...sortIds(s), cls: 'sort-bars',
     render: () => renderSortPane(s), match: (m) => m === s.id,
+  })),
+  // Every registered DP problem (dps.js): one generic pane each (dpPane.js).
+  ...DPS.map((d) => ({
+    tab: d.tab, label: dsaEntryById(d.id).label, ...dpIds(d), cls: 'dp-pane',
+    render: () => renderDpPane(d), match: (m) => m === d.id,
   })),
   // Recursion verdict is about THE CODE, so it scans the whole trace (2026-11-03-dsa-mode-gating-design.md).
   { tab: 'tree', label: 'Recursion', tabEl: 'tabTree', bodyEl: 'treeBody', render: renderTree, match: fam('recursion'),
