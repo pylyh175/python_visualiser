@@ -2892,7 +2892,7 @@ export const DSA_DEFAULT_CODE = {
     '#   walk back: 9 -> 5 -> 1, then nothing fits in 1: the items are [0, 0] and 1 unit',
     '#     of space stays empty. The best bag is not always a full bag',
     '#   Greedy takes item 1 first (8 / 6 is more per unit than 5 / 4), then nothing',
-    '#     fits in the 3 left: 8 instead of 10',
+    '#     fits in the 3 left: 8 instead of 10 (also wrong at 8: 8 instead of 10)',
   ].join('\n'),
   'suffix-tree': [
     'class Node:',
@@ -3555,7 +3555,7 @@ export const DSA_MODES = [
   {
     id: 'dynamic-programming', label: 'Dynamic Programming', status: 'ready', subModes: [
       { id: 'dynamic-programming.coins-change', label: 'Coins Change', status: 'ready' },
-      { id: 'dynamic-programming.unbounded-knapsack', label: 'Unbounded Knapsack', status: 'planned' },
+      { id: 'dynamic-programming.unbounded-knapsack', label: 'Unbounded Knapsack', status: 'ready' },
       { id: 'dynamic-programming.0-1-knapsack', label: '0/1 Knapsack', status: 'planned' },
       { id: 'dynamic-programming.edit-distance', label: 'Edit Distance', status: 'planned' }
     ]

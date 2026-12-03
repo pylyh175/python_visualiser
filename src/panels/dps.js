@@ -4,9 +4,11 @@
    problem is a facts module plus one line here. */
 
 import * as coin from './coinFacts.js';
+import * as knap from './knapFacts.js';
 
 export const DPS = [
   { id: 'dynamic-programming.coins-change', tab: 'coin-change', facts: coin },
+  { id: 'dynamic-programming.unbounded-knapsack', tab: 'unbounded-knapsack', facts: knap },
 ];
 
 export const dpFor = (mode) => DPS.find((d) => d.id === mode) || null;
