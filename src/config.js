@@ -3040,6 +3040,8 @@ export const DSA_DEFAULT_CODE = {
     '# - A wall beside a cell adds 0: (2, 1) = 3 from below only, (3, 3) = 3',
     '# - An unreachable open cell also adds 0: (3, 5) = 0 below + 3 left = 3',
     '# - (0, 5) = 6 from below only (wall at (0, 4)); finish (0, 6) = 9 + 6 = 15',
+    '# - (0, 2) = 3 and (0, 3) = 6 are reachable but lead nowhere: up is off the',
+    '#     grid and right is the wall at (0, 4), so no route to the finish uses them',
     '# - With no walls a 6 x 7 grid would have C(11, 5) = 462 routes: every wall',
     '#     removes all the routes that went through it',
     '# Second maze: from the start, up is a wall and right ends at a wall after one',
@@ -3708,7 +3710,7 @@ export const DSA_MODES = [
       { id: 'dynamic-programming.coins-change', label: 'Coins Change', status: 'ready' },
       { id: 'dynamic-programming.unbounded-knapsack', label: 'Unbounded Knapsack', status: 'ready' },
       { id: 'dynamic-programming.0-1-knapsack', label: '0/1 Knapsack', status: 'ready' },
-      { id: 'dynamic-programming.maze-paths', label: 'Maze Paths', status: 'planned' }
+      { id: 'dynamic-programming.maze-paths', label: 'Maze Paths', status: 'ready' }
     ]
   },
   {
