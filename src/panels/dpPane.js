@@ -64,6 +64,7 @@ function windowFor(n, idxs, fit) {
   return [s, s + fit];
 }
 
+const hueCls = (h) => (h == null ? '' : ` dp-hue-${h}`);
 const workHtml = (w) => (w || []).map((p) => `<span${p.cls ? ` class="dp-w-${p.cls}"` : ''}>${escapeHtml(p.text)}</span>`).join('');
 
 // The extra parts of the pane, built once around the pointer kit's skeleton.
@@ -108,7 +109,9 @@ function drawArcs(v, parts, arcs, win, animate) {
     return { x: k < win[0] ? 4 : base.width - 4, edge: true };
   };
   let html = '<defs>';
-  for (const st of ['try', 'win', 'lose', 'tie', 'wrap', 'walk', 'chain']) html += `<marker id="dp-ah-${st}" class="dp-ah dp-ah-${st}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z"/></marker>`;
+  const head = (id, cls) => `<marker id="${id}" class="dp-ah ${cls}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z"/></marker>`;
+  for (const st of ['try', 'win', 'lose', 'tie', 'wrap', 'walk', 'chain']) html += head(`dp-ah-${st}`, `dp-ah-${st}`);
+  for (const h of new Set(arcs.map((a) => a.hue).filter((x) => x != null))) html += head(`dp-ah-hue-${h}`, `dp-hue-${h}`);
   html += '</defs>';
   for (const a of arcs) {
     const p = xOf(a.from), q = xOf(a.to);
@@ -116,7 +119,8 @@ function drawArcs(v, parts, arcs, win, animate) {
     const y = top - 1, h = Math.min(ARC_MAX, 16 + Math.abs(q.x - p.x) * 0.3);
     const mx = (p.x + q.x) / 2, my = y - h;
     const label = p.edge ? `${a.label} ← from ${a.from}` : a.label;
-    html += `<path class="dp-arc dp-arc-${a.state}${animate ? ' dp-arc-new' : ''}" d="M ${p.x} ${y} Q ${mx} ${my} ${q.x} ${y}" marker-end="url(#dp-ah-${a.state})" pathLength="1"/>`;
+    const ah = a.hue != null ? `dp-ah-hue-${a.hue}` : `dp-ah-${a.state}`;
+    html += `<path class="dp-arc dp-arc-${a.state}${hueCls(a.hue)}${animate ? ' dp-arc-new' : ''}" d="M ${p.x} ${y} Q ${mx} ${my} ${q.x} ${y}" marker-end="url(#${ah})" pathLength="1"/>`;
     html += `<text class="dp-arc-label dp-arc-label-${a.state}" x="${mx}" y="${y - h / 2 - 3}">${escapeHtml(label)}</text>`;
   }
   if (svg._html !== html) { svg.innerHTML = html; svg._html = html; }
@@ -179,9 +183,9 @@ export function renderDpPane(d) {
   setLegend(v, d.facts.legend(scan).map(([tag, text]) => [`dp-sw-${tag}`, text]));
 
   // The tray of choices and the walk back's haul.
-  const tray = !r.frozen && f.tray ? `<span class="dp-tray-label">${escapeHtml(f.tray.label)}</span>${f.tray.items.map((it) => `<span class="dp-coin dp-coin-${it.state}">${escapeHtml(it.text)}${it.badge ? `<small>${escapeHtml(it.badge)}</small>` : ''}</span>`).join('')}` : '';
+  const tray = !r.frozen && f.tray ? `<span class="dp-tray-label">${escapeHtml(f.tray.label)}</span>${f.tray.items.map((it) => `<span class="dp-coin dp-coin-${it.state}${hueCls(it.hue)}">${escapeHtml(it.text)}${it.badge ? `<small>${escapeHtml(it.badge)}</small>` : ''}</span>`).join('')}` : '';
   if (parts.tray._html !== tray) { parts.tray.innerHTML = tray; parts.tray._html = tray; parts.tray.hidden = !tray; }
-  const used = f.used ? `<span class="dp-tray-label">${escapeHtml(f.used.label)}</span>${f.used.items.map((x) => `<span class="dp-coin dp-coin-win">${escapeHtml(x)}</span>`).join('') || '<span class="dp-empty">[ ]</span>'}${f.used.note ? `<span class="dp-used-note">${escapeHtml(f.used.note)}</span>` : ''}` : '';
+  const used = f.used ? `<span class="dp-tray-label">${escapeHtml(f.used.label)}</span>${f.used.items.map((x, q) => `<span class="dp-coin dp-coin-win${hueCls(f.used.hues && f.used.hues[q])}">${escapeHtml(x)}</span>`).join('') || '<span class="dp-empty">[ ]</span>'}${f.used.note ? `<span class="dp-used-note">${escapeHtml(f.used.note)}</span>` : ''}` : '';
   if (parts.used._html !== used) { parts.used.innerHTML = used; parts.used._html = used; parts.used.hidden = !used; }
 
   // Cells in the window that holds the markers and arc ends.
@@ -200,7 +204,7 @@ export function renderDpPane(d) {
     const chain = hk != null && f.chains ? f.chains[hk] : null;
     const onChain = new Set(chain ? chain.cells : []);
     syncCells(v.array, specsFor(
-      (k) => `${f.strike && f.strike.idx === k && !r.frozen ? `<s class="dp-old">${escapeHtml(f.strike.old)}</s>` : ''}<span class="dp-val">${escapeHtml(f.values[k])}</span><span class="dp-sub">${escapeHtml((f.subs && f.subs[k]) || '')}</span>`,
+      (k) => `${f.strike && f.strike.idx === k && !r.frozen ? `<s class="dp-old">${escapeHtml(f.strike.old)}</s>` : ''}<span class="dp-val">${escapeHtml(f.values[k])}</span><span class="dp-sub${hueCls(f.hues && f.hues[k])}">${escapeHtml((f.subs && f.subs[k]) || '')}</span>`,
       (k) => {
         const tags = (f.tags && f.tags[k]) || [];
         return ['tp-cell', 'dp-cell', ...(r.frozen ? tags.filter((t) => HELD_TAGS.has(t)) : tags).map((t) => `dp-${t}`),
@@ -216,13 +220,13 @@ export function renderDpPane(d) {
     let work = '';
     if (hk != null) {
       const why = f.why && f.why[hk];
-      const ch = chain ? `${hk} = ${chain.picks.map((p) => p.slice(1)).join(' + ')}${chain.derived ? ' (derived from the table)' : ''}` : f.values[hk] === '∞' ? `${hk} cannot be made` : '';
+      const ch = chain && chain.text ? chain.text : chain ? `${hk} = ${chain.picks.map((p) => p.slice(1)).join(' + ')}${chain.derived ? ' (derived from the table)' : ''}` : f.values[hk] === '∞' ? `${hk} cannot be made` : '';
       work = `<span class="dp-w-label">${escapeHtml(f.name)}[${hk}]</span>${why ? workHtml(why) : `<span class="dp-w-muted">${escapeHtml(f.values[hk])}</span>`}${ch ? `<span class="dp-w-chain">${escapeHtml(ch)}</span>` : ''}`;
     } else if (!r.frozen && f.work) work = workHtml(f.work);
     if (parts.work._html !== work) { parts.work.innerHTML = work; parts.work._html = work; }
     parts.work.hidden = !work;
     // Arcs: the frame's own, or the hovered cell's chain.
-    const arcs = chain ? chain.cells.slice(1).map((c, q) => ({ from: c, to: chain.cells[q], label: chain.picks[q], state: 'chain' }))
+    const arcs = chain ? chain.cells.slice(1).map((c, q) => ({ from: c, to: chain.cells[q], label: chain.picks[q], state: 'chain', hue: chain.hues ? chain.hues[q] : null }))
       : r.frozen ? [] : (f.arcs || []);
     drawArcs(v, parts, arcs, win, animate && hk == null);
     placeBubble(v, parts, r.frozen || hk != null ? null : f.float);

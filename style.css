@@ -7518,6 +7518,12 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
   flex-direction: column;
 }
 
+/* Children keep their height: the pane scrolls instead. A shrinking caption
+   would move the cells when the hover text appears, and the hover would flicker. */
+.dp-pane > * {
+  flex-shrink: 0;
+}
+
 .dp-pane .dp-track {
   padding-top: 62px;
   /* room for the arcs and the candidate bubble */
@@ -7830,3 +7836,25 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
     animation: none !important;
   }
 }
+
+/* DP item hues (knapsack items): sub labels, tray cards, used items, arcs */
+.dp-hue-0 { --dp-hue: #38bdf8; }
+.dp-hue-1 { --dp-hue: #f472b6; }
+.dp-hue-2 { --dp-hue: #facc15; }
+.dp-hue-3 { --dp-hue: #fb923c; }
+.dp-hue-4 { --dp-hue: #34d399; }
+.dp-hue-5 { --dp-hue: #c084fc; }
+.dp-hue-6 { --dp-hue: #f87171; }
+.dp-hue-7 { --dp-hue: #94a3b8; }
+.dp-sub[class*="dp-hue-"] { color: var(--dp-hue); font-weight: 700; }
+.dp-coin[class*="dp-hue-"] { border-left: 5px solid var(--dp-hue); }
+.dp-coin-idle[class*="dp-hue-"] { opacity: 0.75; }
+.dp-arc[class*="dp-hue-"] { stroke: var(--dp-hue); }
+.dp-arc-lose[class*="dp-hue-"] { opacity: 0.45; }
+.dp-arc-tie[class*="dp-hue-"] { stroke-dasharray: 6 3; }
+.dp-arc-chain[class*="dp-hue-"] { stroke-dasharray: 5 3; }
+.dp-ah[class*="dp-hue-"] path { fill: var(--dp-hue); }
+
+.dp-cell.dp-empty { opacity: 0.6; }
+.dp-cell.dp-empty .dp-val { color: #9ca3af; }
+.dp-sw-empty { background: #1f2937; opacity: 0.6; border: 2px solid #4b5563; }
