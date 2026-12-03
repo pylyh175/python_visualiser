@@ -254,8 +254,23 @@ To stop the server, close its minimized console window.
   counters beat counting sort's one per value. Placing from the front and
   negative numbers are flagged; the split `counting_sort(arr, exp)` version
   works too.
+- **Tim Sort** — a simplified Tim sort: insertion sort on runs of
+  `MIN_RUN = 4`, then bottom-up merges that double the run size. Step 1
+  lifts each key, shifts bigger items and drops the key into the hole, and
+  each run ends with a summary ("already sorted: no shifts", "reversed: the
+  worst case"). Step 2 compares the two run fronts, flies the smaller into
+  the `temp` row (ties take the left item: stable), copies the rest free
+  once a run is used up, then flies temp back. The `arr[mid] <= arr[mid + 1]`
+  check skips pairs already in order and says what that saves; lone runs
+  wait for a bigger merge. A plan tree shows every run and merge from the
+  start and lights them in order (`2 shifts`, `7 cmp`, `in order ✓`,
+  `lone`). The verdict compares the work with insertion sort alone and
+  merge sort alone on the same list, confirms stability and lists what real
+  Tim sort adds (natural runs, minrun 32–64, galloping). `<` in the merge
+  and `>=` in the insertion sort are flagged unstable; the list-returning
+  `merge(left, right)` version with a slice write-back works too.
 
-  All eight are drawn by one generic sorting pane; adding a sort is a facts module
+  All nine are drawn by one generic sorting pane; adding a sort is a facts module
   plus a registry line — see `docs/superpowers/specs/2026-12-02-sorting-framework-design.md`.
 - **Two Pointers** — generic two-pointer animation (e.g. two-sum, remove
   duplicates); cell windowing keeps both pointers in view on narrow screens;
@@ -281,7 +296,7 @@ To stop the server, close its minimized console window.
 
 Implemented (v1 + DSA visualisers):
 - stepper UI, arrows, output and variables visualisation for single-file scripts
-- recursion tree, stack, queue, two pointers, container, bubble sort, selection sort, insertion sort, quick sort, merge sort, heap sort, counting sort, radix sort visualisers
+- recursion tree, stack, queue, two pointers, container, bubble sort, selection sort, insertion sort, quick sort, merge sort, heap sort, counting sort, radix sort, tim sort visualisers
 - hash table (linear probing, separate chaining) visualisers
 - binary search tree, AVL tree, red-black tree, B-tree, Fibonacci heap, trie, binary heap, suffix tree (naive and Ukkonen) visualisers
 - responsive layouts: stacked (phone/tablet) with bottom dock + swipe step,
