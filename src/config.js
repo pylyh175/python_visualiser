@@ -3731,6 +3731,20 @@ export const DSA_MODES = [
       { id: 'binary-heap', label: 'Binary Heap', status: 'ready' },
       { id: 'fibonacci-heap', label: 'Fibonacci Heap', status: 'ready' }
     ]
+  },
+  {
+    id: 'graph.', label: 'Graphs', status: 'planned', subModes: [
+      { id: 'graph.bfs', label: 'BFS', status: 'planned' },
+      { id: 'graph.dfs', label: 'DFS', status: 'planned' },
+      { id: 'graph.dijkstra', label: 'Dijkstra', status: 'planned' },
+      { id: 'graph.bfs', label: 'BFS', status: 'planned' },
+      { id: 'graph.kahns', label: 'Kahns', status: 'planned' },
+      { id: 'graph.prim', label: "Prim's Algorithm", status: 'planned' },
+      { id: 'graph.kruskal', label: "Kruskal's Algorithm", status: 'planned' },
+      { id: 'graph.floyd-warshall', label: 'Floyd-Warshall', status: 'planned' },
+      { id: 'graph.bellman-ford', label: 'Bellman-Ford', status: 'planned' },
+      { id: 'graph.ford-fulkerson', label: 'Ford-Fulkerson', status: 'planned' } 
+    ]
   }
 ];
 export const DSA_STORE_KEY = 'vizDsaMode';
