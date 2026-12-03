@@ -45,7 +45,7 @@ try {
   const isCleared = (b) => b.out === '(no output yet)' && b.vars === 'Run some code first.' && b.tabs && /0 \/ 0$/.test(b.step);
 
   console.log('Queue → Recursion');
-  await pick('queue');
+  await pick('dsa.queue');
   await visualize();
   let b = await boxes();
   check(b.out.includes('serve: A') && b.vars !== 'Run some code first.' && !b.tabs, 'Queue run fills Output, Variables and its tab');
@@ -77,7 +77,7 @@ try {
   await visualize();
   b = await boxes();
   check(b.out.includes('ZeroDivisionError'), 'error run shows the error in Output');
-  await pick('stack');
+  await pick('dsa.stack');
   b = await boxes();
   check(isCleared(b) && !b.out.includes('ZeroDivisionError'), 'switching clears the error message too');
   check(b.code.startsWith('x = 1'), 'edited code stays in the editor');
@@ -86,7 +86,7 @@ try {
   await page.fill('#codeInput', 'total = 0\nfor i in range(4000):\n    total += i\nprint("late", total)\n');
   await page.evaluate(() => {
     document.getElementById('btnVisualize').click();
-    document.querySelector('#dsaOptions button[data-value="queue"]').click();
+    document.querySelector('#dsaOptions button[data-value="dsa.queue"]').click();
   });
   await idle();
   await page.waitForTimeout(300);
@@ -125,8 +125,8 @@ try {
   // step controls on top, and there the whole final suffix tree fits (the
   // default split scrolls since the invariants and legend came back under it).
   console.log('Suffix tree fit and Focus');
-  await pick('suffix-tree-ukkonen');
-  await page.fill('#codeInput', defaults['suffix-tree-ukkonen']);
+  await pick('dsa.suffix-tree-ukkonen');
+  await page.fill('#codeInput', defaults['dsa.suffix-tree-ukkonen']);
   await visualize();
   await page.click('#tabSuffixTree');
   await page.click('#btnLast');
