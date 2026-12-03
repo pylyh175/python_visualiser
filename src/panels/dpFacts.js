@@ -1,0 +1,68 @@
+/* ═══════════════ Dynamic programming frame contract ═══════════════
+   2026-12-03 coin change design. A DP problem's facts module (coinFacts.js, …)
+   exports NEEDS, scan(code) → scan | null, analyse(steps, scan) → one frame per
+   step (null where the table is not in scope) and legend(scan). dpPane.js draws
+   any frame below; nothing there knows a problem. 1D tables only for now — a 2D
+   problem adds a `grid` field here and its drawing in dpPane.js.
+
+   Frame fields (all but name / values / caption optional):
+     name      the table's variable name
+     values    display text per cell ('0', '3', '∞')
+     subs      small text under each value (the coin that gave it: '+5'), or ''
+     titles    hover text per cell (why the cell holds its value)
+     tags      { idx: [tag, …] } from TAGS
+     markers   [{ name, idx, role }] under the cells (pointer roles)
+     arcs      [{ from, to, label, state }] over the cells: from → to, a
+               state from ARC_STATES; `from` may equal a wrapped index
+     float     { idx, text }: a candidate value hovering over a cell
+     strike    { idx, old }: the value a write just replaced
+     tray      { label, items: [{ text, state, badge? }] }: the choices tried
+               for this cell (coins), state from TRAY_STATES
+     work      [{ text, cls? }]: the recurrence, filled in (cls from WORK_CLS)
+     why       { idx: work }: each finished cell's frozen recurrence (hover)
+     chains    { idx: { cells: [idx, …], picks: [text, …], derived } }: how a
+               cell's answer is built, walking back to 0 (hover)
+     rows      [{ label, values, tags?, title? }]: extra rows aligned to the
+               cells (a greedy row, a pass ladder)
+     used      { label, items: [text], note? }: what the walk back collected
+     badges    [{ text, tone?, title? }]
+     caption, tone ('good' | 'warn' | ''), warn, note
+     writes    cells whose value just changed (drop-in animation)
+     flashes   [{ idx, cls }]
+     event     what happened (read by sims) */
+
+export const TAGS = ['cur', 'src', 'inf', 'unset', 'win', 'walk', 'final', 'wrap', 'diff', 'same'];
+export const ARC_STATES = ['try', 'win', 'lose', 'tie', 'wrap', 'walk', 'chain'];
+export const TRAY_STATES = ['idle', 'cur', 'skip', 'nohelp', 'worse', 'tie', 'win', 'done'];
+export const WORK_CLS = ['skip', 'inf', 'best', 'cur', 'muted'];
+export const ROLES = ['left', 'right', 'slow', 'fast', 'min'];
+
+export function checkFrame(f, where = 'frame') {
+  const fail = (m) => { throw new Error(`${where}: ${m}`); };
+  if (typeof f.name !== 'string') fail('name must be a string');
+  if (!Array.isArray(f.values) || f.values.some((x) => typeof x !== 'string')) fail('values must be strings');
+  const n = f.values.length;
+  const idxOk = (k) => Number.isInteger(k) && k >= 0 && k < n;
+  if (f.subs && (f.subs.length !== n || f.subs.some((x) => typeof x !== 'string'))) fail('subs must match values');
+  for (const [k, list] of Object.entries(f.tags || {})) {
+    if (!idxOk(Number(k)) || !Array.isArray(list) || list.some((t) => !TAGS.includes(t))) fail(`bad tags at ${k}: ${JSON.stringify(list)}`);
+  }
+  for (const m of f.markers || []) if (typeof m.name !== 'string' || !ROLES.includes(m.role) || !idxOk(m.idx)) fail(`bad marker ${JSON.stringify(m)}`);
+  for (const a of f.arcs || []) if (!idxOk(a.from) || !idxOk(a.to) || !ARC_STATES.includes(a.state) || typeof a.label !== 'string') fail(`bad arc ${JSON.stringify(a)}`);
+  if (f.float != null && (!idxOk(f.float.idx) || typeof f.float.text !== 'string')) fail(`bad float ${JSON.stringify(f.float)}`);
+  if (f.strike != null && (!idxOk(f.strike.idx) || typeof f.strike.old !== 'string')) fail(`bad strike ${JSON.stringify(f.strike)}`);
+  if (f.tray != null) for (const it of f.tray.items) if (typeof it.text !== 'string' || !TRAY_STATES.includes(it.state)) fail(`bad tray item ${JSON.stringify(it)}`);
+  const workOk = (w) => Array.isArray(w) && w.every((p) => typeof p.text === 'string' && (p.cls == null || WORK_CLS.includes(p.cls)));
+  if (f.work != null && !workOk(f.work)) fail('bad work');
+  for (const [k, w] of Object.entries(f.why || {})) if (!idxOk(Number(k)) || !workOk(w)) fail(`bad why at ${k}`);
+  for (const [k, c] of Object.entries(f.chains || {})) if (!idxOk(Number(k)) || !c.cells.every(idxOk) || c.picks.length !== c.cells.length - 1) fail(`bad chain at ${k}`);
+  for (const r of f.rows || []) {
+    if (typeof r.label !== 'string' || !Array.isArray(r.values) || r.values.length !== n) fail(`bad row ${JSON.stringify(r)}`);
+    for (const [k, list] of Object.entries(r.tags || {})) if (!idxOk(Number(k)) || list.some((t) => !TAGS.includes(t))) fail(`bad row tags at ${k}`);
+  }
+  if (f.used != null && (!Array.isArray(f.used.items) || f.used.items.some((x) => typeof x !== 'string'))) fail('bad used');
+  for (const b of f.badges || []) if (typeof b.text !== 'string') fail('badge text');
+  if (typeof f.caption !== 'string') fail('caption must be a string');
+  for (const k of f.writes || []) if (!idxOk(k)) fail(`bad write ${k}`);
+  for (const x of f.flashes || []) if (!idxOk(x.idx) || typeof x.cls !== 'string') fail(`bad flash ${JSON.stringify(x)}`);
+}
