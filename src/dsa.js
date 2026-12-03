@@ -20,7 +20,7 @@ let lastLoadedDefault = DEFAULT_CODE;
 // keyboard — see style.css); JS adds one `dsa-suppressed` class after a pick
 // so the panel collapses instead of staying under the pointer/focus, then
 // clears it when the user re-arms (pointer leave, trigger click/key/focus).
-// Mode dispatch goes through state.dsaMode (an id like 'stack' or
+// Mode dispatch goes through state.dsaMode (an id like 'dsa.stack' or
 // 'two-pointers.two-sum'); the trigger label is a cosmetic breadcrumb only
 // (2026-11-04 dropdown grill, Q1/Q2; collapse-after-pick 2026-11-27 Q1–Q6).
 export function buildDsaMenu() {

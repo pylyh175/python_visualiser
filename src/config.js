@@ -133,7 +133,7 @@ export const DSA_DEFAULT_CODE = {
   ].join('\n'),
   // Stack default code. push must use `self.<list>.append` — that is how the
   // stack visualiser finds the list to draw (scanStackSource/pushBodyMatch).
-  'stack': [
+  'dsa.stack': [
     'class Stack:',
     '    def __init__(self, max_capacity):',
     '        if max_capacity <= 0:',
@@ -189,7 +189,7 @@ export const DSA_DEFAULT_CODE = {
     '    print("empty?", s.is_empty())',
   ].join('\n'),
   // Queue default code (linear array queue: front/rear indices).
-  'queue': [
+  'dsa.queue': [
     'class Queue:',
     '    def __init__(self, max_capacity):',
     '        if max_capacity <= 0:',
@@ -255,7 +255,7 @@ export const DSA_DEFAULT_CODE = {
     '    print("empty?", q.is_empty())',
   ].join('\n'),
   // Circular Queue default code (front/rear wrap with %; length counter).
-  'circular queue': [
+  'dsa.circular queue': [
     'class CircularQueue:',
     '    def __init__(self, max_capacity):',
     '        if max_capacity <= 0:',
@@ -330,7 +330,7 @@ export const DSA_DEFAULT_CODE = {
     '    print("empty?", q.is_empty())',
   ].join('\n'),
   // Linked List default code (Node + LinkedList; head/tail pointers).
-  'linked-list': [
+  'dsa.linked-list': [
     'class Node:',
     '    def __init__(self, data):',
     '        self.data = data',
@@ -467,7 +467,7 @@ export const DSA_DEFAULT_CODE = {
   ].join('\n'),
   // Hash Table (Linear Probing) default code: collision, rehash and
   // delete-with-cluster-reinsert all happen in the demo.
-  'hash-table-linear-probe': [
+  'dsa.hash-table-linear-probe': [
     'class LinearProbeTable:',
     '    # Prime sizes spread keys more evenly. Each rehash moves to the next size.',
     '    TABLE_SIZES = [5, 13, 29, 53, 97, 193, 389]',
@@ -662,7 +662,7 @@ export const DSA_DEFAULT_CODE = {
   // Hash Table (Separate Chaining) default code: each slot holds a linked
   // chain of Nodes. The demo runs every method and both sides of every
   // branch: insert / update, hit / miss, delete at head, middle, only node.
-  'hash-table-separate-chaining': [
+  'dsa.hash-table-separate-chaining': [
     'class Node:',
     '    def __init__(self, key, value, next=None):',
     '        self.key = key',
@@ -834,7 +834,7 @@ export const DSA_DEFAULT_CODE = {
     '    print("values:", table.get_all_values())',
     '    print("count:", len(table), "| load factor:", table.load_factor(), "| empty?", table.is_empty())',
   ].join('\n'),
-  'binary-search-tree': [
+  'dsa.binary-search-tree': [
     'class BSTNode:',
     '    def __init__(self, key, item):',
     '        self.key = key',
@@ -1023,7 +1023,7 @@ export const DSA_DEFAULT_CODE = {
     '    except KeyError as e:',
     '        print("delete 99 failed: KeyError", e)',
   ].join('\n'),
-  'avl-tree': [
+  'dsa.avl-tree': [
     'class AVLNode:',
     '    def __init__(self, key, item):',
     '        self.key = key',
@@ -1259,7 +1259,7 @@ export const DSA_DEFAULT_CODE = {
     '    except KeyError as e:',
     '        print("delete 99 failed: KeyError", e)',
   ].join('\n'),
-  'red-black-tree': [
+  'dsa.red-black-tree': [
     'RED = "red"',
     'BLACK = "black"',
     '',
@@ -1599,7 +1599,7 @@ export const DSA_DEFAULT_CODE = {
     '    except KeyError as e:',
     '        print("delete 99 failed: KeyError", e)',
   ].join('\n'),
-  'b-tree': [
+  'dsa.b-tree': [
     'class BTreeNode:',
     '    def __init__(self):',
     '        self.keys = []        # sorted keys',
@@ -1894,7 +1894,7 @@ export const DSA_DEFAULT_CODE = {
     '    except KeyError as e:',
     '        print("delete 60 failed: KeyError", e)',
   ].join('\n'),
-  'fibonacci-heap': [
+  'dsa.fibonacci-heap': [
     'import math',
     '',
     'GOLDEN_RATIO = (1 + math.sqrt(5)) / 2',
@@ -2171,7 +2171,7 @@ export const DSA_DEFAULT_CODE = {
     '    # heap: 4(28 44(46) 12(31 35(41)) 8(33 11(47) 9*(10(15))))  14(27) | min 4',
     '    print("size:", len(heap))                     # 17',
   ].join('\n'),
-  'trie': [
+  'dsa.trie': [
     'class TrieNode:',
     '    def __init__(self):',
     '        # One slot per letter: children[0] is "a", children[1] is "b", ...,',
@@ -3047,7 +3047,7 @@ export const DSA_DEFAULT_CODE = {
     '# Second maze: from the start, up is a wall and right ends at a wall after one',
     '#   step; every other cell stays 0, so the finish gets 0 routes',
   ].join('\n'),
-  'suffix-tree': [
+  'dsa.suffix-tree': [
     'class Node:',
     '    def __init__(self, label=""):',
     '        self.label = label      # Substring on the edge leading to this node',
@@ -3234,7 +3234,7 @@ export const DSA_DEFAULT_CODE = {
     'except ValueError as e:',
     '    print("Build failed:", e)                                  # Output: Build failed: text must not contain ...',
   ].join('\n'),
-  'suffix-tree-ukkonen': [
+  'dsa.suffix-tree-ukkonen': [
     'class End:',
     '    # One shared end index. Every leaf edge points at the same End object, so',
     '    # changing its value once makes every leaf one character longer.',
@@ -3489,7 +3489,7 @@ export const DSA_DEFAULT_CODE = {
     '    except ValueError as e:',
     '        print("build failed:", e)',
   ].join('\n'),
-  'binary-heap': [
+  'dsa.binary-heap': [
     'class MinHeap:',
     '    # A binary heap stored in a plain list - no node objects. The list is a',
     '    # complete binary tree read level by level: the value at index i has its',
@@ -3679,9 +3679,9 @@ export const HINT_DEFAULT = 'Type or paste Python code, then click Visualize.';
 // displays normally. Each future DSA registers one entry here — and, later,
 // its own visualiser module against the same id.
 // Sub-modes use dot notation: parent.submode (e.g., 'two-pointers.remove-duplicate')
-// EXCEPT under pure display folders (folder: true, e.g. the 2026-11-05 'DSA'
-// folder): their sub-modes keep their own unsuffixed ids ('stack', …) so every
-// family check / visualiser gate keeps working unchanged.
+// Pure display folders (folder: true, e.g. the 2026-11-05 'DSA' folder) use
+// the same notation ('dsa.stack'), but dsaFamily() strips the folder prefix so
+// every family check / visualiser gate still sees 'stack'.
 export const DSA_MODES = [
   { id: 'none', label: '(none / normal run)', status: 'ready' },
   { id: 'recursion', label: 'Recursion', status: 'ready' },
@@ -3737,7 +3737,6 @@ export const DSA_MODES = [
       { id: 'graph.bfs', label: 'BFS', status: 'planned' },
       { id: 'graph.dfs', label: 'DFS', status: 'planned' },
       { id: 'graph.dijkstra', label: 'Dijkstra', status: 'planned' },
-      { id: 'graph.bfs', label: 'BFS', status: 'planned' },
       { id: 'graph.kahns', label: 'Kahns', status: 'planned' },
       { id: 'graph.prim', label: "Prim's Algorithm", status: 'planned' },
       { id: 'graph.kruskal', label: "Kruskal's Algorithm", status: 'planned' },
@@ -3766,7 +3765,10 @@ export function dsaEntryById(id) {
 // trigger's label text, which is cosmetic (breadcrumb) only.
 export function dsaFamily(id = 'none') {
   const own = dsaEntryById(id).id;
-  return own.includes('.') ? own.slice(0, own.indexOf('.')) : own;
+  if (!own.includes('.')) return own;
+  const parent = own.slice(0, own.indexOf('.'));
+  // A pure display folder is no family: 'dsa.stack' is the 'stack' family.
+  return DSA_MODES.find((m) => m.id === parent).folder ? own.slice(parent.length + 1) : parent;
 }
 
 // ── Recursion tree ──
