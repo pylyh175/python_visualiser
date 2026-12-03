@@ -69,6 +69,19 @@
                                       ids = a stable key per value so a swap
                                       glides; path = the indexes the sinking
                                       value has moved down, parent to child
+     digit     place | null             underline this digit (0 = ones) in
+                                      every bar's number (radix sort)
+     ladder    { rows, width, place, active, ties, sup } | null  the list
+                                      after every pass (radix sort), one row
+                                      each under the bars: rows [{ label,
+                                      values, ids }] (ids = a stable key per
+                                      item, lines join an id from row to
+                                      row); numbers padded to width digits;
+                                      place = the digit being sorted now
+                                      (amber in the last row), row r is
+                                      sorted by its r lowest digits (teal);
+                                      active / ties = ids whose path is lit;
+                                      sup { id: text } = duplicate tag
    checkFrame() below is the executable form of this contract. */
 
 export const TAGS = ['done', 'sorted', 'hit', 'cmp', 'key', 'hole', 'range', 'out', 'less', 'more', 'lhalf', 'rhalf', 'taken', 'heap', 'largest'];
@@ -197,6 +210,17 @@ export function checkFrame(f, where = 'frame') {
     || (e.row != null && f.rows && f.rows[e.row] && idxOk(e.k, f.rows[e.row].values.length)));
   for (const x of f.flights || []) if (!endOk(x.from) || !endOk(x.to)) fail(`bad flight ${JSON.stringify(x)}`);
   for (const [k, t] of Object.entries(f.labels || {})) if (!idxOk(Number(k)) || typeof t !== 'string') fail(`bad label at ${k}`);
+  if (f.digit != null && !(Number.isInteger(f.digit) && f.digit >= 0)) fail(`bad digit ${f.digit}`);
+  if (f.ladder != null) {
+    const l = f.ladder;
+    if (!Array.isArray(l.rows) || !l.rows.length || !Number.isInteger(l.width) || l.width < 1) fail('bad ladder');
+    for (const r of l.rows) {
+      if (typeof r.label !== 'string' || !Array.isArray(r.values) || !Array.isArray(r.ids) || r.ids.length !== r.values.length
+        || new Set(r.ids).size !== r.ids.length || r.values.length !== l.rows[0].values.length) fail(`bad ladder row ${JSON.stringify(r)}`);
+    }
+    if (l.place != null && !(Number.isInteger(l.place) && l.place >= 0)) fail('bad ladder place');
+    if (!Array.isArray(l.active) || !Array.isArray(l.ties)) fail('bad ladder highlights');
+  }
   if (f.heap != null) {
     const h = f.heap;
     if (!Number.isInteger(h.size) || h.size < 0 || h.size > n || !Array.isArray(h.ids) || h.ids.length !== n

@@ -3091,6 +3091,108 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
   opacity: 0.6;
 }
 
+/* radix sort: the digit being sorted, underlined in every bar's number */
+.sort-bars u.sb-dig {
+  color: #fde68a;
+  text-decoration: underline 2px #fbbf24;
+  text-underline-offset: 2px;
+}
+
+/* radix sort: the pass ladder (frame.ladder) — the list after every pass,
+   one row each, lines from each item to its place in the next row */
+.sb-ladder {
+  position: relative;
+  flex: 0 0 auto;
+  max-height: 150px;
+  margin: 10px 0 2px;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.sb-lad-inner {
+  position: relative;
+}
+
+.sb-lad-svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.sb-lp {
+  fill: none;
+  stroke: #4b5563;
+  stroke-width: 1;
+  opacity: 0.7;
+}
+
+.sb-lp.sb-lad-tie {
+  stroke: #c084fc;
+  stroke-width: 2;
+  opacity: 1;
+}
+
+.sb-lp.sb-lad-on {
+  stroke: #fbbf24;
+  stroke-width: 2;
+  opacity: 1;
+}
+
+.sb-lp.sb-lad-hover {
+  stroke: #f9fafb;
+  stroke-width: 2;
+  opacity: 1;
+}
+
+.sb-lad-label {
+  position: absolute;
+  left: 0;
+  color: #9ca3af;
+  font-family: var(--mono);
+  font-size: 10px;
+  line-height: 22px;
+}
+
+.sort-bars .sb-lcell.sb-lad-cell {
+  height: 22px;
+  line-height: 20px;
+  cursor: default;
+}
+
+.sort-bars .sb-lcell.sb-lad-tie {
+  border-color: #c084fc;
+}
+
+.sort-bars .sb-lcell.sb-lad-on {
+  border-color: #fbbf24;
+  box-shadow: 0 0 0 1px #fbbf24;
+}
+
+.sort-bars .sb-lcell.sb-lad-hover {
+  border-color: #f9fafb;
+  box-shadow: 0 0 0 1px #f9fafb;
+}
+
+.sb-lad-cell b {
+  font-weight: inherit;
+}
+
+.sb-lad-cell .sb-dz {
+  opacity: 0.35;
+}
+
+.sb-lad-cell .sb-dsorted {
+  color: #2dd4bf;
+}
+
+.sb-lad-cell .sb-dcur {
+  color: #fbbf24;
+  font-weight: 700;
+  opacity: 1;
+}
+
 /* sb-pop: a bar that just became the key (new minimum …) */
 .sb-pop {
   animation: sbPop 0.6s ease;

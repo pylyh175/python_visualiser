@@ -10,7 +10,9 @@
    of value boxes aligned under the bars (a buffer), values flying between
    bars and lane boxes, a range tree under it all, or a heap: the array drawn
    again as a binary tree whose values glide when swapped, with a divider
-   between the heap and the sorted tail. Nothing here knows an algorithm. */
+   between the heap and the sorted tail, or a ladder: the list after every
+   pass stacked under the bars with each item's path from row to row, and one
+   digit underlined in every bar. Nothing here knows an algorithm. */
 
 import { state } from '../state.js';
 import { els } from '../dom.js';
@@ -315,6 +317,84 @@ function drawLane(v, body, lane, frozen) {
   if (el._html !== html) { el.innerHTML = html; el._html = html; }
 }
 
+// A bar's text; frame.digit underlines the digit at that place (radix sort).
+function valHtml(f, k) {
+  const x = f.arr[k];
+  const text = f.labels && f.labels[k] != null ? f.labels[k] : fmtValue(x);
+  const num = String(Math.abs(x)), from = text.indexOf(num);
+  const at = from + num.length - 1 - f.digit;
+  if (f.digit == null || !Number.isInteger(x) || from < 0 || at < from) return escapeHtml(text);
+  return `${escapeHtml(text.slice(0, at))}<u class="sb-dig">${escapeHtml(text[at])}</u>${escapeHtml(text.slice(at + 1))}`;
+}
+
+// The pass ladder (radix sort): the list after every pass, one row each,
+// cell k under bar k. Numbers are padded to ladder.width digits (padding
+// faded); row r is sorted by its r lowest digits (teal); the digit being
+// sorted now is amber in the last row. A line joins each item to its place in
+// the next row; active / tied items' paths are lit, and hovering a number
+// lights its whole path.
+const LROW = 22, LGAP = 16;
+function ladderDigits(x, width, sortedBy, place) {
+  if (!Number.isInteger(x) || x < 0) return escapeHtml(fmtValue(x));
+  const s = String(x), pad = s.padStart(width, '0');
+  return [...pad].map((ch, j) => {
+    const q = pad.length - 1 - j, cls = [];
+    if (q >= s.length) cls.push('sb-dz');
+    if (q === place) cls.push('sb-dcur');
+    else if (q < sortedBy) cls.push('sb-dsorted');
+    return cls.length ? `<b class="${cls.join(' ')}">${ch}</b>` : ch;
+  }).join('');
+}
+function hoverLadder(el, id) {
+  el.hoverId = id;
+  for (const x of el.querySelectorAll('[data-id]')) x.classList.toggle('sb-lad-hover', id != null && x.dataset.id === id);
+}
+function drawLadder(v, body, lad) {
+  let el = body.querySelector(':scope > .sb-ladder');
+  if (!lad) { if (el) el.hidden = true; return; }
+  if (!el) {
+    el = document.createElement('div');
+    el.className = 'sb-ladder';
+    el.innerHTML = '<div class="sb-lad-inner"></div>';
+    v.legend.before(el);
+    el.addEventListener('mouseover', (e) => { const c = e.target.closest('[data-id]'); hoverLadder(el, c ? c.dataset.id : null); });
+    el.addEventListener('mouseleave', () => hoverLadder(el, null));
+  }
+  el.hidden = false;
+  const inner = el.firstChild;
+  const x0 = inner.getBoundingClientRect().left;
+  const at = (k) => { const c = cellAt(v, k); if (!c) return null; const r = c.getBoundingClientRect(); return { left: r.left - x0, width: r.width }; };
+  const rows = lad.rows, H = rows.length * LROW + (rows.length - 1) * LGAP;
+  const on = new Set(lad.active.map(String)), tie = new Set(lad.ties.map(String));
+  const cls = (id) => (on.has(id) ? ' sb-lad-on' : tie.has(id) ? ' sb-lad-tie' : '');
+  let cells = '', lines = '';
+  rows.forEach((r, ri) => {
+    const top = ri * (LROW + LGAP);
+    cells += `<span class="sb-lad-label" style="top:${top}px">${escapeHtml(r.label)}</span>`;
+    r.values.forEach((x, k) => {
+      const c = at(k);
+      if (!c) return;
+      const id = String(r.ids[k]);
+      const digits = ladderDigits(x, lad.width, ri, ri === rows.length - 1 ? lad.place : null);
+      cells += `<span class="sb-lcell sb-lad-cell${cls(id)}" data-id="${id}" style="left:${Math.round(c.left)}px;top:${top}px;width:${Math.round(c.width)}px">${digits}${escapeHtml((lad.sup && lad.sup[id]) || '')}</span>`;
+      if (ri === rows.length - 1) return;
+      const k2 = rows[ri + 1].ids.indexOf(r.ids[k]), c2 = at(k2);
+      if (!c2) return;
+      const xa = c.left + c.width / 2, xb = c2.left + c2.width / 2, ya = top + LROW, yb = top + LROW + LGAP;
+      lines += `<path class="sb-lp${cls(id)}" data-id="${id}" d="M ${xa} ${ya} C ${xa} ${ya + LGAP / 2}, ${xb} ${yb - LGAP / 2}, ${xb} ${yb}"/>`;
+    });
+  });
+  const html = `<svg class="sb-lad-svg" width="${Math.round(inner.clientWidth)}" height="${H}">${lines}</svg>${cells}`;
+  inner.style.height = `${H}px`;
+  if (inner._html !== html) {
+    inner.innerHTML = html;
+    inner._html = html;
+    hoverLadder(el, el.hoverId);
+  }
+  // A new row (a pass finished): keep it in view.
+  if (el.rowsShown !== rows.length) { el.rowsShown = rows.length; el.scrollTop = el.scrollHeight; }
+}
+
 // Flights: a ghost of the value travels from a bar to a lane box or back.
 function flyValues(v, body, flights, ms) {
   const rectOf = (e) => {
@@ -412,7 +492,7 @@ export function renderSortPane(s) {
     specs.push({
       key: `c${k}`, idx: k,
       cls: ['tp-cell', 'sb-bar', ...tagCls(r.frozen ? tags.filter((t) => HELD_TAGS.has(t)) : tags), ...(moving.has(k) ? ['sb-moving'] : [])].join(' '),
-      html: `<span class="tp-val">${escapeHtml(f.labels && f.labels[k] != null ? f.labels[k] : fmtValue(arr[k]))}</span>`,
+      html: `<span class="tp-val">${valHtml(f, k)}</span>`,
       style: `height: ${barPx(arr[k])}px;`,
     });
   }
@@ -427,6 +507,7 @@ export function renderSortPane(s) {
     drawLane(v, body, f.lane, r.frozen);
     drawHeap(v, body, f, r.frozen, fr.ms);
     drawTree(v, body, f.tree);
+    drawLadder(v, body, f.ladder);
   };
   v.extras();
   // A lane / tree that just appeared (counting sort's output row) took room from
