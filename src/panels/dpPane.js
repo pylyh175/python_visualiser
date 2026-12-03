@@ -139,14 +139,16 @@ function placeBubble(v, parts, fl) {
 
 function caption(v, f, r) {
   let cap;
+  const ranChip = !r.frozen && f.ran ? `<code class="dp-ran" title="the line that just ran">L${f.ran.line} ${escapeHtml(f.ran.text)}</code> ` : '';
   if (r.frozen && f.event === 'done' && r.step < state.idx) cap = `<span class="${TONE[f.tone] || ''}">${escapeHtml(f.caption)}</span>`;
   else if (r.frozen) cap = `<span class="tp-cap-muted">⏸ holding step ${r.step + 1}'s table — this step runs outside the DP function</span>`;
   else {
-    cap = `<span class="${TONE[f.tone] || ''}">${escapeHtml(f.caption)}</span>`;
+    cap = `${ranChip}<span class="${TONE[f.tone] || ''}">${escapeHtml(f.caption)}</span>`;
     if (f.warn) cap += ` <span class="tp-cap-warn">⚠ ${escapeHtml(f.warn)}</span>`;
     if (f.note) cap += ` <span class="tp-cap-muted">✎ ${escapeHtml(f.note)}</span>`;
   }
-  if (f.values.some((x) => x.startsWith('… +'))) cap += ' <span class="tp-cap-muted">(the tracer records the first 100 cells)</span>';
+  const cells = f.grid ? f.grid.rows.flatMap((row) => row.values) : f.values;
+  if (cells.some((x) => x.startsWith('… +'))) cap += ' <span class="tp-cap-muted">(the tracer records the first 100 cells)</span>';
   setCaption(v, cap);
 }
 
@@ -168,6 +170,7 @@ export function renderDpPane(d) {
     return;
   }
   state.lastValidFrame = r.step;
+  if (r.f.grid) { renderGrid(d, body, scan, r); return; }
   const f = r.f, n = f.values.length, markers = f.markers || [];
   const v = ensureView(body, 'cells');
   const parts = ensureParts(v);
@@ -242,4 +245,161 @@ export function renderDpPane(d) {
   if (!animate) return;
   for (const k of f.writes || []) flash(cellAt(v, k), 'dp-drop');
   for (const x of f.flashes || []) flash(cellAt(v, x.idx), x.cls);
+}
+
+/* ───────────── 2D tables (0/1 knapsack): a grid of rows × columns ─────────────
+   Row labels on the left (the item each row decides), capacity columns, the
+   cell being filled outlined, the cells it reads shaded, straight arrows from
+   them (skip: from above; take: from the row above, w columns left), the walk
+   back as a path up the rows. Hover a cell: its frozen recurrence and its own
+   walk back. Columns are windowed like the 1D cells. */
+
+function ensureGridView(body) {
+  const old = body._dpGrid;
+  if (old && body.contains(old.grid)) return old;
+  if (body._tpView && body._tpView.ro) body._tpView.ro.disconnect();
+  body._tpView = null;
+  body.innerHTML = `
+    <div class="tp-head"><div class="tp-strip"></div></div>
+    <div class="tp-caption" aria-live="polite"></div>
+    <div class="dp-tray" hidden></div>
+    <div class="dp-gridwrap"><svg class="dp-arcs dp-grid-arrows"></svg><div class="dp-grid"></div><div class="dp-float" hidden></div></div>
+    <div class="dp-work" hidden></div>
+    <div class="dp-used" hidden></div>
+    <div class="tp-legend"></div>`;
+  const q = (sel) => body.querySelector(sel);
+  const gv = {
+    body, strip: q('.tp-strip'), caption: q('.tp-caption'), tray: q('.dp-tray'), wrap: q('.dp-gridwrap'), svg: q('.dp-grid-arrows'),
+    grid: q('.dp-grid'), bubble: q('.dp-float'), work: q('.dp-work'), used: q('.dp-used'), legend: q('.tp-legend'),
+    flights: [], lastStep: -1, stepsRef: null, legendHtml: null, hover: null, redraw: null,
+  };
+  gv.grid.addEventListener('mouseover', (e) => {
+    const c = e.target.closest('[data-cell]');
+    const k = c ? c.dataset.cell : null;
+    if (k !== gv.hover) { gv.hover = k; gv.redraw && gv.redraw(); }
+  });
+  gv.grid.addEventListener('mouseleave', () => { if (gv.hover != null) { gv.hover = null; gv.redraw && gv.redraw(); } });
+  if (typeof ResizeObserver !== 'undefined') {
+    let lastW = 0;
+    gv.ro = new ResizeObserver(() => { const w = gv.wrap.clientWidth; if (w !== lastW) { lastW = w; gv.redraw && gv.redraw(); } });
+    gv.ro.observe(gv.wrap);
+  }
+  body._dpGrid = gv;
+  return gv;
+}
+
+const setHtml = (el, html) => { if (el._html !== html) { el.innerHTML = html; el._html = html; } el.hidden = !html; };
+
+function drawGridArrows(gv, arrows, win, animate) {
+  const base = gv.wrap.getBoundingClientRect();
+  if (!base.width) { gv.svg.innerHTML = ''; return; }
+  gv.svg.setAttribute('width', String(Math.round(gv.grid.scrollWidth)));
+  gv.svg.setAttribute('height', String(Math.round(gv.grid.scrollHeight)));
+  const ox = base.left - gv.wrap.scrollLeft, oy = base.top;
+  const at = (p) => {
+    const el = gv.grid.querySelector(`[data-cell="${p[0]},${p[1]}"]`);
+    if (el) { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2 - ox, y: r.top + r.height / 2 - oy, edge: false, h: r.height, w: r.width }; }
+    const row = gv.grid.querySelector(`[data-row="${p[0]}"]`);
+    if (!row) return null;
+    const r = row.getBoundingClientRect(), lab = gv.grid.querySelector('.dp-glabel').getBoundingClientRect();
+    return { x: p[1] < win[0] ? lab.right - ox + 4 : gv.grid.scrollWidth - 4, y: r.top + r.height / 2 - oy, edge: true, h: r.height, w: 0 };
+  };
+  const head = (id, cls) => `<marker id="${id}" class="dp-ah ${cls}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z"/></marker>`;
+  let html = '<defs>';
+  for (const st of ['try', 'win', 'lose', 'tie', 'wrap', 'walk', 'chain']) html += head(`dpg-ah-${st}`, `dp-ah-${st}`);
+  for (const h of new Set(arrows.map((a) => a.hue).filter((x) => x != null))) html += head(`dpg-ah-hue-${h}`, `dp-hue-${h}`);
+  html += '</defs>';
+  for (const a of arrows) {
+    const p = at(a.from), q = at(a.to);
+    if (!p || !q || (p.edge && q.edge)) continue;
+    // Shorten both ends so the arrow runs between the cells, not over their values.
+    const dx = q.x - p.x, dy = q.y - p.y, len = Math.hypot(dx, dy) || 1;
+    const ux = dx / len, uy = dy / len;
+    // Distance from a cell's centre to its border along the arrow.
+    const toEdge = (pt) => Math.min(pt.w ? pt.w / 2 / Math.max(Math.abs(ux), 1e-9) : Infinity, pt.h / 2 / Math.max(Math.abs(uy), 1e-9));
+    const s1 = p.edge ? p : { x: p.x + ux * toEdge(p), y: p.y + uy * toEdge(p) };
+    const s2 = { x: q.x - ux * (toEdge(q) + 1), y: q.y - uy * (toEdge(q) + 1) };
+    const ah = a.hue != null ? `dpg-ah-hue-${a.hue}` : `dpg-ah-${a.state}`;
+    html += `<path class="dp-arc dp-arc-${a.state}${a.hue != null ? ` dp-hue-${a.hue}` : ''}${animate ? ' dp-arc-new' : ''}" d="M ${s1.x} ${s1.y} L ${s2.x} ${s2.y}" marker-end="url(#${ah})" pathLength="1"/>`;
+    if (a.label) {
+      const mx = (s1.x + s2.x) / 2, my = (s1.y + s2.y) / 2;
+      const off = Math.abs(dx) < 4 ? 6 : 0;   // a vertical arrow: label beside it, in the row gap
+      html += `<text class="dp-arc-label dp-arc-label-${a.state}" x="${mx + off}" y="${my + (off ? 3 : -3)}" text-anchor="${off ? 'start' : 'middle'}">${escapeHtml(p.edge ? `${a.label} ← from ${a.from[1]}` : a.label)}</text>`;
+    }
+  }
+  if (gv.svg._html !== html) { gv.svg.innerHTML = html; gv.svg._html = html; }
+}
+
+function renderGrid(d, body, scan, r) {
+  const f = r.f, G = f.grid, cols = G.header.length;
+  const gv = ensureGridView(body);
+  const fr = beginFrame(gv);
+  const animate = fr.newStep && !r.frozen;
+
+  gv.strip.innerHTML = `<span class="tp-arr">${escapeHtml(f.name)}[${G.rows.length}][${cols}]</span>${
+    (f.badges || []).map((b) => `<span class="tp-badge${b.tone ? ` tp-badge-${b.tone}` : ''}"${b.title ? ` title="${escapeHtml(b.title)}"` : ''}>${escapeHtml(b.text)}</span>`).join('')}`;
+  caption(gv, f, r);
+  setLegend(gv, d.facts.legend(scan).map(([tag, text]) => [`dp-sw-${tag}`, text]));
+  setHtml(gv.tray, !r.frozen && f.tray ? `<span class="dp-tray-label">${escapeHtml(f.tray.label)}</span>${f.tray.items.map((it) => `<span class="dp-coin dp-coin-${it.state}${hueCls(it.hue)}">${escapeHtml(it.text)}${it.badge ? `<small>${escapeHtml(it.badge)}</small>` : ''}</span>`).join('')}` : '');
+  setHtml(gv.used, f.used ? `<span class="dp-tray-label">${escapeHtml(f.used.label)}</span>${f.used.items.map((x, q) => `<span class="dp-coin dp-coin-win${hueCls(f.used.hues && f.used.hues[q])}">${escapeHtml(x)}</span>`).join('') || '<span class="dp-empty">[ ]</span>'}${f.used.note ? `<span class="dp-used-note">${escapeHtml(f.used.note)}</span>` : ''}` : '');
+
+  const draw = () => {
+    const hk = gv.hover;
+    const chain = hk != null && G.chains ? G.chains[hk] : null;
+    const onChain = new Set(chain ? chain.cells.map((p) => p.join()) : []);
+    // Columns drawn: all, else a window holding the focus cell and arrow ends.
+    const fit = Math.max(4, Math.floor(((gv.wrap.clientWidth || body.clientWidth || 600) - 100) / 40));
+    const idxs = [...(G.focus ? [G.focus[1]] : []), ...G.arrows.flatMap((a) => [a.from[1], a.to[1]])];
+    const win = windowFor(cols, idxs, fit);
+    const ks = [];
+    if (win[0] > 0) ks.push({ gap: 'lo', n: win[0] });
+    for (let k = win[0]; k < win[1]; k++) ks.push({ k });
+    if (win[1] < cols) ks.push({ gap: 'hi', n: cols - win[1] });
+    const colTpl = `minmax(88px, max-content) ${ks.map((x) => (x.gap ? '22px' : 'minmax(34px, 64px)')).join(' ')}`;
+    const gapCell = (x, cls) => `<div class="${cls} dp-ggap" title="${x.n} columns not drawn">…</div>`;
+    let html = `<div class="dp-ghead dp-gcorner">${escapeHtml(G.corner || '')}</div>${ks.map((x) => (x.gap ? gapCell(x, 'dp-ghead') : `<div class="dp-ghead">${escapeHtml(G.header[x.k])}</div>`)).join('')}`;
+    G.rows.forEach((row, ri) => {
+      html += `<div class="dp-glabel${hueCls(row.hue)}" data-row="${ri}">${escapeHtml(row.text)}${row.sub ? `<small>${escapeHtml(row.sub)}</small>` : ''}</div>`;
+      for (const x of ks) {
+        if (x.gap) { html += gapCell(x, 'dp-gcell'); continue; }
+        const kk = `${ri},${x.k}`;
+        const tags = (G.tags && G.tags[kk]) || [];
+        const cls = ['dp-gcell', 'dp-cell', ...(r.frozen ? tags.filter((t) => HELD_TAGS.has(t)) : tags).map((t) => `dp-${t}`), ...(onChain.has(`${ri},${x.k}`) ? ['dp-hl'] : []), ...(hk === kk ? ['dp-hover'] : [])].join(' ');
+        html += `<div class="${cls}" data-cell="${kk}"><span class="dp-val">${escapeHtml(row.values[x.k])}</span><span class="dp-sub${hueCls(row.hues[x.k])}">${escapeHtml(row.subs[x.k] || '')}</span></div>`;
+      }
+    });
+    for (const row of f.rows || []) {
+      html += `<div class="dp-glabel dp-grow-label" title="${escapeHtml(row.title || row.label)}">${escapeHtml(row.label)}</div>`;
+      for (const x of ks) html += x.gap ? gapCell(x, 'dp-rcell') : `<div class="dp-rcell ${((row.tags && row.tags[x.k]) || []).map((t) => `dp-${t}`).join(' ')}">${escapeHtml(row.values[x.k])}</div>`;
+    }
+    if (gv.grid._html !== html) { gv.grid.innerHTML = html; gv.grid._html = html; }
+    gv.grid.style.gridTemplateColumns = colTpl;
+    // Recurrence: live, or the hovered cell's frozen one and its walk back.
+    let work = '';
+    if (hk != null) {
+      const why = G.why && G.why[hk];
+      const [hr, hc] = hk.split(',').map(Number);
+      work = `${why ? workHtml(why) : `<span class="dp-w-label">${escapeHtml(f.name)}[${hr}][${hc}]</span><span class="dp-w-muted">${escapeHtml(G.rows[hr].values[hc])}</span>`}${chain ? `<span class="dp-w-chain">${escapeHtml(chain.text)}</span>` : ''}`;
+    } else if (!r.frozen && f.work) work = workHtml(f.work);
+    setHtml(gv.work, work);
+    const arrows = chain ? chain.cells.slice(1).map((p, q) => ({ from: chain.cells[q], to: p, label: chain.picks[q], state: 'chain', hue: chain.hues ? chain.hues[q] : null }))
+      : r.frozen ? [] : G.arrows;
+    drawGridArrows(gv, arrows, win, animate && hk == null);
+    // The bubble over the cell being decided.
+    const fl = !r.frozen && hk == null ? G.float : null;
+    const cell = fl ? gv.grid.querySelector(`[data-cell="${fl.cell.join(',')}"]`) : null;
+    if (!cell) gv.bubble.hidden = true;
+    else {
+      const b = gv.wrap.getBoundingClientRect(), c = cell.getBoundingClientRect();
+      gv.bubble.hidden = false;
+      gv.bubble.textContent = fl.text;
+      gv.bubble.style.left = `${c.left + c.width / 2 - b.left + gv.wrap.scrollLeft}px`;
+      gv.bubble.style.top = `${c.top - b.top - 22}px`;
+    }
+    return win;
+  };
+  gv.redraw = draw;
+  draw();
+  if (!animate) return;
+  for (const kk of G.writes || []) flash(gv.grid.querySelector(`[data-cell="${kk}"]`), 'dp-drop');
 }

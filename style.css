@@ -7858,3 +7858,113 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
 .dp-cell.dp-empty { opacity: 0.6; }
 .dp-cell.dp-empty .dp-val { color: #9ca3af; }
 .dp-sw-empty { background: #1f2937; opacity: 0.6; border: 2px solid #4b5563; }
+
+/* DP 2D grid (0/1 knapsack): row labels, capacity columns, arrows over it */
+.dp-gridwrap {
+  position: relative;
+  overflow-x: auto;
+  margin: 26px 0 8px;
+  padding-bottom: 2px;
+}
+
+.dp-grid {
+  display: grid;
+  gap: 18px 4px;  /* arrows and their labels run in the row gaps */
+  align-items: stretch;
+}
+
+.dp-grid-arrows {
+  z-index: 2;
+}
+
+.dp-ghead {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: #9ca3af;
+  text-align: center;
+  align-self: end;
+}
+
+.dp-gcorner {
+  text-align: right;
+  padding-right: 6px;
+}
+
+.dp-glabel {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0 8px;
+  border-left: 5px solid #374151;
+  border-radius: 4px;
+  background: #1f2937;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.dp-glabel small {
+  font-size: 9px;
+  font-weight: 400;
+  color: #9ca3af;
+}
+
+.dp-glabel[class*="dp-hue-"] {
+  border-left-color: var(--dp-hue);
+}
+
+.dp-grow-label {
+  font-size: 9px;
+  font-weight: 400;
+  color: #9ca3af;
+  white-space: normal;
+  line-height: 1.1;
+  padding: 2px 6px;
+}
+
+.dp-gcell {
+  position: relative;
+  height: 38px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #374151;
+  border-radius: 6px;
+  background: #1f2937;
+  font-family: var(--mono);
+}
+
+.dp-gcell.dp-ggap,
+.dp-rcell.dp-ggap {
+  border: none;
+  background: none;
+  color: #6b7280;
+}
+
+.dp-cell.dp-up {
+  border-color: #818cf8;
+  background: #1e2550;
+  opacity: 1;
+}
+
+.dp-cell.dp-changed {
+  outline: 2px dashed #22c55e;
+  outline-offset: -5px;
+}
+
+.dp-sw-up { background: #1e2550; border: 2px solid #818cf8; }
+.dp-sw-changed { border: 2px dashed #22c55e; }
+
+.dp-ran {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: #0b3b2e;
+  color: #86efac;
+  font-family: var(--mono);
+  font-size: 11px;
+  white-space: pre;
+}

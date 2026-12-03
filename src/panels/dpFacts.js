@@ -34,21 +34,46 @@
      caption, tone ('good' | 'warn' | ''), warn, note
      writes    cells whose value just changed (drop-in animation)
      flashes   [{ idx, cls }]
-     event     what happened (read by sims) */
+     ran       { line, text }: the code line that just ran (a chip before the caption)
+     event     what happened (read by sims)
 
-export const TAGS = ['cur', 'src', 'inf', 'empty', 'unset', 'win', 'walk', 'final', 'wrap', 'diff', 'same'];
+   A 2D table (0/1 knapsack) sends `grid` and an empty `values`:
+     grid      { header: [text per column], corner, rows: [{ text, sub?, hue?,
+               values, subs, hues }], tags: { 'r,k': [tag] }, arrows: [{ from:
+               [r, k], to: [r, k], label, state, hue? }], chains: { 'r,k': {
+               cells: [[r, k], …], picks, hues?, text } }, why: { 'r,k': work },
+               writes: ['r,k'], float: { cell: [r, k], text } | null,
+               focus: [r, k] | null (the cell the column window keeps in view) }
+     rows (greedy) then align to grid columns. */
+
+export const TAGS = ['cur', 'src', 'up', 'inf', 'empty', 'unset', 'win', 'changed', 'walk', 'final', 'wrap', 'diff', 'same'];
 export const HUES = 8;
 export const ARC_STATES = ['try', 'win', 'lose', 'tie', 'wrap', 'walk', 'chain'];
 export const TRAY_STATES = ['idle', 'cur', 'skip', 'nohelp', 'worse', 'tie', 'win', 'done'];
 export const WORK_CLS = ['skip', 'inf', 'best', 'cur', 'muted'];
 export const ROLES = ['left', 'right', 'slow', 'fast', 'min'];
 
+function checkGrid(g, fail) {
+  const cols = g.header.length, R = g.rows.length;
+  const cellOk = (p) => Array.isArray(p) && Number.isInteger(p[0]) && Number.isInteger(p[1]) && p[0] >= 0 && p[0] < R && p[1] >= 0 && p[1] < cols;
+  const keyOk = (kk) => cellOk(kk.split(',').map(Number));
+  const hueOk = (h) => h == null || (Number.isInteger(h) && h >= 0 && h < HUES);
+  for (const r of g.rows) if (typeof r.text !== 'string' || r.values.length !== cols || r.values.some((x) => typeof x !== 'string') || r.subs.length !== cols || !r.hues.every(hueOk) || !hueOk(r.hue)) fail(`bad grid row ${JSON.stringify(r)}`);
+  for (const [kk, list] of Object.entries(g.tags)) if (!keyOk(kk) || list.some((t) => !TAGS.includes(t))) fail(`bad grid tags at ${kk}: ${JSON.stringify(list)}`);
+  for (const a of g.arrows) if (!cellOk(a.from) || !cellOk(a.to) || !ARC_STATES.includes(a.state) || typeof a.label !== 'string' || !hueOk(a.hue)) fail(`bad grid arrow ${JSON.stringify(a)}`);
+  for (const [kk, c] of Object.entries(g.chains)) if (!keyOk(kk) || !c.cells.every(cellOk) || c.picks.length !== c.cells.length - 1 || typeof c.text !== 'string') fail(`bad grid chain at ${kk}`);
+  for (const kk of g.writes) if (!keyOk(kk)) fail(`bad grid write ${kk}`);
+  if (g.float && (!cellOk(g.float.cell) || typeof g.float.text !== 'string')) fail('bad grid float');
+  if (g.focus && !cellOk(g.focus)) fail('bad grid focus');
+}
+
 export function checkFrame(f, where = 'frame') {
   const fail = (m) => { throw new Error(`${where}: ${m}`); };
   if (typeof f.name !== 'string') fail('name must be a string');
   if (!Array.isArray(f.values) || f.values.some((x) => typeof x !== 'string')) fail('values must be strings');
-  const n = f.values.length;
+  const n = f.grid ? f.grid.header.length : f.values.length;
   const idxOk = (k) => Number.isInteger(k) && k >= 0 && k < n;
+  if (f.grid) checkGrid(f.grid, fail);
   if (f.subs && (f.subs.length !== n || f.subs.some((x) => typeof x !== 'string'))) fail('subs must match values');
   const hueOk = (h) => h == null || (Number.isInteger(h) && h >= 0 && h < HUES);
   if (f.hues && (f.hues.length !== n || !f.hues.every(hueOk))) fail('hues must match values');
@@ -70,6 +95,7 @@ export function checkFrame(f, where = 'frame') {
   }
   if (f.used != null && (!Array.isArray(f.used.items) || f.used.items.some((x) => typeof x !== 'string') || (f.used.hues && !f.used.hues.every(hueOk)))) fail('bad used');
   for (const b of f.badges || []) if (typeof b.text !== 'string') fail('badge text');
+  if (f.ran != null && (!Number.isInteger(f.ran.line) || typeof f.ran.text !== 'string')) fail('bad ran');
   if (typeof f.caption !== 'string') fail('caption must be a string');
   for (const k of f.writes || []) if (!idxOk(k)) fail(`bad write ${k}`);
   for (const x of f.flashes || []) if (!idxOk(x.idx) || typeof x.cls !== 'string') fail(`bad flash ${JSON.stringify(x)}`);
