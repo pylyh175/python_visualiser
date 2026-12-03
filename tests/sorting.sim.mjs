@@ -33,7 +33,9 @@ for (const s of SORTS) {
   assert.ok(scan, `${where}: its scan recognises its own default code`);
   for (const [tag] of s.facts.legend(scan)) assert.ok(TAGS.includes(tag), `${where}: legend tag ${tag}`);
   // No other registered sort claims this code (each pane shows only its own sort).
-  for (const o of SORTS) if (o !== s) assert.equal(o.facts.scan(code), null, `${o.id} must not recognise ${s.id}'s code`);
+  // Except where one sort contains another: Tim sort runs a real insertion sort.
+  const CONTAINS = { 'sorting.tim-sort': ['sorting.insertion-sort'] };
+  for (const o of SORTS) if (o !== s && !(CONTAINS[s.id] || []).includes(o.id)) assert.equal(o.facts.scan(code), null, `${o.id} must not recognise ${s.id}'s code`);
 
   const trace = run(code);
   assert.equal(trace.error, null, `${where}: default code runs`);
