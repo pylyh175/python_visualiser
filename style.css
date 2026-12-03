@@ -7968,3 +7968,70 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
   font-size: 11px;
   white-space: pre;
 }
+
+/* DP maze (maze paths): walls, start / finish, unreachable cells, routes */
+.dp-grid.dp-grid-maze {
+  gap: 18px 20px;  /* room for the from-below and from-left arrows */
+}
+
+.dp-cell.dp-wall {
+  background: repeating-linear-gradient(0deg, #57534e 0 9px, #44403c 9px 11px);
+  border-color: #78716c;
+  opacity: 1;
+}
+
+.dp-cell.dp-dead {
+  background: repeating-linear-gradient(45deg, #1f2937 0 5px, #2b3442 5px 10px);
+  color: #6b7280;
+}
+
+.dp-cell.dp-route {
+  background: #12382b;
+  border-color: #22c55e;
+}
+
+.dp-cell.dp-start::before,
+.dp-cell.dp-finish::before {
+  position: absolute;
+  top: 1px;
+  left: 4px;
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 700;
+  color: #fbbf24;
+}
+
+.dp-cell.dp-start::before { content: 'S'; }
+.dp-cell.dp-finish::before { content: 'F'; }
+
+.dp-routes {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0;
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+.dp-routes button {
+  padding: 0 8px;
+  border: 1px solid #4b5563;
+  border-radius: 4px;
+  background: #1f2937;
+  color: inherit;
+  cursor: pointer;
+}
+
+.dp-routes button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.dp-sw-wall { background: repeating-linear-gradient(0deg, #57534e 0 4px, #44403c 4px 5px); }
+.dp-sw-dead { background: repeating-linear-gradient(45deg, #1f2937 0 3px, #3b4452 3px 6px); }
+.dp-sw-route { background: #12382b; border: 2px solid #22c55e; }
+
+.dp-cell.dp-route.dp-hl {
+  border-color: #a78bfa;
+  background: #2e1f5f;
+}

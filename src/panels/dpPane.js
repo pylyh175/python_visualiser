@@ -19,7 +19,7 @@ import {
 } from './pointerKit.js';
 
 const TONE = { good: 'tp-cap-good', warn: 'tp-cap-warn' };
-const HELD_TAGS = new Set(['inf', 'unset', 'final', 'walk']);   // what a held frame still shows
+const HELD_TAGS = new Set(['inf', 'unset', 'final', 'walk', 'wall', 'start', 'finish', 'dead', 'route']);   // what a held frame still shows
 const ARC_MAX = 54;   // tallest arc (px): the track's top padding leaves room for it
 
 export const dpIds = (d) => ({ tabEl: `tabDp-${d.tab}`, bodyEl: `dpBody-${d.tab}` });
@@ -264,6 +264,7 @@ function ensureGridView(body) {
     <div class="tp-caption" aria-live="polite"></div>
     <div class="dp-tray" hidden></div>
     <div class="dp-gridwrap"><svg class="dp-arcs dp-grid-arrows"></svg><div class="dp-grid"></div><div class="dp-float" hidden></div></div>
+    <div class="dp-routes" hidden><button type="button" class="dp-route-prev" aria-label="previous route">◀</button><span class="dp-route-text"></span><button type="button" class="dp-route-next" aria-label="next route">▶</button></div>
     <div class="dp-work" hidden></div>
     <div class="dp-used" hidden></div>
     <div class="tp-legend"></div>`;
@@ -271,8 +272,12 @@ function ensureGridView(body) {
   const gv = {
     body, strip: q('.tp-strip'), caption: q('.tp-caption'), tray: q('.dp-tray'), wrap: q('.dp-gridwrap'), svg: q('.dp-grid-arrows'),
     grid: q('.dp-grid'), bubble: q('.dp-float'), work: q('.dp-work'), used: q('.dp-used'), legend: q('.tp-legend'),
-    flights: [], lastStep: -1, stepsRef: null, legendHtml: null, hover: null, redraw: null,
+    routes: q('.dp-routes'), routeText: q('.dp-route-text'),
+    flights: [], lastStep: -1, stepsRef: null, legendHtml: null, hover: null, redraw: null, routeAt: 0, routeStep: -1,
   };
+  // The route stepper: one start-to-finish route at a time.
+  q('.dp-route-prev').addEventListener('click', () => { gv.routeAt--; gv.redraw && gv.redraw(); });
+  q('.dp-route-next').addEventListener('click', () => { gv.routeAt++; gv.redraw && gv.redraw(); });
   gv.grid.addEventListener('mouseover', (e) => {
     const c = e.target.closest('[data-cell]');
     const k = c ? c.dataset.cell : null;
@@ -346,7 +351,14 @@ function renderGrid(d, body, scan, r) {
   const draw = () => {
     const hk = gv.hover;
     const chain = hk != null && G.chains ? G.chains[hk] : null;
-    const onChain = new Set(chain ? chain.cells.map((p) => p.join()) : []);
+    const onChain = new Set(chain ? [...chain.cells, ...(chain.region || [])].map((p) => p.join()) : []);
+    // The route stepper (a finished maze): which route is drawn.
+    const RT = G.routes && G.routes.list.length ? G.routes : null;
+    if (RT) gv.routeAt = ((gv.routeAt % RT.list.length) + RT.list.length) % RT.list.length;
+    const route = RT ? RT.list[gv.routeAt] : null;
+    gv.routes.hidden = !G.routes;
+    if (G.routes) gv.routeText.textContent = route ? `route ${gv.routeAt + 1} of ${G.routes.label}: ${route.text}` : `no route: ${G.routes.label}`;
+    gv.routes.querySelectorAll('button').forEach((b) => { b.disabled = !RT || RT.list.length < 2; });
     // Columns drawn: all, else a window holding the focus cell and arrow ends.
     const fit = Math.max(4, Math.floor(((gv.wrap.clientWidth || body.clientWidth || 600) - 100) / 40));
     const idxs = [...(G.focus ? [G.focus[1]] : []), ...G.arrows.flatMap((a) => [a.from[1], a.to[1]])];
@@ -374,6 +386,7 @@ function renderGrid(d, body, scan, r) {
     }
     if (gv.grid._html !== html) { gv.grid.innerHTML = html; gv.grid._html = html; }
     gv.grid.style.gridTemplateColumns = colTpl;
+    gv.grid.classList.toggle('dp-grid-maze', G.kind === 'maze');
     // Recurrence: live, or the hovered cell's frozen one and its walk back.
     let work = '';
     if (hk != null) {
@@ -383,7 +396,8 @@ function renderGrid(d, body, scan, r) {
     } else if (!r.frozen && f.work) work = workHtml(f.work);
     setHtml(gv.work, work);
     const arrows = chain ? chain.cells.slice(1).map((p, q) => ({ from: chain.cells[q], to: p, label: chain.picks[q], state: 'chain', hue: chain.hues ? chain.hues[q] : null }))
-      : r.frozen ? [] : G.arrows;
+      : route ? route.cells.slice(1).map((p, q) => ({ from: route.cells[q], to: p, label: '', state: 'walk' }))
+        : r.frozen ? [] : G.arrows;
     drawGridArrows(gv, arrows, win, animate && hk == null);
     // The bubble over the cell being decided.
     const fl = !r.frozen && hk == null ? G.float : null;
@@ -398,6 +412,7 @@ function renderGrid(d, body, scan, r) {
     }
     return win;
   };
+  if (gv.routeStep !== r.step) { gv.routeStep = r.step; gv.routeAt = 0; }
   gv.redraw = draw;
   draw();
   if (!animate) return;

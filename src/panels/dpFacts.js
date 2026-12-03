@@ -43,10 +43,14 @@
                [r, k], to: [r, k], label, state, hue? }], chains: { 'r,k': {
                cells: [[r, k], …], picks, hues?, text } }, why: { 'r,k': work },
                writes: ['r,k'], float: { cell: [r, k], text } | null,
-               focus: [r, k] | null (the cell the column window keeps in view) }
+               focus: [r, k] | null (the cell the column window keeps in view),
+               kind?: 'maze' (drawn as a maze: walls, start S, finish F),
+               routes?: { total, label, list: [{ cells: [[r, k], …], text }] }
+               (a stepper draws one route at a time) }
+     A grid chain may give `region`: [[r, k], …] cells shaded on hover.
      rows (greedy) then align to grid columns. */
 
-export const TAGS = ['cur', 'src', 'up', 'inf', 'empty', 'unset', 'win', 'changed', 'walk', 'final', 'wrap', 'diff', 'same'];
+export const TAGS = ['cur', 'src', 'up', 'inf', 'empty', 'unset', 'win', 'changed', 'walk', 'final', 'wrap', 'diff', 'same', 'wall', 'start', 'finish', 'dead', 'route'];
 export const HUES = 8;
 export const ARC_STATES = ['try', 'win', 'lose', 'tie', 'wrap', 'walk', 'chain'];
 export const TRAY_STATES = ['idle', 'cur', 'skip', 'nohelp', 'worse', 'tie', 'win', 'done'];
@@ -61,7 +65,9 @@ function checkGrid(g, fail) {
   for (const r of g.rows) if (typeof r.text !== 'string' || r.values.length !== cols || r.values.some((x) => typeof x !== 'string') || r.subs.length !== cols || !r.hues.every(hueOk) || !hueOk(r.hue)) fail(`bad grid row ${JSON.stringify(r)}`);
   for (const [kk, list] of Object.entries(g.tags)) if (!keyOk(kk) || list.some((t) => !TAGS.includes(t))) fail(`bad grid tags at ${kk}: ${JSON.stringify(list)}`);
   for (const a of g.arrows) if (!cellOk(a.from) || !cellOk(a.to) || !ARC_STATES.includes(a.state) || typeof a.label !== 'string' || !hueOk(a.hue)) fail(`bad grid arrow ${JSON.stringify(a)}`);
-  for (const [kk, c] of Object.entries(g.chains)) if (!keyOk(kk) || !c.cells.every(cellOk) || c.picks.length !== c.cells.length - 1 || typeof c.text !== 'string') fail(`bad grid chain at ${kk}`);
+  for (const [kk, c] of Object.entries(g.chains)) if (!keyOk(kk) || !c.cells.every(cellOk) || c.picks.length !== c.cells.length - 1 || typeof c.text !== 'string' || (c.region && !c.region.every(cellOk))) fail(`bad grid chain at ${kk}`);
+  if (g.kind != null && typeof g.kind !== 'string') fail('bad grid kind');
+  if (g.routes && (!Number.isInteger(g.routes.total) || typeof g.routes.label !== 'string' || g.routes.list.some((rt) => !rt.cells.every(cellOk) || typeof rt.text !== 'string' || rt.text.length !== rt.cells.length - 1))) fail('bad grid routes');
   for (const kk of g.writes) if (!keyOk(kk)) fail(`bad grid write ${kk}`);
   if (g.float && (!cellOk(g.float.cell) || typeof g.float.text !== 'string')) fail('bad grid float');
   if (g.focus && !cellOk(g.focus)) fail('bad grid focus');
