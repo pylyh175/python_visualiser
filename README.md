@@ -239,8 +239,23 @@ To stop the server, close its minimized console window.
   verdict explains O(n + k), and the cost in counters for a wide range.
   Placing from the front is flagged unstable; negative values without a
   shift are warned about.
+- **Radix Sort** — one stable counting sort per digit, ones first. Each
+  pass shows its digit underlined in every bar, then counts (items fly to
+  `count[digit]`), running totals, placing from the back into the `output`
+  row (brackets such as `d=5 ×3: 6–8` mark each digit's slots) and the copy
+  back. Under it, the pass ladder stacks the list after every pass (`input`,
+  `by ones`, `by tens`, …) with numbers zero-padded, the digits sorted so far
+  in teal and the current digit in amber; a curve joins each item to its
+  next place, and hovering a number lights its whole path. Ties are
+  explained as they land ("41 was before 45ᵃ after pass 1, and it stays that
+  way") and their paths turn purple. Each `while` check shows why another
+  pass runs or the loop stops. The strip shows the pass, its step and what
+  the list is sorted by; the verdict explains O(d·(n + b)) and why 10
+  counters beat counting sort's one per value. Placing from the front and
+  negative numbers are flagged; the split `counting_sort(arr, exp)` version
+  works too.
 
-  All seven are drawn by one generic sorting pane; adding a sort is a facts module
+  All eight are drawn by one generic sorting pane; adding a sort is a facts module
   plus a registry line — see `docs/superpowers/specs/2026-12-02-sorting-framework-design.md`.
 - **Two Pointers** — generic two-pointer animation (e.g. two-sum, remove
   duplicates); cell windowing keeps both pointers in view on narrow screens;
@@ -266,7 +281,7 @@ To stop the server, close its minimized console window.
 
 Implemented (v1 + DSA visualisers):
 - stepper UI, arrows, output and variables visualisation for single-file scripts
-- recursion tree, stack, queue, two pointers, container, bubble sort, selection sort, insertion sort, quick sort, merge sort, heap sort, counting sort visualisers
+- recursion tree, stack, queue, two pointers, container, bubble sort, selection sort, insertion sort, quick sort, merge sort, heap sort, counting sort, radix sort visualisers
 - hash table (linear probing, separate chaining) visualisers
 - binary search tree, AVL tree, red-black tree, B-tree, Fibonacci heap, trie, binary heap, suffix tree (naive and Ukkonen) visualisers
 - responsive layouts: stacked (phone/tablet) with bottom dock + swipe step,
