@@ -320,6 +320,22 @@ To stop the server, close its minimized console window.
   and the 1D array counting down. Flagged: reading its own row, a 1D loop
   counting up, a missing `w > c` check or `else` copy, and a loop that stops
   short — see `docs/superpowers/specs/2026-12-03-0-1-knapsack-visualiser-design.md`.
+- **Maze Paths** (Dynamic Programming) — the DP pane's grid drawn as a maze:
+  walls as bricks, the start `S` bottom-left and the finish `F` top-right, each
+  open cell counting the routes that reach it moving only up or right. For the
+  cell being filled, an `↑ 2` arrow from below and a `→ 1` arrow from the left
+  show what each neighbour adds (faded when a wall or an unreachable cell gives
+  0), cards say `adds 2`, `wall: 0`, `unreachable: 0` or `off the grid: 0`, and
+  the recurrence fills in (`paths[3][1] = paths[4][1] + paths[3][0] = 2 + 1 = 3`).
+  Open cells no route reaches are hatched; each row's end outlines the new
+  ones. Hover a cell to shade every cell on a route to it. At the end, the cells
+  on some route to the finish are shaded and a stepper draws each route
+  (`route 3 of 15: ↑→↑↑→↑→→→↑→`). The verdict checks the count by listing every
+  route and compares it with C(11, 5) = 462 for no walls. Also drawn: the
+  one-liner, columns outer and the classic top-left start moving down or right.
+  Flagged: rows filled the wrong way, a missing `c - 1 >= 0` (or `r - 1 >= 0`)
+  guard, a missing wall check, the base case before the wall check and a
+  missing base case — see `docs/superpowers/specs/2026-12-03-maze-paths-visualiser-design.md`.
 - **Two Pointers** — generic two-pointer animation (e.g. two-sum, remove
   duplicates); cell windowing keeps both pointers in view on narrow screens;
   reverse array and palindrome sub-modes.
@@ -344,7 +360,7 @@ To stop the server, close its minimized console window.
 
 Implemented (v1 + DSA visualisers):
 - stepper UI, arrows, output and variables visualisation for single-file scripts
-- recursion tree, stack, queue, two pointers, container, bubble sort, selection sort, insertion sort, quick sort, merge sort, heap sort, counting sort, radix sort, tim sort, coin change, unbounded knapsack, 0/1 knapsack visualisers
+- recursion tree, stack, queue, two pointers, container, bubble sort, selection sort, insertion sort, quick sort, merge sort, heap sort, counting sort, radix sort, tim sort, coin change, unbounded knapsack, 0/1 knapsack, maze paths visualisers
 - hash table (linear probing, separate chaining) visualisers
 - binary search tree, AVL tree, red-black tree, B-tree, Fibonacci heap, trie, binary heap, suffix tree (naive and Ukkonen) visualisers
 - responsive layouts: stacked (phone/tablet) with bottom dock + swipe step,
