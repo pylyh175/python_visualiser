@@ -289,6 +289,21 @@ To stop the server, close its minimized console window.
   in red), a missing base case, a 0-filled table and a loop that stops short
   are flagged. Drawn by a generic DP pane (`dpPane.js`, contract in
   `dpFacts.js`) — see `docs/superpowers/specs/2026-12-03-coin-change-visualiser-design.md`.
+- **Unbounded Knapsack** (Dynamic Programming) — the same pane for the most
+  value in a bag: one cell per capacity, the item that gave each answer under
+  it (`#0`, one colour per item), cells where nothing fits dimmed. For the
+  capacity being filled, item cards (`#0 w2 v3 · 1.5/unit`) get `too heavy`,
+  `improves → 7`, `tie: keeps first`, `worse` and `· 1 empty` badges; an arc in
+  the item's colour runs from `c − w` with the sum floating over the cell
+  (`4 + 3 = 7`); the recurrence fills in term by term. The walk back lists the
+  items and checks weight and value (`weight 2+2+3 = 7 / 7 · value 3+3+4 = 10 ✓`),
+  or shows the space left empty. At the end, a greedy row (best value per unit
+  first) marks where greedy loses, and the verdict gives the 0/1 answer for
+  contrast. Also drawn: the `max()` one-liner, the item-outer order (a ladder
+  of the table after each item), `zip(weights, values)` / `(w, v)` pairs and
+  the "fill exactly" −∞ start. Flagged: a missing `weights[i] <= c` check, a
+  capacity loop counting down, the 0/1 loop by mistake and a loop that stops
+  short — see `docs/superpowers/specs/2026-12-03-unbounded-knapsack-visualiser-design.md`.
 - **Two Pointers** — generic two-pointer animation (e.g. two-sum, remove
   duplicates); cell windowing keeps both pointers in view on narrow screens;
   reverse array and palindrome sub-modes.
@@ -313,7 +328,7 @@ To stop the server, close its minimized console window.
 
 Implemented (v1 + DSA visualisers):
 - stepper UI, arrows, output and variables visualisation for single-file scripts
-- recursion tree, stack, queue, two pointers, container, bubble sort, selection sort, insertion sort, quick sort, merge sort, heap sort, counting sort, radix sort, tim sort, coin change visualisers
+- recursion tree, stack, queue, two pointers, container, bubble sort, selection sort, insertion sort, quick sort, merge sort, heap sort, counting sort, radix sort, tim sort, coin change, unbounded knapsack visualisers
 - hash table (linear probing, separate chaining) visualisers
 - binary search tree, AVL tree, red-black tree, B-tree, Fibonacci heap, trie, binary heap, suffix tree (naive and Ukkonen) visualisers
 - responsive layouts: stacked (phone/tablet) with bottom dock + swipe step,
