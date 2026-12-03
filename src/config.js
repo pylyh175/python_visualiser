@@ -3631,7 +3631,7 @@ export const DSA_MODES = [
     id: 'dynamic-programming', label: 'Dynamic Programming', status: 'ready', subModes: [
       { id: 'dynamic-programming.coins-change', label: 'Coins Change', status: 'ready' },
       { id: 'dynamic-programming.unbounded-knapsack', label: 'Unbounded Knapsack', status: 'ready' },
-      { id: 'dynamic-programming.0-1-knapsack', label: '0/1 Knapsack', status: 'planned' },
+      { id: 'dynamic-programming.0-1-knapsack', label: '0/1 Knapsack', status: 'ready' },
       { id: 'dynamic-programming.edit-distance', label: 'Edit Distance', status: 'planned' }
     ]
   },

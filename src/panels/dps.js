@@ -5,10 +5,12 @@
 
 import * as coin from './coinFacts.js';
 import * as knap from './knapFacts.js';
+import * as k01 from './k01Facts.js';
 
 export const DPS = [
   { id: 'dynamic-programming.coins-change', tab: 'coin-change', facts: coin },
   { id: 'dynamic-programming.unbounded-knapsack', tab: 'unbounded-knapsack', facts: knap },
+  { id: 'dynamic-programming.0-1-knapsack', tab: '0-1-knapsack', facts: k01 },
 ];
 
 export const dpFor = (mode) => DPS.find((d) => d.id === mode) || null;
