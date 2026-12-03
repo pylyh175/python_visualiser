@@ -3429,12 +3429,6 @@ export const DSA_MODES = [
     ]
   },
   {
-    id: 'sliding-window', label: 'Sliding Window', status: 'planned', subModes: [
-      { id: 'sliding-window.find-k-closest-elements', label: 'Find K Closest Elements' },
-      { id: 'sliding-window.lz77', label: 'LZ77' }
-    ]
-  },
-  {
     id: 'dynamic-programming', label: 'Dynamic Programming', status: 'planned', subModes: [
       { id: 'dynamic-programming.coins-change', label: 'Coins Change' },
       { id: 'dynamic-programming.unbounded-knapsack', label: 'Unbounded Knapsack' },
