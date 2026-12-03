@@ -3417,7 +3417,7 @@ export const DSA_MODES = [
     { id: 'sorting.heap-sort', label: 'Heap Sort', status: 'ready' },
     { id: 'sorting.counting-sort', label: 'Counting Sort', status: 'ready' },
     { id: 'sorting.radix-sort', label: 'Radix Sort', status: 'ready' },
-    { id: 'sorting.tim-sort', label: 'Tim Sort' },
+    { id: 'sorting.tim-sort', label: 'Tim Sort', status: 'ready' },
   ] },
   {
     id: 'two-pointers', label: 'Two Pointers', status: 'ready', subModes: [

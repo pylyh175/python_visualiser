@@ -12,6 +12,7 @@ import * as merge from './mergeFacts.js';
 import * as heap from './heapFacts.js';
 import * as counting from './countingFacts.js';
 import * as radix from './radixFacts.js';
+import * as tim from './timFacts.js';
 
 export const SORTS = [
   { id: 'sorting.bubble-sort', tab: 'bubble-sort', facts: bubble },
@@ -22,6 +23,7 @@ export const SORTS = [
   { id: 'sorting.heap-sort', tab: 'heap-sort', facts: heap },
   { id: 'sorting.counting-sort', tab: 'counting-sort', facts: counting },
   { id: 'sorting.radix-sort', tab: 'radix-sort', facts: radix },
+  { id: 'sorting.tim-sort', tab: 'tim-sort', facts: tim },
 ];
 
 export const sortFor = (mode) => SORTS.find((s) => s.id === mode);
