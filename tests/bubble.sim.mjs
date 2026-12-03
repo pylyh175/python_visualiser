@@ -31,7 +31,9 @@ if (process.argv.includes('--dump')) {
 
 assert.deepEqual([scan.arr, scan.j, scan.op, scan.i, scan.flag, scan.cmpLine, scan.asc], ['arr', 'j', '>', 'i', 'swapped', 7, true], 'scan');
 // Mirrored comparison: arr[j + 1] < arr[j] is the same ascending sort.
-assert.equal(scanBubble('if a[k + 1] < a[k]:').op, '>');
+assert.equal(scanBubble('if a[k + 1] < a[k]:\n    a[k], a[k + 1] = a[k + 1], a[k]').op, '>');
+// A comparison without a swap is not bubble sort (Tim sort's "already in order" check).
+assert.equal(scanBubble('if a[k] <= a[k + 1]:\n    continue'), null);
 assert.equal(scanBubble('print(1)'), null);
 assert.ok(tailSettled([3, 1, 2, 9, 10], 3, true) && !tailSettled([3, 11, 2, 9, 10], 3, true), 'tail check');
 

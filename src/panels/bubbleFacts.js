@@ -23,11 +23,17 @@ const CMP_REV = /([A-Za-z_]\w*)\s*\[\s*([A-Za-z_]\w*)\s*\+\s*1\s*\]\s*(<=|>=|<|>
 export function scanBubble(code) {
   const lines = codeLines(code);
   let scan = null;
+  // A comparison counts only with a write to arr[j] or arr[j + 1] in the next
+  // lines (the swap): Tim sort's `if arr[mid] <= arr[mid + 1]: continue` is not one.
+  const swapsNear = (k, a, j) => {
+    const W = new RegExp(`^\\s*(?:${a}\\s*\\[\\s*${j}\\s*(?:\\+\\s*1\\s*)?\\]\\s*,?\\s*)+[^=]*=(?!=)`);
+    return lines.slice(k + 1, k + 5).some((t) => W.test(t));
+  };
   lines.forEach((t, k) => {
     if (scan) return;
     let m = CMP.exec(t);
-    if (m) scan = { arr: m[1], j: m[2], op: m[3], cmpLine: k + 1 };
-    else if ((m = CMP_REV.exec(t))) scan = { arr: m[1], j: m[2], op: FLIP[m[3]], cmpLine: k + 1 };
+    if (m && swapsNear(k, m[1], m[2])) scan = { arr: m[1], j: m[2], op: m[3], cmpLine: k + 1 };
+    else if ((m = CMP_REV.exec(t)) && swapsNear(k, m[1], m[2])) scan = { arr: m[1], j: m[2], op: FLIP[m[3]], cmpLine: k + 1 };
   });
   if (!scan) return null;
   scan.i = rangeLoopVars(lines).find((x) => x !== scan.j) ?? null;
