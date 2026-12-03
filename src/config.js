@@ -3312,7 +3312,7 @@ export const DSA_MODES = [
     { id: 'sorting.merge-sort', label: 'Merge Sort', status: 'ready' },
     { id: 'sorting.heap-sort', label: 'Heap Sort', status: 'ready' },
     { id: 'sorting.counting-sort', label: 'Counting Sort', status: 'ready' },
-    { id: 'sorting.radix-sort', label: 'Radix Sort' },
+    { id: 'sorting.radix-sort', label: 'Radix Sort', status: 'ready' },
     { id: 'sorting.tim-sort', label: 'Tim Sort' },
   ] },
   {
