@@ -12,6 +12,11 @@ import weakref
 
 STEP_LIMIT = 20000        # max recorded steps
 TIME_LIMIT = 10.0         # seconds of tracing before we stop (keeps UI responsive)
+# Every step repeats each live frame's args, so runaway recursion (a DFS
+# that never marks visited) grows the trace with depth x steps: hundreds of
+# MB before RecursionError. Stop once the repeated args pass this many bytes;
+# the largest default program uses about 6 MB.
+ARGS_BUDGET = 24_000_000
 MAX_STR = 500             # max chars kept for any string value
 MAX_ITEMS = 100           # max elements kept per container
 MAX_VARS = 60             # max variables kept per snapshot
@@ -468,7 +473,7 @@ def __viz_run(code):
     filename = VIZ_FILENAME
     steps = []
     out = io.StringIO()
-    state = {"count": 0}
+    state = {"count": 0, "argBytes": 0}
     sticky = {}    # class-body names (methods etc.) kept visible after the body ends
     # Recursion tree data: each user-frame call gets a unique id (kept alive
     # in `frames` until it returns, so a recycled address can never be
@@ -670,6 +675,12 @@ def __viz_run(code):
     class VizStop(Exception):
         pass
 
+    def charge_args(chain):
+        # Count the args this step repeats; stop past ARGS_BUDGET.
+        state["argBytes"] += sum(call_info.get(e["id"], {}).get("size", 0) for e in chain)
+        if state["argBytes"] > ARGS_BUDGET:
+            raise VizStop()
+
     def tracer(frame, event, arg):
         nonlocal call_count, pending_ret, pending_exc, unwinding
         if frame.f_code.co_filename != filename:
@@ -691,7 +702,11 @@ def __viz_run(code):
                             args[k] = "<?>"
             except Exception:
                 pass
-            call_info[fid] = {"fn": frame.f_code.co_name, "args": args}
+            try:
+                size = len(json.dumps(args, default=str))
+            except Exception:
+                size = 0
+            call_info[fid] = {"fn": frame.f_code.co_name, "args": args, "size": size}
             return tracer
         if event == "line":
             unwinding = False   # execution resumed (e.g. an except handler caught it)
@@ -730,6 +745,7 @@ def __viz_run(code):
                 chain.append(entry)
                 fr = fr.f_back
             chain.reverse()
+            charge_args(chain)
             step = {"line": frame.f_lineno, "locals": snap, "outLen": out.tell(),
                     "stack": chain}
             if mem and mem["roots"]:
@@ -812,6 +828,7 @@ def __viz_run(code):
                     chain.append(entry)
                     fr = fr.f_back
                 chain.reverse()
+                charge_args(chain)
                 step = {"line": frame.f_lineno, "locals": snap, "outLen": out.tell(),
                         "stack": chain, "retStep": True}
                 if mem and mem["roots"]:
