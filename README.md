@@ -28,13 +28,13 @@ To stop the server, close its minimized console window.
 - `src/panels/` — the general panels (`output`, `variables`, `recursion`,
   `displayOptions`) at the top, and one folder per family of visualisers, matching
   the mode menu: `sorting/`, `two-pointers/`, `dp/`, `linear/` (stack, queues,
-  linked list), `hashing/`, `trees/`, `heaps/`, `graphs/` (BFS, DFS, and their
+  linked list), `hashing/`, `trees/`, `heaps/`, `graphs/` (BFS, DFS, Dijkstra, and their
   shared `graphModel.js`). A visualiser is a pane file
   (drawing) plus its `*Facts.js` (reads the trace, no DOM).
 - `src/panels/kits/` — helpers shared across families; `traceKit.js` is the
   trace-reading kit every `*Facts.js` builds on: structures and calls on them,
   snapshots, each call's own names, Python spelling; `graphDraw.js` is the SVG graph the
-  BFS and DFS panes share
+  BFS, DFS and Dijkstra panes share
 - `start.bat` — starts the local web server and opens the browser
 
 ## Features
@@ -385,6 +385,23 @@ To stop the server, close its minimized console window.
   classic bug — `visited` set on the way out — turns rule 1 red and the
   runaway recursion is stopped by the tracer with a banner naming the
   cause — see `docs/superpowers/specs/2026-12-04-dfs-visualiser-design.md`.
+- **Dijkstra** (Graphs) — the same graph drawing, in columns by final
+  distance from the first source (labelled `dist 0 | 1 | 3 …`), so the served
+  colour sweeps left to right. Vertices are not discovered / in the queue
+  (amber, dashed `d=` badge: can still drop) / served (teal, solid badge:
+  final) / being served; an improved badge reads `20→7` for that step. The
+  priority queue is found by shape (a list of `[key, vertex]` pairs) and drawn
+  twice — its array row (slot numbers under the cells, the popped item beside
+  it) and a small binary tree — with every append, rise, serve's swap to the
+  end, pop, sink and update its own step, the moved cells lit in both. Each
+  relax gets its arithmetic and outcome: discover, improve (the old
+  `previous` edge turns grey as the green shortest-path tree re-routes), tie,
+  not shorter, already served, self-loop. `path_to` adds up the cheapest path
+  and draws the fewest-edges route faint beside it (fewest edges is not
+  cheapest). Rules: served distances never go down, a served distance never
+  changes, `distance = previous.distance + weight`, heap order between
+  operations. A refused negative weight and a missing source get banners — see
+  `docs/superpowers/specs/2026-12-04-dijkstra-visualiser-design.md`.
 
 ## How it works
 
