@@ -27,6 +27,7 @@ const esc = (x) => escapeHtml(String(x));
 
 const G = {
   id: 'dj',
+  routeAround: true,
   colLabel: (c, out) => `dist ${out.layout.labels[c]}`,
   colNote: (out) => `columns: final distance from ${out.layoutStartKey}`,
   badgeText: (t) => (t.from !== undefined && t.from !== null ? `${t.from}→${t.d}` : `d=${t.d}`),

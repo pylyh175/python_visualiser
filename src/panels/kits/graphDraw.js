@@ -12,6 +12,9 @@
      vertexTitle (vertex, out) → hover text
      jumpVertex  (out, oid) → step to jump to on a vertex click, or undefined
      jumpEdge    (out, eid) → step to jump to on an edge click, or undefined
+     routeAround optional: arrows are straight unless a vertex is in the way
+                 (or the opposite arrow exists), and then bend away from it;
+                 without it, every arrow that skips a column curves
 
    The frame `out` gives model, layout, textOnly, states (oid → state; class
    bfs-<state>), edgeMarks (eid → mark; class bfs-edge-<mark>), badges,
@@ -151,14 +154,14 @@ function fitScale(v, W, H) {
 
 // Arrow from a to b: straight to the next column, curved otherwise (back,
 // same column, long jumps, opposite pairs). Returns the path and its middle.
-function edgeGeom(a, b, curved) {
+function edgeGeom(a, b, curved, side = 1) {
   if (a === b) {
     const { x, y } = a;
     return { d: `M ${x - 9} ${y - R + 3} C ${x - 34} ${y - R - 40}, ${x + 34} ${y - R - 40}, ${x + 9} ${y - R + 3}`, mx: x, my: y - R - 30, at: () => [x, y - R - 30] };
   }
   const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1;
   const nx = -dy / len, ny = dx / len;
-  const off = curved ? Math.max(22, Math.min(64, len * 0.22)) : 0;
+  const off = curved ? side * Math.max(22, Math.min(64, len * 0.22)) : 0;
   const cx = (a.x + b.x) / 2 + nx * off, cy = (a.y + b.y) / 2 + ny * off;
   const toward = (p, tx, ty, r) => { const ux = tx - p.x, uy = ty - p.y, l = Math.hypot(ux, uy) || 1; return [p.x + (ux / l) * r, p.y + (uy / l) * r]; };
   const [x1, y1] = toward(a, cx, cy, R + 1);
@@ -168,6 +171,20 @@ function edgeGeom(a, b, curved) {
     ? [(1 - t) ** 2 * x1 + 2 * (1 - t) * t * cx + t * t * x2, (1 - t) ** 2 * y1 + 2 * (1 - t) * t * cy + t * t * y2]
     : [x1 + (x2 - x1) * t, y1 + (y2 - y1) * t]);
   return { d: curved ? `M ${x1} ${y1} Q ${cx} ${cy} ${x2} ${y2}` : `M ${x1} ${y1} L ${x2} ${y2}`, mx: 0.25 * x1 + 0.5 * cx + 0.25 * x2, my: 0.25 * y1 + 0.5 * cy + 0.25 * y2, at };
+}
+
+// The vertex nearest the straight arrow a → b, if one sits on it.
+function blockerOf(P, a, b) {
+  let best = null, bestD = R + 12;
+  for (const p of P.pos.values()) {
+    if (p === a || p === b) continue;
+    const dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy || 1;
+    const t = ((p.x - a.x) * dx + (p.y - a.y) * dy) / l2;
+    if (t <= 0 || t >= 1) continue;
+    const d = Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy);
+    if (d < bestD) { bestD = d; best = p; }
+  }
+  return best;
 }
 
 export function drawGraph(v, out) {
@@ -218,8 +235,15 @@ export function drawGraph(v, out) {
       const b = P.pos.get(e.to);
       if (!b) continue;
       seenE.add(e.id);
-      const curved = a !== b && (pairs.has(`${e.to}>${vx.oid}`) || b.col !== a.col + 1 || !!a.unreached !== !!b.unreached);
-      const g = edgeGeom(a, b, curved);
+      const pair = pairs.has(`${e.to}>${vx.oid}`);
+      let curved, side = 1;
+      if (G.routeAround) {
+        const block = a === b ? null : blockerOf(P, a, b);
+        curved = a !== b && (pair || !!block);
+        // Bend away from the vertex in the way (the left-hand normal is +1).
+        if (block && !pair) side = (b.x - a.x) * (block.y - a.y) - (b.y - a.y) * (block.x - a.x) > 0 ? -1 : 1;
+      } else curved = a !== b && (pair || b.col !== a.col + 1 || !!a.unreached !== !!b.unreached);
+      const g = edgeGeom(a, b, curved, side);
       let path = v.edgeEls.get(e.id);
       if (!path) { path = svgEl('path'); v.gEdges.appendChild(path); v.edgeEls.set(e.id, path); }
       if (path._d !== g.d) { path.setAttribute('d', g.d); path._d = g.d; }
