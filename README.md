@@ -349,6 +349,24 @@ To stop the server, close its minimized console window.
   reverse array and palindrome sub-modes.
 - **Container With Most Water** — proportional bars with water level; three
   bar-width presets per viewport class (phone/tablet/laptop/monitor).
+- **BFS** (Graphs) — the graph drawn in columns by distance from the first
+  BFS start (vertices never move between runs; ones never reached sit apart),
+  arrows for directed edges, opposite pairs curved, self-loops as loops.
+  Vertices are not seen / in the queue (amber) / served (teal) / being served
+  (white ring); the start has a dashed ring and every vertex a `d=` badge.
+  Discovery edges turn green and stay (the BFS tree), the edge being checked
+  is amber, a skipped one dashed, and the caption says why: already in the
+  queue, already served, or a self-loop. The queue strip shows each vertex
+  with its distance, served slots greyed left of `front`; the vertex table
+  lists each adjacency list (the edge being checked lit) with `visited`,
+  `distance` and `previous`, changes highlighted. `reset()` visibly clears a
+  new run, `path_to` walks back along `previous` and flips at `reverse()`, a
+  missing start shows a red banner. Rules (each vertex queued once, queue
+  distances never drop and differ by ≤ 1, `distance = previous.distance + 1`)
+  turn red on the classic bug of marking visited when served; counters end
+  in an O(V + E) summary. Click a vertex to jump to where it was discovered
+  (again: served), an edge to where it was checked; − / Fit / + zoom — see
+  `docs/superpowers/specs/2026-12-04-bfs-visualiser-design.md`.
 
 ## How it works
 
