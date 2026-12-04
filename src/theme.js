@@ -203,16 +203,19 @@ function startWave(next) {
   const { x, y } = getButtonCenter();
   const radius = farCornerRadius(x, y);
 
-  let layer;
+  // Lay the layer out (clipped to nothing, so still invisible) BEFORE cloning:
+  // scroll offsets set on a display:none subtree are dropped, which left the
+  // clone's editor and panels at the top for the whole reveal.
+  let layer = waveLayer();
+  layer.style.clipPath = `circle(0px at ${x}px ${y}px)`;
+  layer.style.display = 'flex';
   try {
     layer = buildClone(next, readThemeVars(next));
   } catch (err) {
+    layer.style.display = 'none';
     apply(next);   // never leave the theme unapplied because the clone failed
     return;
   }
-
-  layer.style.clipPath = `circle(0px at ${x}px ${y}px)`;
-  layer.style.display = 'flex';
 
   const rec = { anim: null, watchdog: null, theme: next, applied: false };
   running = rec;
