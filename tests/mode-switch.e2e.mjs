@@ -99,7 +99,7 @@ try {
   const modes = await page.evaluate(() => [...document.querySelectorAll('#dsaOptions button[data-value]')]
     // Planned modes may ship default code before their pane exists: skip them.
     .filter((x) => !x.disabled && x.dataset.value !== 'none' && !x.textContent.endsWith('(planned)')).map((x) => x.dataset.value));
-  const defaults = await page.evaluate(async () => (await import('/src/config.js')).DSA_DEFAULT_CODE);
+  const defaults = await page.evaluate(async () => (await import('/src/defaultCode.js')).DSA_DEFAULT_CODE);
   const panes = () => page.evaluate(() => ({
     tabs: [...document.querySelectorAll('#outTabs button')].filter((x) => x.id !== 'tabOut' && x.id !== 'btnFocus' && !x.hidden).map((x) => x.id),
     bodies: [...document.querySelectorAll('[data-pane]')].filter((x) => !x.hidden).map((x) => x.id),

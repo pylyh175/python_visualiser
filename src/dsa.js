@@ -2,7 +2,8 @@
 
 import { state } from './state.js';
 import { els } from './dom.js';
-import { DSA_MODES, DSA_STORE_KEY, dsaEntryById, DSA_DEFAULT_CODE, DEFAULT_CODE } from './config.js';
+import { DSA_MODES, DSA_STORE_KEY, dsaEntryById } from './config.js';
+import { DSA_DEFAULT_CODE, DEFAULT_CODE } from './defaultCode.js';
 import { render } from './panels/output.js';
 import { renderEditor } from './editor/render.js';
 import { stopPlayback } from './navigation/play.js';

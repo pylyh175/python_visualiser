@@ -9,7 +9,7 @@
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
-import { DSA_DEFAULT_CODE } from '../src/config.js';
+import { DSA_DEFAULT_CODE } from '../src/defaultCode.js';
 import { scan as scanHeap, analyse } from '../src/panels/heapFacts.js';
 import { SORTS } from '../src/panels/sorts.js';
 import { checkFrame, isSorted } from '../src/panels/sortFacts.js';

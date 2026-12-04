@@ -8,7 +8,7 @@
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
-import { DSA_DEFAULT_CODE } from '../src/config.js';
+import { DSA_DEFAULT_CODE } from '../src/defaultCode.js';
 import { scan as scanQuick, analyse } from '../src/panels/quickFacts.js';
 import { scan as scanInsertion } from '../src/panels/insertionFacts.js';
 import { checkFrame, isSorted } from '../src/panels/sortFacts.js';

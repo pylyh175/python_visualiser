@@ -11,7 +11,7 @@
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
-import { DSA_DEFAULT_CODE } from '../src/config.js';
+import { DSA_DEFAULT_CODE } from '../src/defaultCode.js';
 import { scan as scanCoin, analyse } from '../src/panels/coinFacts.js';
 import { checkFrame } from '../src/panels/dpFacts.js';
 import { SORTS } from '../src/panels/sorts.js';

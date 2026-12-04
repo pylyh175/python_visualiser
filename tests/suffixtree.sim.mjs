@@ -6,7 +6,7 @@
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
-import { DSA_DEFAULT_CODE } from '../src/config.js';
+import { DSA_DEFAULT_CODE } from '../src/defaultCode.js';
 import { analyse, frameAt, treeFound } from '../src/panels/suffixTreeFacts.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));

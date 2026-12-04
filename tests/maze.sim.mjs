@@ -12,7 +12,7 @@
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
-import { DSA_DEFAULT_CODE } from '../src/config.js';
+import { DSA_DEFAULT_CODE } from '../src/defaultCode.js';
 import { scan as scanMaze, analyse } from '../src/panels/mazeFacts.js';
 import { scan as scan01 } from '../src/panels/k01Facts.js';
 import { scan as scanKnap } from '../src/panels/knapFacts.js';

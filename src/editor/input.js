@@ -2,7 +2,8 @@
 
 import { state } from '../state.js';
 import { els } from '../dom.js';
-import { DEFAULT_CODE, INDENT, DEDENT_LINE, COMPOUND_KW } from '../config.js';
+import { INDENT, DEDENT_LINE, COMPOUND_KW } from '../config.js';
+import { DEFAULT_CODE } from '../defaultCode.js';
 import { renderEditor, syncScroll, scheduleCaretFollow } from './render.js';
 import { syncVisualizeEnabled, applyLock } from '../lock.js';
 import { resetRun } from '../runner.js';
