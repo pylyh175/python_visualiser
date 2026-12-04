@@ -19,7 +19,7 @@
 
 import {
   esc, b, plural, keyText, merge, refOid, findSchema, modelOf, rootsOf, top, argOf,
-  TEXT_ONLY_OVER, buildNoteOf, buildCaption, trackPath, missingBanner, shortest, PATH_NAMES,
+  TEXT_ONLY_OVER, buildNoteOf, buildCaption, trackPath, missingBanner, shortest, untangleRows, PATH_NAMES,
 } from './graphModel.js';
 import { attrsOf } from '../kits/traceKit.js';
 
@@ -193,7 +193,9 @@ function djLayout(model, startOid) {
   if (order.length) put(order[0], 0);
   const rest = model.verts.map((v) => v.oid).filter((o) => !pos.has(o));
   for (const [r, o] of rest.entries()) pos.set(o, { col: labels.length, row: r, unreached: true });
-  return { pos, levels: labels.length, labels, hasRest: rest.length > 0, rows: Math.max(1, rows, rest.length) };
+  const L = { pos, levels: labels.length, labels, hasRest: rest.length > 0, rows: Math.max(1, rows, rest.length) };
+  // Then move vertices between rows (never columns) so the arrows read.
+  return untangleRows(model, L, new Set([...prev].map(([o, p]) => `${p}>${o}`)));
 }
 
 /* ---------- analyse ---------- */

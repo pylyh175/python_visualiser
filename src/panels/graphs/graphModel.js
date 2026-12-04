@@ -241,3 +241,80 @@ export function missingBanner(S, m, key) {
   const keys = m.verts.map((v) => v.key);
   return `${key} is not in ${S.graphName}.${S.vertsAttr} (keys: ${keys.length > 6 ? `${keys[0]}–${keys[keys.length - 1]}` : keys.join(', ')})`;
 }
+
+/* ---------- readable rows (2026-12-04 Dijkstra follow-up) ---------- */
+
+// Grid geometry in column widths, matching kits/graphDraw.js (COL_W 112,
+// ROW_H 76, REST_GAP 36, vertex radius 17).
+const ROW_Y = 76 / 112, REST_X = 36 / 112, CLEAR = 30 / 112;
+const ptSeg = (p, a, z) => {
+  const dx = z.x - a.x, dy = z.y - a.y, l2 = dx * dx + dy * dy || 1;
+  const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l2));
+  return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy);
+};
+const cross = (a, b, c) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+const crosses = (a, b, c, d) => cross(a, b, c) * cross(a, b, d) < 0 && cross(c, d, a) * cross(c, d, b) < 0;
+
+// Keep each vertex's column, move it between rows so that straight arrows
+// miss other vertices, cross little and never leave one vertex almost on top
+// of another; tree edges ("u>v" in `tree`) weigh more so the tree reads
+// straight. Local search from the layout's own rows; the pane is table-only
+// past 40 vertices, so the graphs here are small.
+export function untangleRows(model, L, tree = new Set()) {
+  const oids = [...L.pos.keys()];
+  if (oids.length < 3) return L;
+  const segs = [];
+  const seen = new Set();
+  for (const v of model.verts) for (const e of v.edges) {
+    if (e.to === v.oid || !L.pos.has(v.oid) || !L.pos.has(e.to)) continue;
+    const k = [v.oid, e.to].sort().join('|');
+    const t = tree.has(`${v.oid}>${e.to}`);
+    if (seen.has(k)) { if (t) segs.find((s) => s.k === k).tree = true; continue; }
+    seen.add(k);
+    segs.push({ k, a: v.oid, z: e.to, tree: t });
+  }
+  const rows = new Map(oids.map((o) => [o, L.pos.get(o).row]));
+  const xy = (o) => { const p = L.pos.get(o); return { x: p.col + (p.unreached ? REST_X : 0), y: rows.get(o) * ROW_Y }; };
+  const cost = () => {
+    const P = new Map(oids.map((o) => [o, xy(o)]));
+    let c = 0;
+    for (const s of segs) {
+      const a = P.get(s.a), z = P.get(s.z);
+      c += Math.hypot(z.x - a.x, z.y - a.y) * (s.tree ? 4 : 1);
+      for (const o of oids) if (o !== s.a && o !== s.z && ptSeg(P.get(o), a, z) < CLEAR) c += 40;   // it would have to curve round o
+    }
+    for (let i = 0; i < segs.length; i++) for (let j = i + 1; j < segs.length; j++) {
+      const s = segs[i], t = segs[j];
+      const shared = [s.a, s.z].find((o) => o === t.a || o === t.z);
+      if (!shared) { if (crosses(P.get(s.a), P.get(s.z), P.get(t.a), P.get(t.z))) c += 12; continue; }
+      // Two arrows at one vertex almost on top of each other.
+      const o = P.get(shared), p = P.get(s.a === shared ? s.z : s.a), q = P.get(t.a === shared ? t.z : t.a);
+      const ang = Math.abs(Math.atan2(p.y - o.y, p.x - o.x) - Math.atan2(q.y - o.y, q.x - o.x));
+      if (Math.min(ang, 2 * Math.PI - ang) < 0.26) c += 25;
+    }
+    return c + 4 * Math.max(...rows.values());
+  };
+  const maxRow = Math.max(L.rows, 3);
+  let best = cost();
+  for (let pass = 0; pass < 12; pass++) {
+    let moved = false;
+    for (const o of oids) {
+      const col = L.pos.get(o).col, un = !!L.pos.get(o).unreached;
+      const from = rows.get(o);
+      for (let r = 0; r <= maxRow; r++) {
+        if (r === from) continue;
+        // The slot's owner (same column) swaps rows with it.
+        const other = oids.find((x) => x !== o && rows.get(x) === r && L.pos.get(x).col === col && !!L.pos.get(x).unreached === un);
+        rows.set(o, r); if (other) rows.set(other, from);
+        const c = cost();
+        if (c < best - 1e-9) { best = c; moved = true; break; }
+        rows.set(o, from); if (other) rows.set(other, r);
+      }
+    }
+    if (!moved) break;
+  }
+  // Drop empty rows.
+  const used = [...new Set(rows.values())].sort((x, y) => x - y);
+  const pos = new Map(oids.map((o) => [o, { ...L.pos.get(o), row: used.indexOf(rows.get(o)) }]));
+  return { ...L, pos, rows: Math.max(1, used.length) };
+}
