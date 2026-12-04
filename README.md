@@ -20,11 +20,19 @@ To stop the server, close its minimized console window.
 - `index.html` — page layout only
 - `runner.py` — the Python tracer that runs inside Pyodide
 - `style.css` — all styling
-- `main.js` — application logic (editor rendering, step controls, Pyodide integration)
+- `src/main.js` — application logic (editor rendering, step controls, Pyodide integration)
+- `src/config.js` — settings and the DSA mode registry
+- `src/defaultCode.js` — the sample Python code the editor shows for each mode
 - `src/panels/panes.js` — the Output-panel pane registry: a new visualiser is one
   entry here (tab, match, render, "not found" note) plus its own pane files
-- `src/panels/traceKit.js` — the trace-reading kit every `*Facts.js` builds on:
-  structures and calls on them, snapshots, each call's own names, Python spelling
+- `src/panels/` — the general panels (`output`, `variables`, `recursion`,
+  `displayOptions`) at the top, and one folder per family of visualisers, matching
+  the mode menu: `sorting/`, `two-pointers/`, `dp/`, `linear/` (stack, queues,
+  linked list), `hashing/`, `trees/`, `heaps/`. A visualiser is a pane file
+  (drawing) plus its `*Facts.js` (reads the trace, no DOM).
+- `src/panels/kits/` — helpers shared across families; `traceKit.js` is the
+  trace-reading kit every `*Facts.js` builds on: structures and calls on them,
+  snapshots, each call's own names, Python spelling
 - `start.bat` — starts the local web server and opens the browser
 
 ## Features
