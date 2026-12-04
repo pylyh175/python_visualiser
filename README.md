@@ -28,11 +28,13 @@ To stop the server, close its minimized console window.
 - `src/panels/` — the general panels (`output`, `variables`, `recursion`,
   `displayOptions`) at the top, and one folder per family of visualisers, matching
   the mode menu: `sorting/`, `two-pointers/`, `dp/`, `linear/` (stack, queues,
-  linked list), `hashing/`, `trees/`, `heaps/`. A visualiser is a pane file
+  linked list), `hashing/`, `trees/`, `heaps/`, `graphs/` (BFS, DFS, and their
+  shared `graphModel.js`). A visualiser is a pane file
   (drawing) plus its `*Facts.js` (reads the trace, no DOM).
 - `src/panels/kits/` — helpers shared across families; `traceKit.js` is the
   trace-reading kit every `*Facts.js` builds on: structures and calls on them,
-  snapshots, each call's own names, Python spelling
+  snapshots, each call's own names, Python spelling; `graphDraw.js` is the SVG graph the
+  BFS and DFS panes share
 - `start.bat` — starts the local web server and opens the browser
 
 ## Features
@@ -367,6 +369,22 @@ To stop the server, close its minimized console window.
   in an O(V + E) summary. Click a vertex to jump to where it was discovered
   (again: served), an edge to where it was checked; − / Fit / + zoom — see
   `docs/superpowers/specs/2026-12-04-bfs-visualiser-design.md`.
+- **DFS** (Graphs) — the same graph drawing, in columns by DFS-tree depth
+  from the first run. Recursive DFS: each `dfs_visit` frame is a box in the
+  call-stack strip (with its edge progress), vertices are not visited / on
+  the call stack (amber) / finished (teal) / being visited (white ring),
+  and every vertex gets a `d/f` badge as the clock ticks, while a timeline
+  grows like brackets: `(A (B (C (D D) C) B) (E (F F) E) A)`. The pane
+  classifies each edge when it is checked and the colour stays: tree
+  green, back red (a cycle, named in the caption), forward blue, cross grey
+  dotted; `edge.kind` in the code is checked against it. Every finish says
+  where DFS goes back to and the next edge there; a dead end says so.
+  `dfs_all()` builds a forest (each root ringed), `path_to` compares the
+  DFS path with the shortest one (drawn faint: DFS does not find shortest
+  paths). Rules: each vertex entered once, times nest, `kind` agrees. The
+  classic bug — `visited` set on the way out — turns rule 1 red and the
+  runaway recursion is stopped by the tracer with a banner naming the
+  cause — see `docs/superpowers/specs/2026-12-04-dfs-visualiser-design.md`.
 
 ## How it works
 
