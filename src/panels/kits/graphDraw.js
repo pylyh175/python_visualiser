@@ -1,12 +1,12 @@
-/* ═══════════════ Graph drawing kit (2026-12-04 BFS / DFS designs) ═══════════════
-   The SVG graph shared by the BFS and DFS panes: vertices at fixed column /
+/* ═══════════════ Graph drawing kit (2026-12-04 BFS / DFS / Dijkstra designs) ═══════════════
+   The SVG graph shared by the BFS, DFS and Dijkstra panes: vertices at fixed column /
    row slots ("not reached" ones apart), arrows always, opposite pairs and
    non-adjacent columns curved, self-loops as loops, weight labels, d= or d/f
    badges, a start ring, − / Fit / + zoom, a table-only view for big graphs,
    and click-to-jump. Each pane passes an options object G:
 
      id          marker-id prefix, unique per pane (both SVGs live in the DOM)
-     colLabel    (c) → text of column c's label
+     colLabel    (c, out) → text of column c's label
      colNote     (out) → the note under the labels ("columns: …")
      badgeText   (value) → text of a vertex badge
      vertexTitle (vertex, out) → hover text
@@ -154,7 +154,7 @@ function fitScale(v, W, H) {
 function edgeGeom(a, b, curved) {
   if (a === b) {
     const { x, y } = a;
-    return { d: `M ${x - 9} ${y - R + 3} C ${x - 34} ${y - R - 40}, ${x + 34} ${y - R - 40}, ${x + 9} ${y - R + 3}`, mx: x, my: y - R - 30 };
+    return { d: `M ${x - 9} ${y - R + 3} C ${x - 34} ${y - R - 40}, ${x + 34} ${y - R - 40}, ${x + 9} ${y - R + 3}`, mx: x, my: y - R - 30, at: () => [x, y - R - 30] };
   }
   const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1;
   const nx = -dy / len, ny = dx / len;
@@ -163,7 +163,11 @@ function edgeGeom(a, b, curved) {
   const toward = (p, tx, ty, r) => { const ux = tx - p.x, uy = ty - p.y, l = Math.hypot(ux, uy) || 1; return [p.x + (ux / l) * r, p.y + (uy / l) * r]; };
   const [x1, y1] = toward(a, cx, cy, R + 1);
   const [x2, y2] = toward(b, cx, cy, R + 3);
-  return { d: curved ? `M ${x1} ${y1} Q ${cx} ${cy} ${x2} ${y2}` : `M ${x1} ${y1} L ${x2} ${y2}`, mx: 0.25 * x1 + 0.5 * cx + 0.25 * x2, my: 0.25 * y1 + 0.5 * cy + 0.25 * y2 };
+  // at(t): a point along the arrow (a weight label slides along it to dodge another).
+  const at = (t) => (curved
+    ? [(1 - t) ** 2 * x1 + 2 * (1 - t) * t * cx + t * t * x2, (1 - t) ** 2 * y1 + 2 * (1 - t) * t * cy + t * t * y2]
+    : [x1 + (x2 - x1) * t, y1 + (y2 - y1) * t]);
+  return { d: curved ? `M ${x1} ${y1} Q ${cx} ${cy} ${x2} ${y2}` : `M ${x1} ${y1} L ${x2} ${y2}`, mx: 0.25 * x1 + 0.5 * cx + 0.25 * x2, my: 0.25 * y1 + 0.5 * cy + 0.25 * y2, at };
 }
 
 export function drawGraph(v, out) {
@@ -192,7 +196,7 @@ export function drawGraph(v, out) {
   const L = out.layout;
   const dim = out.dimCols ? ' bfs-col-dim' : '';
   const ch = [];
-  for (let c = 0; c < L.levels; c++) ch.push(`<text class="bfs-col${dim}" x="${PAD + c * COL_W}" y="14" text-anchor="middle">${esc(G.colLabel(c))}</text>`);
+  for (let c = 0; c < L.levels; c++) ch.push(`<text class="bfs-col${dim}" x="${PAD + c * COL_W}" y="14" text-anchor="middle">${esc(G.colLabel(c, out))}</text>`);
   if (L.hasRest) {
     const x = PAD + L.levels * COL_W + REST_GAP;
     ch.push(`<line class="bfs-rest-line" x1="${x - REST_GAP / 2 - COL_W / 2 + 6}" y1="4" x2="${x - REST_GAP / 2 - COL_W / 2 + 6}" y2="${P.H - 6}"/>`);
@@ -205,6 +209,8 @@ export function drawGraph(v, out) {
   const pairs = new Set();
   for (const vx of m.verts) for (const e of vx.edges) pairs.add(`${vx.oid}>${e.to}`);
   const seenE = new Set(), seenL = new Set();
+  const placed = [];   // weight labels drawn so far: a new one must not sit on one
+  const LABEL_T = [0.5, 0.36, 0.64, 0.26, 0.74];
   for (const vx of m.verts) {
     const a = P.pos.get(vx.oid);
     if (!a) continue;
@@ -225,7 +231,11 @@ export function drawGraph(v, out) {
         seenL.add(e.id);
         let tx = v.labelEls.get(e.id);
         if (!tx) { tx = svgEl('text', { class: 'bfs-w', 'text-anchor': 'middle' }); v.gLabels.appendChild(tx); v.labelEls.set(e.id, tx); }
-        tx.setAttribute('x', g.mx); tx.setAttribute('y', g.my - 3); tx.textContent = String(e.w);
+        const wTxt = String(e.w);
+        const clash = ([x, y]) => placed.some((q) => Math.abs(q.x - x) < (q.w + wTxt.length * 6) / 2 + 3 && Math.abs(q.y - y) < 12);
+        const [lx, ly] = LABEL_T.map((t) => g.at(t)).find((pt) => !clash(pt)) || [g.mx, g.my];
+        placed.push({ x: lx, y: ly, w: wTxt.length * 6 });
+        tx.setAttribute('x', lx); tx.setAttribute('y', ly - 3); tx.textContent = wTxt;
       }
     }
   }
