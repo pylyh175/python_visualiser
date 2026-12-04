@@ -8056,8 +8056,18 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
    badges; discovery edges green, the checked edge amber, skipped dashed. The
    queue strip, visit order and vertex table sit beside it. */
 .graph-pane {
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
   position: relative;
+}
+
+/* A short pane scrolls instead of squeezing the graph (or the caption) to a sliver. */
+.graph-pane > * {
+  flex-shrink: 0;
+}
+
+.graph-pane .bst-main {
+  min-height: 260px;
 }
 
 .bfs-graphbox .st-zoom {
@@ -8118,7 +8128,7 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
   stroke-width: 3.6;
 }
 
-.bfs-head {
+.bfs-head-plain {
   fill: #4b5563;
 }
 
@@ -8445,6 +8455,206 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
 
 .bfs-sw-skip {
   border-top: 3px dashed #9ca3af;
+}
+
+/* ── DFS pane (2026-12-04 DFS design) ──
+   The BFS pane's graph (kits/graphDraw.js) with DFS states: on the call stack
+   (amber) and finished (teal); edges keep their kind — tree green, back red,
+   forward blue, cross grey dotted; a path walk white, the shorter route
+   faint. The call-stack strip and the bracket timeline sit above. */
+.bfs-active .bfs-dot {
+  fill: rgba(245, 158, 11, 0.24);
+  stroke: #f59e0b;
+}
+
+.bfs-active .bfs-key {
+  fill: #fde68a;
+}
+
+.bfs-finished .bfs-dot {
+  fill: rgba(45, 212, 191, 0.22);
+  stroke: #2dd4bf;
+}
+
+.bfs-finished .bfs-key {
+  fill: #99f6e4;
+}
+
+.bfs-dupv .bfs-dot {
+  stroke: #ef4444;
+  stroke-width: 3.4;
+}
+
+.bfs-edge-back {
+  stroke: #f87171;
+  stroke-width: 2.6;
+}
+
+.bfs-edge-forward {
+  stroke: #60a5fa;
+  stroke-width: 2.6;
+}
+
+.bfs-edge-cross {
+  stroke: #9ca3af;
+  stroke-width: 2.4;
+  stroke-dasharray: 2 4;
+}
+
+.bfs-edge-route {
+  stroke: #f9fafb;
+  stroke-width: 3.6;
+}
+
+.bfs-edge-short {
+  stroke: #93c5fd;
+  stroke-width: 6;
+  stroke-dasharray: 8 6;
+  opacity: 0.45;
+}
+
+.bfs-head-back {
+  fill: #f87171;
+}
+
+.bfs-head-forward {
+  fill: #60a5fa;
+}
+
+.bfs-head-cross {
+  fill: #9ca3af;
+}
+
+.bfs-head-route {
+  fill: #f9fafb;
+}
+
+.bfs-head-short {
+  fill: #93c5fd;
+}
+
+/* One more table column than BFS (discovered and finished). */
+#dfsBody .bfs-side {
+  width: 400px;
+}
+
+.dfs-srow {
+  padding-bottom: 4px;
+}
+
+.dfs-stack {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px;
+}
+
+.dfs-fr {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 30px;
+  padding: 1px 5px;
+  border: 1px solid #f59e0b;
+  border-radius: 4px;
+  background: rgba(245, 158, 11, 0.14);
+}
+
+.dfs-fr b {
+  color: #fde68a;
+}
+
+.dfs-fr i {
+  font-style: normal;
+  font-size: 10px;
+  color: #d1d5db;
+}
+
+.dfs-fr-top {
+  border: 2px solid #f9fafb;
+}
+
+.dfs-sep,
+.dfs-fold {
+  color: #6b7280;
+}
+
+.dfs-fold {
+  font-size: 11px;
+  padding: 0 4px;
+}
+
+.dfs-tl {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+
+.dfs-open {
+  color: #fde68a;
+}
+
+.dfs-close {
+  color: #99f6e4;
+}
+
+.dfs-tl-new {
+  text-decoration: underline;
+}
+
+.dfs-ek-tree {
+  color: #34d399;
+}
+
+.dfs-ek-back {
+  color: #f87171;
+}
+
+.dfs-ek-forward {
+  color: #60a5fa;
+}
+
+.dfs-ek-cross {
+  color: #9ca3af;
+  text-decoration: underline dotted;
+}
+
+.dfs-k b {
+  color: inherit;
+}
+
+.dfs-k-tree {
+  color: #34d399;
+}
+
+.dfs-k-back {
+  color: #f87171;
+}
+
+.dfs-k-forward {
+  color: #60a5fa;
+}
+
+.dfs-k-cross {
+  color: #9ca3af;
+}
+
+.dfs-sw-back,
+.dfs-sw-forward,
+.dfs-sw-cross {
+  height: 0;
+  border-radius: 0;
+  border: none;
+  border-top: 3px solid #f87171;
+  background: transparent;
+}
+
+.dfs-sw-forward {
+  border-top-color: #60a5fa;
+}
+
+.dfs-sw-cross {
+  border-top: 3px dotted #9ca3af;
 }
 
 @media (prefers-reduced-motion: reduce) {
