@@ -7,13 +7,13 @@ import { renderEditor } from '../editor/render.js';
 import { ensureStepVisible } from '../navigation/steps.js';
 import { dsaFamily } from '../config.js';
 import { renderVars } from './variables.js';
-import { engagePointerPane, detectTwoPointers, clearDetectCache } from './twoPointers.js';
-import { detectPalindrome } from './palindrome.js';
-import { sortFor } from './sorts.js';
-import { engageSortPane } from './sortPane.js';
-import { dpFor } from './dps.js';
-import { engageDpPane } from './dpPane.js';
-import { hideOutTabsAll } from './shared.js';
+import { engagePointerPane, detectTwoPointers, clearDetectCache } from './two-pointers/twoPointers.js';
+import { detectPalindrome } from './two-pointers/palindrome.js';
+import { sortFor } from './sorting/sorts.js';
+import { engageSortPane } from './sorting/sortPane.js';
+import { dpFor } from './dp/dps.js';
+import { engageDpPane } from './dp/dpPane.js';
+import { hideOutTabsAll } from './kits/shared.js';
 import { PANES, paneFor } from './panes.js';
 
 // Master render: editor mirror, playback controls, all output-panel bodies.

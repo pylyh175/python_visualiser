@@ -9,8 +9,8 @@ import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { DSA_DEFAULT_CODE } from '../src/defaultCode.js';
 import { dsaEntryById } from '../src/config.js';
-import { SORTS, sortFor } from '../src/panels/sorts.js';
-import { checkFrame, TAGS, isSorted } from '../src/panels/sortFacts.js';
+import { SORTS, sortFor } from '../src/panels/sorting/sorts.js';
+import { checkFrame, TAGS, isSorted } from '../src/panels/kits/sortFacts.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const py = `

@@ -11,10 +11,10 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { DSA_DEFAULT_CODE } from '../src/defaultCode.js';
-import { scan as scanTim, analyse } from '../src/panels/timFacts.js';
-import { scan as scanInsertion } from '../src/panels/insertionFacts.js';
-import { SORTS } from '../src/panels/sorts.js';
-import { checkFrame } from '../src/panels/sortFacts.js';
+import { scan as scanTim, analyse } from '../src/panels/sorting/timFacts.js';
+import { scan as scanInsertion } from '../src/panels/sorting/insertionFacts.js';
+import { SORTS } from '../src/panels/sorting/sorts.js';
+import { checkFrame } from '../src/panels/kits/sortFacts.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const py = `

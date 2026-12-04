@@ -16,8 +16,8 @@ import { state } from '../state.js';
 import { els } from '../dom.js';
 import { TREE_NODE_CAP, TREE_SVG_CAP } from '../config.js';
 import { escapeHtml, treeValue } from '../utils.js';
-import { layoutTree } from './treeLayout.js';
-import { animMs, requestRender } from './pointerKit.js';
+import { layoutTree } from './kits/treeLayout.js';
+import { animMs, requestRender } from './kits/pointerKit.js';
 import { vizScale } from '../viewportClass.js';
 
 const SVGNS = 'http://www.w3.org/2000/svg';

@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { DSA_DEFAULT_CODE } from '../src/defaultCode.js';
-import { analyse, frameAt, heapFound } from '../src/panels/bheapFacts.js';
+import { analyse, frameAt, heapFound } from '../src/panels/heaps/bheapFacts.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const py = `

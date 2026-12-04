@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { DSA_DEFAULT_CODE } from '../src/defaultCode.js';
-import { scanBubble, analyse, tailSettled } from '../src/panels/bubbleFacts.js';
+import { scanBubble, analyse, tailSettled } from '../src/panels/sorting/bubbleFacts.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const py = `

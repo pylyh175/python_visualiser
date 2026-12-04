@@ -13,11 +13,11 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { DSA_DEFAULT_CODE } from '../src/defaultCode.js';
-import { scan as scan01, analyse } from '../src/panels/k01Facts.js';
-import { scan as scanKnap } from '../src/panels/knapFacts.js';
-import { scan as scanCoin } from '../src/panels/coinFacts.js';
-import { checkFrame } from '../src/panels/dpFacts.js';
-import { SORTS } from '../src/panels/sorts.js';
+import { scan as scan01, analyse } from '../src/panels/dp/k01Facts.js';
+import { scan as scanKnap } from '../src/panels/dp/knapFacts.js';
+import { scan as scanCoin } from '../src/panels/dp/coinFacts.js';
+import { checkFrame } from '../src/panels/dp/dpFacts.js';
+import { SORTS } from '../src/panels/sorting/sorts.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const py = `
