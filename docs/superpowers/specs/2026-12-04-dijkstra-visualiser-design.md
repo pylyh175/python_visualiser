@@ -58,7 +58,20 @@ distances share a column, one row each. Rows by the shortest-path tree, as
 DFS: the first child (in serve order) keeps its parent's row, later children
 take the next free row (A–C–B–D on row 0, E–F below). Computed by the pane's
 own Dijkstra on the final graph; fixed for the program run; never reached
-vertices apart. Weight labels that would sit on another label slide along
+vertices apart.
+
+Follow-up (same day, after a screenshot showed the arrows too dense): rows
+are then rearranged — columns never move — by `untangleRows` in
+`graphModel.js`, a local search that moves vertices between rows (swapping
+within a column) so straight arrows miss other vertices, cross little, and
+no two arrows at a vertex lie almost on top of each other; tree edges weigh
+more so the shortest-path tree reads straight. The sample graph becomes a
+zig-zag over three rows (B on top; A, E in the middle; C, D, F below). The
+Dijkstra pane also sets `routeAround` in the shared kit: an arrow is
+straight unless a vertex is in its way (or the opposite arrow exists), and
+then bends away from that vertex. BFS and DFS keep their agreed layouts.
+
+Weight labels that would sit on another label slide along
 their own edge (shared kit, so BFS / DFS with weights get it too).
 
 ## Pane parts (Q3, Q4, Q12)
