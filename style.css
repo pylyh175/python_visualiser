@@ -137,6 +137,19 @@ main {
   gap: 6px;
 }
 
+/* Keyword intro under the app (SEO): quiet, and only as tall as its text. */
+#siteAbout {
+  flex-shrink: 0;
+  padding: 0 16px 6px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+#siteAbout p {
+  margin: 0;
+}
+
 /* ---------- left: editor ---------- */
 /* #left must NOT clip: the hierarchical DSA menus are absolutely positioned
    inside the editor column and have to escape it to the right when the editor
