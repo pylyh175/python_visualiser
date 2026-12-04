@@ -52,6 +52,8 @@ import { renderBfsPanel, bfsFound } from './graphs/bfs.js';
 import { NEEDS as BFS_NEEDS } from './graphs/bfsFacts.js';
 import { renderDfsPanel, dfsFound } from './graphs/dfs.js';
 import { NEEDS as DFS_NEEDS } from './graphs/dfsFacts.js';
+import { renderDijkstraPanel, dijkstraFound } from './graphs/dijkstra.js';
+import { NEEDS as DIJKSTRA_NEEDS } from './graphs/dijkstraFacts.js';
 
 const fam = (f) => (mode) => dsaFamily(mode) === f;
 const REVERSE = 'two-pointers.reverse-array-string';
@@ -112,6 +114,8 @@ export const PANES = [
     note: [bfsFound, BFS_NEEDS] },
   { tab: 'dfs', label: 'DFS', tabEl: 'tabDfs', bodyEl: 'dfsBody', render: renderDfsPanel, match: (m) => m === 'graph.dfs', cls: 'graph-pane',
     note: [dfsFound, DFS_NEEDS] },
+  { tab: 'dijkstra', label: 'Dijkstra', tabEl: 'tabDijkstra', bodyEl: 'dijkstraBody', render: renderDijkstraPanel, match: (m) => m === 'graph.dijkstra', cls: 'graph-pane',
+    note: [dijkstraFound, DIJKSTRA_NEEDS] },
 ];
 
 // The pane for a DSA mode, or undefined (plain output, no tab bar).
