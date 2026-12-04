@@ -609,6 +609,10 @@ def __viz_run(code):
                     node["items"].append([k, __viz_mem_same_list(v, depth, mem)])
                 elif type(v) is dict and v and all(type(x) is type(value) for x in v.values()):
                     node["items"].append([k, __viz_mem_same_list(v, depth, mem)])   # {letter: node}
+                elif type(v) is list and v and all(__viz_links_back(x, type(value)) for x in v):
+                    # Vertex.edges = [Edge(u, v), …] with Edge.v a Vertex: the
+                    # graph form of a same-class link (2026-12-04 BFS design).
+                    node["items"].append([k, __viz_mem_same_list(v, depth, mem)])
                 else:
                     node["items"].append([k, __viz_mem_node(v, depth + 1, mem)])
         if n > MEM_MAX_ITEMS:
@@ -637,6 +641,12 @@ def __viz_run(code):
                 node["items"].append({"more": len(lst) - MEM_MAX_ITEMS})
         mem["nodes"][str(oid)] = node
         return {"ref": oid}
+
+    def __viz_links_back(x, owner_cls):
+        # An edge-like instance: some attribute is an instance of the owner.
+        d = getattr(x, "__dict__", None)
+        return type(d) is dict and type(x) is not owner_cls \
+            and any(type(a) is owner_cls for a in d.values())
 
     def __viz_chain_len(v, attr):
         # Nodes left in a chain cut by MEM_MAX_LINKED (cycle-safe, bounded).
