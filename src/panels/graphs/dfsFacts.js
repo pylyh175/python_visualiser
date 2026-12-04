@@ -15,7 +15,7 @@
 import {
   CUR_NAMES, NB_NAMES, PATH_NAMES, WALK_NAMES,
   esc, b, plural, keyText, merge, refOid, findSchema, modelOf, rootsOf, top, argOf,
-  TEXT_ONLY_OVER, buildNoteOf, buildCaption, trackPath, missingBanner,
+  TEXT_ONLY_OVER, buildNoteOf, buildCaption, trackPath, missingBanner, shortest,
 } from './graphModel.js';
 
 export const NEEDS = 'No graph found — needs a class whose dict of vertices holds Vertex objects, each with a list of edges (Edge objects with a target vertex).';
@@ -120,20 +120,6 @@ function dfsLayout(model, startOid) {
   const rest = model.verts.map((v) => v.oid).filter((o) => !pos.has(o));
   for (const [r, o] of rest.entries()) pos.set(o, { col: maxD + 1, row: r, unreached: true });
   return { pos, levels: maxD + 1, hasRest: rest.length > 0, rows: Math.max(1, rows, rest.length) };
-}
-
-// Fewest-edges route from a to z (for the path_to comparison, Q12), or null.
-function shortest(model, a, z) {
-  const prev = new Map([[a, null]]);
-  const q = [a];
-  for (let k = 0; k < q.length; k++) {
-    if (q[k] === z) break;
-    for (const e of model.byOid.get(q[k])?.edges || []) if (!prev.has(e.to)) { prev.set(e.to, q[k]); q.push(e.to); }
-  }
-  if (!prev.has(z)) return null;
-  const route = [];
-  for (let o = z; o !== null; o = prev.get(o)) route.unshift(o);
-  return route;
 }
 
 /* ---------- analyse ---------- */

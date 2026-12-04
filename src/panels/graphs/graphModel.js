@@ -222,6 +222,20 @@ export function trackPath(ps, st, model, i) {
   return { call, path: ps.path, walk: ps.walk, event: ps.event, target: keyText(call.arg), done: call.end === i, ret: call.ret };
 }
 
+// Fewest-edges route from a to z (for the path_to comparison, Q12), or null.
+export function shortest(model, a, z) {
+  const prev = new Map([[a, null]]);
+  const q = [a];
+  for (let k = 0; k < q.length; k++) {
+    if (q[k] === z) break;
+    for (const e of model.byOid.get(q[k])?.edges || []) if (!prev.has(e.to)) { prev.set(e.to, q[k]); q.push(e.to); }
+  }
+  if (!prev.has(z)) return null;
+  const route = [];
+  for (let o = z; o !== null; o = prev.get(o)) route.unshift(o);
+  return route;
+}
+
 // "Z is not in g.vertices (keys: A–H)".
 export function missingBanner(S, m, key) {
   const keys = m.verts.map((v) => v.key);
