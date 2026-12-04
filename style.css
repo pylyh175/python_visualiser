@@ -8657,6 +8657,78 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
   border-top: 3px dotted #9ca3af;
 }
 
+/* ── Dijkstra pane (2026-12-04 Dijkstra design) ──
+   The BFS / DFS graph with a dashed badge while a distance is tentative and
+   a solid one once served; the old way to an improved vertex grey dashed;
+   the priority queue as its array row and a small binary tree, the cells a
+   swap moves lit in both. */
+#dijkstraBody .bfs-side {
+  width: 400px;
+}
+
+.dj-tent .bfs-badge rect {
+  stroke: #f59e0b;
+  stroke-dasharray: 3 2;
+}
+
+#dijkstraBody .bfs-served .bfs-badge rect {
+  stroke: #2dd4bf;
+}
+
+.bfs-edge-dropped {
+  stroke: #9ca3af;
+  stroke-width: 2.4;
+  stroke-dasharray: 4 4;
+}
+
+.dj-hrow {
+  align-items: center;
+}
+
+.bfs-qc.dj-hl {
+  border: 2px solid #f9fafb;
+  background: rgba(245, 158, 11, 0.32);
+}
+
+.dj-tree {
+  flex: none;
+  margin: 0 6px;
+}
+
+.dj-tree line {
+  stroke: #4b5563;
+  stroke-width: 1.4;
+}
+
+.dj-tree rect {
+  fill: rgba(245, 158, 11, 0.14);
+  stroke: #f59e0b;
+}
+
+.dj-tree text {
+  fill: #d1d5db;
+  font: 10px var(--mono);
+}
+
+.dj-tree .dj-tk {
+  fill: #fde68a;
+  font-weight: 700;
+}
+
+.dj-tn {
+  transition: transform var(--tp-anim, 200ms);
+}
+
+.dj-tn.dj-hl rect {
+  fill: rgba(245, 158, 11, 0.4);
+  stroke: #f9fafb;
+  stroke-width: 2;
+}
+
+.dj-sw-tent {
+  border-style: dashed;
+}
+
 @media (prefers-reduced-motion: reduce) {
 
   .bfs-edge,
