@@ -64,8 +64,8 @@ export const DSA_MODES = [
     ]
   },
   {
-    id: 'graph', label: 'Graphs', status: 'planned', subModes: [
-      { id: 'graph.bfs', label: 'BFS', status: 'planned' },
+    id: 'graph', label: 'Graphs', status: 'ready', subModes: [
+      { id: 'graph.bfs', label: 'BFS', status: 'ready' },
       { id: 'graph.dfs', label: 'DFS', status: 'planned' },
       { id: 'graph.dijkstra', label: 'Dijkstra', status: 'planned' },
       { id: 'graph.kahns', label: 'Kahns', status: 'planned' },

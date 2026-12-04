@@ -48,6 +48,8 @@ import { SORTS } from './sorting/sorts.js';
 import { renderSortPane, sortIds } from './sorting/sortPane.js';
 import { DPS } from './dp/dps.js';
 import { renderDpPane, dpIds } from './dp/dpPane.js';
+import { renderBfsPanel, bfsFound } from './graphs/bfs.js';
+import { NEEDS as BFS_NEEDS } from './graphs/bfsFacts.js';
 
 const fam = (f) => (mode) => dsaFamily(mode) === f;
 const REVERSE = 'two-pointers.reverse-array-string';
@@ -104,6 +106,8 @@ export const PANES = [
     note: [suffixTreeVizFound, SUFFIX_TREE_NEEDS] },
   { tab: 'bheap', label: 'Binary Heap', tabEl: 'tabBheap', bodyEl: 'bheapBody', render: renderBheapPanel, match: fam('binary-heap'),
     note: [bheapFound, 'No binary heap found — needs a class with a list attribute such as heap.'] },
+  { tab: 'bfs', label: 'BFS', tabEl: 'tabBfs', bodyEl: 'bfsBody', render: renderBfsPanel, match: (m) => m === 'graph.bfs', cls: 'graph-pane',
+    note: [bfsFound, BFS_NEEDS] },
 ];
 
 // The pane for a DSA mode, or undefined (plain output, no tab bar).
