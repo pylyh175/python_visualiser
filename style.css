@@ -8953,7 +8953,8 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
 
 /* The weights decide everything here: bigger, with a dark rim over the lines. */
 #primBody .bfs-w,
-#kruskalBody .bfs-w {
+#kruskalBody .bfs-w,
+#floydBody .bfs-w {
   font: 700 12px var(--mono);
   paint-order: stroke;
   stroke: #111827;
@@ -8999,8 +9000,9 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
   border-top: 2px dashed #d97706;
 }
 
-/* All four rules on one line at the default pane width. */
-#primBody .rb-rule {
+/* All the rules on one line at the default pane width. */
+#primBody .rb-rule,
+#floydBody .rb-rule {
   font-size: 10.5px;
   padding: 1px 6px;
 }
@@ -9067,17 +9069,17 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
 }
 
 /* Keep its own colours: the app's button hover is for light buttons. */
-#kruskalBody .kr-cell-wait:hover,
-#kruskalBody .kr-cell-skip:hover,
-#kruskalBody .kr-cell-rest:hover {
+.kr-strip .kr-cell-wait:hover,
+.kr-strip .kr-cell-skip:hover,
+.kr-strip .kr-cell-rest:hover {
   background: rgba(156, 163, 175, 0.18);
 }
 
-#kruskalBody .kr-cell-taken:hover {
+.kr-strip .kr-cell-taken:hover {
   background: rgba(52, 211, 153, 0.3);
 }
 
-#kruskalBody .kr-cell-now:hover {
+.kr-strip .kr-cell-now:hover {
   background: rgba(251, 191, 36, 0.3);
 }
 
@@ -9231,6 +9233,229 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
 .kr-sw-rest {
   width: 22px;
   border-top: 2px dashed #6b7280;
+}
+
+/* ── Floyd-Warshall pane (2026-12-07 Floyd-Warshall design) ──
+   The shared graph beside the code's two tables. One colour per part of a
+   check, the same in the graph, the tables and the caption: the first half
+   u → k blue, the second half k → v purple, the cell in question amber. */
+#floydBody {
+  --fw-a: #60a5fa;
+  --fw-z: #c084fc;
+  --fw-t: #fbbf24;
+  --fw-new: #34d399;
+}
+
+#floydBody .bfs-side {
+  width: auto;
+  max-width: 55%;
+}
+
+/* Both fit whole, one above the other: the pane scrolls. */
+#floydBody .bst-main.bst-narrow {
+  min-height: 500px;
+}
+
+#floydBody .bst-narrow .bfs-side {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  max-width: none;
+  max-height: none;
+}
+
+#floydBody .bfs-table {
+  width: auto;
+  font-size: 11px;
+  margin-bottom: 5px;
+}
+
+#floydBody .bfs-table caption {
+  color: #e5e7eb;
+  font-weight: 700;
+  text-align: left;
+  white-space: nowrap;
+  padding-bottom: 2px;
+}
+
+#floydBody .bfs-table caption span {
+  font-weight: 400;
+}
+
+#floydBody .bfs-table th,
+#floydBody .bfs-table td {
+  min-width: 40px;
+  height: 17px;
+  padding: 0;
+  line-height: 1.2;
+  border: 1px solid #1f2937;
+  text-align: center;
+}
+
+#floydBody .bfs-table th:first-child {
+  min-width: 20px;
+}
+
+#floydBody .bfs-table td button {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 1px 3px;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+#floydBody .bfs-table td button:hover {
+  background: rgba(156, 163, 175, 0.18);
+}
+
+#floydBody .fw-inf {
+  color: #6b7280;
+}
+
+#floydBody .fw-band {
+  background: rgba(156, 163, 175, 0.12);
+}
+
+#floydBody .fw-won {
+  background: rgba(52, 211, 153, 0.14);
+  color: #6ee7b7;
+}
+
+#floydBody .bfs-table .fw-a {
+  background: rgba(96, 165, 250, 0.3);
+  box-shadow: inset 0 0 0 2px var(--fw-a);
+}
+
+#floydBody .bfs-table .fw-z {
+  background: rgba(192, 132, 252, 0.3);
+  box-shadow: inset 0 0 0 2px var(--fw-z);
+}
+
+#floydBody .bfs-table .fw-t {
+  background: rgba(251, 191, 36, 0.24);
+  box-shadow: inset 0 0 0 2px var(--fw-t);
+}
+
+#floydBody .bfs-table .fw-new {
+  background: rgba(52, 211, 153, 0.3);
+  box-shadow: inset 0 0 0 2px var(--fw-new);
+  color: #ecfdf5;
+  font-weight: 700;
+}
+
+#floydBody .bfs-table .fw-dim {
+  background: rgba(156, 163, 175, 0.12);
+  box-shadow: inset 0 0 0 1px var(--fw-t);
+}
+
+#floydBody .bfs-table .fw-neg {
+  background: rgba(239, 68, 68, 0.3);
+  color: #fecaca;
+  font-weight: 700;
+}
+
+.fw-ca {
+  color: #60a5fa;
+  font-weight: 700;
+}
+
+.fw-cz {
+  color: #c084fc;
+  font-weight: 700;
+}
+
+.bfs-edge-half1 {
+  stroke: #60a5fa;
+  stroke-width: 3.6;
+}
+
+.bfs-edge-half2 {
+  stroke: #c084fc;
+  stroke-width: 3.6;
+}
+
+.bfs-edge-cur {
+  stroke: #9ca3af;
+  stroke-width: 2.4;
+  stroke-dasharray: 6 5;
+}
+
+.bfs-head-half1 {
+  fill: #60a5fa;
+}
+
+.bfs-head-half2 {
+  fill: #c084fc;
+}
+
+#floydBody .fw-stop .bfs-dot {
+  fill: rgba(45, 212, 191, 0.22);
+  stroke: #2dd4bf;
+}
+
+#floydBody .fw-k .bfs-dot {
+  fill: rgba(245, 158, 11, 0.24);
+  stroke: #f59e0b;
+}
+
+#floydBody .fw-k .bfs-ring {
+  stroke: #f59e0b;
+}
+
+#floydBody .bfs-g-verts .fw-end .bfs-dot {
+  stroke: #f9fafb;
+  stroke-width: 3;
+}
+
+#floydBody .bfs-onpath .bfs-dot {
+  stroke: #f9fafb;
+}
+
+.fw-sw-k,
+.fw-sw-stop {
+  border-radius: 50%;
+  border-color: #f59e0b;
+  background: rgba(245, 158, 11, 0.24);
+}
+
+.fw-sw-stop {
+  border-color: #2dd4bf;
+  background: rgba(45, 212, 191, 0.22);
+}
+
+.fw-sw-a,
+.fw-sw-z {
+  border-color: #60a5fa;
+  background: rgba(96, 165, 250, 0.5);
+}
+
+.fw-sw-z {
+  border-color: #c084fc;
+  background: rgba(192, 132, 252, 0.5);
+}
+
+.fw-sw-cur {
+  width: 22px;
+  height: 0;
+  border-radius: 0;
+  border: none;
+  border-top: 2px dashed #9ca3af;
+  background: transparent;
+}
+
+.fw-sw-t {
+  border-color: #fbbf24;
+  background: rgba(251, 191, 36, 0.24);
+}
+
+.fw-sw-new {
+  border-color: #34d399;
+  background: rgba(52, 211, 153, 0.3);
 }
 
 @media (prefers-reduced-motion: reduce) {
