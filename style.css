@@ -8931,12 +8931,12 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
 }
 
 .bfs-g-halo circle {
-  fill: #2dd4bf;
+  fill: var(--halo, #2dd4bf);
 }
 
 .bfs-g-halo path {
   fill: none;
-  stroke: #2dd4bf;
+  stroke: var(--halo, #2dd4bf);
   stroke-width: 34;
 }
 
@@ -8952,7 +8952,8 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
 }
 
 /* The weights decide everything here: bigger, with a dark rim over the lines. */
-#primBody .bfs-w {
+#primBody .bfs-w,
+#kruskalBody .bfs-w {
   font: 700 12px var(--mono);
   paint-order: stroke;
   stroke: #111827;
@@ -8962,7 +8963,8 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
   transform: translateY(3px);
 }
 
-#primBody .bfs-w-gone {
+#primBody .bfs-w-gone,
+#kruskalBody .bfs-w-gone {
   fill: #9ca3af;
   font-weight: 400;
 }
@@ -9001,6 +9003,234 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
 #primBody .rb-rule {
   font-size: 10.5px;
   padding: 1px 6px;
+}
+
+/* ── Kruskal pane (2026-12-07 Kruskal design) ──
+   The shared graph, undirected: every tree of the forest in a colour of its
+   own (kr-c0 … kr-c4), the same one in the union-find at the side. */
+.kr-c0 {
+  --halo: #38bdf8;
+}
+
+.kr-c1 {
+  --halo: #a78bfa;
+}
+
+.kr-c2 {
+  --halo: #f472b6;
+}
+
+.kr-c3 {
+  --halo: #2dd4bf;
+}
+
+.kr-c4 {
+  --halo: #a3e635;
+}
+
+#kruskalBody .bfs-side {
+  width: 270px;
+}
+
+#kruskalBody .bfs-g-halo {
+  opacity: 0.24;
+}
+
+#kruskalBody .bfs-v[class*="kr-c"] .bfs-dot {
+  fill: color-mix(in srgb, var(--halo) 30%, #111827);
+  stroke: var(--halo);
+}
+
+#kruskalBody .bfs-g-verts .bfs-v.kr-end .bfs-dot {
+  stroke: #f9fafb;
+  stroke-width: 3;
+}
+
+.bfs-edge-rest {
+  stroke: #6b7280;
+  stroke-width: 1.4;
+  stroke-dasharray: 7 6;
+}
+
+.kr-strip .bfs-qcells {
+  flex-wrap: wrap;
+  row-gap: 14px;
+}
+
+.kr-cell {
+  min-width: 34px;
+  padding: 1px 3px;
+  border-color: #4b5563;
+  background: transparent;
+  font: 11px var(--mono);
+  cursor: pointer;
+}
+
+/* Keep its own colours: the app's button hover is for light buttons. */
+#kruskalBody .kr-cell-wait:hover,
+#kruskalBody .kr-cell-skip:hover,
+#kruskalBody .kr-cell-rest:hover {
+  background: rgba(156, 163, 175, 0.18);
+}
+
+#kruskalBody .kr-cell-taken:hover {
+  background: rgba(52, 211, 153, 0.3);
+}
+
+#kruskalBody .kr-cell-now:hover {
+  background: rgba(251, 191, 36, 0.3);
+}
+
+.kr-cell b {
+  color: #e5e7eb;
+}
+
+.kr-cell u {
+  left: 0;
+  right: 0;
+  text-align: center;
+  color: #9ca3af;
+}
+
+.kr-cell-now {
+  border: 2px solid #fbbf24;
+  background: rgba(251, 191, 36, 0.2);
+}
+
+.kr-cell-now u {
+  color: #fbbf24;
+}
+
+.kr-cell-taken {
+  border-color: #34d399;
+  background: rgba(52, 211, 153, 0.16);
+}
+
+.kr-cell-taken u {
+  color: #34d399;
+}
+
+.kr-cell-skip {
+  border-style: dotted;
+}
+
+.kr-cell-skip b,
+.kr-cell-skip i,
+.kr-cell-rest b,
+.kr-cell-rest i {
+  color: #9ca3af;
+}
+
+.kr-cell-skip u {
+  color: #f87171;
+}
+
+.kr-cell-rest {
+  border-style: dashed;
+}
+
+.kr-uf {
+  font: 11px var(--mono);
+  margin-bottom: 8px;
+}
+
+.kr-title {
+  color: #9ca3af;
+  margin-bottom: 2px;
+}
+
+.kr-uf-svg {
+  display: block;
+  max-width: 100%;
+}
+
+.kr-node circle {
+  fill: #1f2937;
+  stroke: #6b7280;
+  stroke-width: 1.5;
+}
+
+.kr-node[class*="kr-c"] circle {
+  fill: color-mix(in srgb, var(--halo) 30%, #111827);
+  stroke: var(--halo);
+}
+
+.kr-node.kr-lit circle {
+  stroke: #f9fafb;
+  stroke-width: 3;
+}
+
+.kr-node text {
+  fill: #e5e7eb;
+  font: 600 11px var(--mono);
+}
+
+.kr-node .kr-rank {
+  fill: #9ca3af;
+  font: 9px var(--mono);
+}
+
+.kr-link {
+  stroke: #9ca3af;
+  stroke-width: 1.4;
+}
+
+.kr-link-new {
+  stroke: #fbbf24;
+  stroke-width: 2.6;
+}
+
+.kr-link-old {
+  stroke: #9ca3af;
+  stroke-dasharray: 3 3;
+  opacity: 0.7;
+}
+
+.kr-head {
+  fill: #9ca3af;
+}
+
+.kr-head-new {
+  fill: #fbbf24;
+}
+
+#kruskalBody .bfs-table {
+  font-size: 11px;
+  width: auto;
+}
+
+#kruskalBody .bfs-table th,
+#kruskalBody .bfs-table td {
+  padding: 2px 5px;
+  border-bottom: 1px solid #1f2937;
+}
+
+#kruskalBody .bfs-table td {
+  text-align: center;
+}
+
+.kr-dim {
+  color: #6b7280;
+}
+
+.kr-sw-tree {
+  border-radius: 50%;
+  border-color: #38bdf8;
+  background: linear-gradient(90deg, #38bdf8 50%, #f472b6 50%);
+}
+
+.kr-sw-cycle,
+.kr-sw-rest {
+  height: 0;
+  border-radius: 0;
+  border: none;
+  border-top: 3px solid #f87171;
+  background: transparent;
+}
+
+.kr-sw-rest {
+  width: 22px;
+  border-top: 2px dashed #6b7280;
 }
 
 @media (prefers-reduced-motion: reduce) {
