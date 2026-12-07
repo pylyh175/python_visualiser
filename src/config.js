@@ -71,7 +71,7 @@ export const DSA_MODES = [
       { id: 'graph.kahns', label: "Kahn's Algorithm", status: 'ready' },
       { id: 'graph.prim', label: "Prim's Algorithm", status: 'ready' },
       { id: 'graph.kruskal', label: "Kruskal's Algorithm", status: 'ready' },
-      { id: 'graph.floyd-warshall', label: 'Floyd-Warshall', status: 'planned' },
+      { id: 'graph.floyd-warshall', label: 'Floyd-Warshall', status: 'ready' },
       { id: 'graph.bellman-ford', label: 'Bellman-Ford', status: 'planned' },
       { id: 'graph.ford-fulkerson', label: 'Ford-Fulkerson', status: 'planned' } 
     ]
