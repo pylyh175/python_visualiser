@@ -31,6 +31,7 @@ import kahn from './kahn.js';
 import prim from './prim.js';
 import kruskal from './kruskal.js';
 import floyd from './floyd.js';
+import bellman from './bellman.js';
 
 export const GRAPHS = [
   { id: 'graph.bfs', tab: 'bfs', label: 'BFS', ...bfs },
@@ -40,4 +41,5 @@ export const GRAPHS = [
   { id: 'graph.prim', tab: 'prim', label: 'Prim', ...prim },
   { id: 'graph.kruskal', tab: 'kruskal', label: 'Kruskal', ...kruskal },
   { id: 'graph.floyd-warshall', tab: 'floyd', label: 'Floyd-Warshall', ...floyd },
+  { id: 'graph.bellman-ford', tab: 'bellman', label: 'Bellman-Ford', ...bellman },
 ];
