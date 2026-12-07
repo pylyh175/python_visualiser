@@ -19,6 +19,8 @@
      routeAround optional: arrows are straight unless a vertex is in the way
                  (or the opposite arrow exists), and then bend away from it;
                  without it, every arrow that skips a column curves
+     loopAside   optional: a self-loop goes where no other arrow is (always so
+                 when undirected); without it, on top of its vertex
 
    The frame `out` gives model, layout, textOnly, states (oid → state; class
    bfs-<state>), edgeMarks (eid → mark; class bfs-edge-<mark>), badges,
@@ -39,7 +41,7 @@ const TOP_BARE = 30;   // the same without column labels
 const REST_GAP = 36;   // extra space before the "not reached" column
 const NARROW = 760;
 // Arrowhead per edge mark: one marker per colour.
-const HEADS = ['plain', 'tree', 'hot', 'path', 'back', 'forward', 'cross', 'route', 'short'];
+const HEADS = ['plain', 'tree', 'hot', 'path', 'back', 'forward', 'cross', 'route', 'short', 'half1', 'half2'];
 const headOf = (mark) => (mark === 'check' || mark === 'skip' ? 'hot' : HEADS.includes(mark) ? mark : 'plain');
 
 const svgEl = (tag, attrs = {}) => {
@@ -178,10 +180,11 @@ function edgeGeom(a, b, curved, side = 1) {
   return { d: curved ? `M ${x1} ${y1} Q ${cx} ${cy} ${x2} ${y2}` : `M ${x1} ${y1} L ${x2} ${y2}`, mx: 0.25 * x1 + 0.5 * cx + 0.25 * x2, my: 0.25 * y1 + 0.5 * cy + 0.25 * y2, at };
 }
 
-// A self-loop on an undirected graph: on the side furthest from the vertex's
-// other edges (never down-right, where the badge is).
-function loopGeom(P, vx, a) {
-  const dirs = vx.edges.map((e) => P.pos.get(e.to)).filter((p) => p && p !== a).map((p) => Math.atan2(p.y - a.y, p.x - a.x));
+// A self-loop on the side furthest from the vertex's other edges, in and out
+// (never down-right, where the badge is).
+function loopGeom(P, m, vx, a) {
+  const into = m.verts.filter((o) => o.edges.some((e) => e.to === vx.oid)).map((o) => o.oid);
+  const dirs = [...vx.edges.map((e) => e.to), ...into].map((o) => P.pos.get(o)).filter((p) => p && p !== a).map((p) => Math.atan2(p.y - a.y, p.x - a.x));
   const gap = (t) => Math.min(Math.PI, ...dirs.map((d) => Math.abs(Math.atan2(Math.sin(t - d), Math.cos(t - d)))));
   const t = [-90, -135, -45, 135, 180, 0, 90].map((deg) => deg * Math.PI / 180).reduce((x, y) => (gap(y) > gap(x) + 0.01 ? y : x));
   const pt = (out, across) => [a.x + Math.cos(t) * out - Math.sin(t) * across, a.y + Math.sin(t) * out + Math.cos(t) * across];
@@ -259,7 +262,7 @@ export function drawGraph(v, out) {
         // Bend away from the vertex in the way (the left-hand normal is +1).
         if (block && !pair) side = (b.x - a.x) * (block.y - a.y) - (b.y - a.y) * (block.x - a.x) > 0 ? -1 : 1;
       } else curved = a !== b && (pair || b.col !== a.col + 1 || !!a.unreached !== !!b.unreached);
-      const g = G.undirected && a === b ? loopGeom(P, vx, a) : edgeGeom(a, b, curved, side);
+      const g = (G.undirected || G.loopAside) && a === b ? loopGeom(P, m, vx, a) : edgeGeom(a, b, curved, side);
       let path = v.edgeEls.get(e.id);
       if (!path) { path = svgEl('path'); v.gEdges.appendChild(path); v.edgeEls.set(e.id, path); }
       if (path._d !== g.d) { path.setAttribute('d', g.d); path._d = g.d; }
@@ -351,10 +354,10 @@ function keepInView(v, out, P, s) {
   if (left !== sc.scrollLeft || top !== sc.scrollTop) sc.scrollTo({ left, top });
 }
 
-// Rules strip (✓ / ✗ rule n: text) and the error banner.
+// Rules strip (✓ / ✗ rule n: text, or – while paused: ok null) and the error banner.
 export function drawRules(v, rules, banner) {
   v.rules.hidden = !rules;
-  if (rules) setHtml(v.rules, rules.map((x) => `<span class="rb-rule ${x.ok ? 'rb-rule-ok' : 'rb-rule-bad'}">${x.ok ? '✓' : '✗'} rule ${x.n}: ${esc(x.text)}</span>`).join(''));
+  if (rules) setHtml(v.rules, rules.map((x) => `<span class="rb-rule rb-rule-${x.ok === null ? 'paused' : x.ok ? 'ok' : 'bad'}">${x.ok === null ? '–' : x.ok ? '✓' : '✗'} rule ${x.n}: ${esc(x.text)}</span>`).join(''));
   v.banner.hidden = !banner;
   if (banner) v.banner.textContent = banner;
 }
