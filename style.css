@@ -9458,6 +9458,194 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
   background: rgba(52, 211, 153, 0.3);
 }
 
+/* ── Bellman-Ford pane (2026-12-07 Bellman-Ford design) ──
+   Dijkstra's colours, with every badge dashed until the run is over; two strips
+   of Kruskal's cells; a wide, flat table with one row of costs per round. */
+#bellmanBody {
+  --bl-t: #fbbf24;
+  --bl-new: #34d399;
+  --bl-bad: #f87171;
+}
+
+#bellmanBody .bfs-side {
+  width: auto;
+  max-width: 50%;
+}
+
+/* Both fit whole, one above the other: the pane scrolls. */
+#bellmanBody .bst-main.bst-narrow {
+  min-height: 460px;
+}
+
+#bellmanBody .bst-narrow .bfs-side {
+  max-width: none;
+  max-height: none;
+}
+
+#bellmanBody .bfs-table {
+  width: auto;
+  font-size: 11px;
+}
+
+#bellmanBody .bfs-table th,
+#bellmanBody .bfs-table td {
+  min-width: 42px;
+  height: 17px;
+  padding: 0;
+  line-height: 1.2;
+  border: 1px solid #1f2937;
+  text-align: center;
+}
+
+#bellmanBody .bfs-table th:first-child {
+  min-width: 58px;
+  padding-right: 6px;
+  text-align: right;
+}
+
+#bellmanBody .bfs-table td {
+  color: #9ca3af;
+}
+
+#bellmanBody .bl-live td,
+#bellmanBody .bl-pred td {
+  color: #e5e7eb;
+}
+
+#bellmanBody .bl-live th {
+  color: var(--bl-t);
+}
+
+#bellmanBody .bl-pred th,
+#bellmanBody .bl-pred td {
+  border-top: 2px solid #4b5563;
+}
+
+#bellmanBody .bfs-table td button {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 1px 3px;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+#bellmanBody .bfs-table td button:hover {
+  background: rgba(156, 163, 175, 0.18);
+}
+
+#bellmanBody .bfs-table .bl-inf {
+  color: #6b7280;
+}
+
+#bellmanBody .bfs-table .bl-chg {
+  color: #f9fafb;
+  font-weight: 700;
+}
+
+#bellmanBody .bfs-table .bl-won {
+  background: rgba(52, 211, 153, 0.16);
+  color: #6ee7b7;
+}
+
+#bellmanBody .bfs-table .bl-from {
+  box-shadow: inset 0 0 0 1px var(--bl-t);
+}
+
+#bellmanBody .bfs-table .bl-t {
+  background: rgba(251, 191, 36, 0.24);
+  box-shadow: inset 0 0 0 2px var(--bl-t);
+}
+
+#bellmanBody .bfs-table .bl-new {
+  background: rgba(52, 211, 153, 0.3);
+  box-shadow: inset 0 0 0 2px var(--bl-new);
+  color: #ecfdf5;
+  font-weight: 700;
+}
+
+#bellmanBody .bfs-table .bl-bad {
+  background: rgba(239, 68, 68, 0.3);
+  box-shadow: inset 0 0 0 2px var(--bl-bad);
+  color: #fecaca;
+}
+
+#bellmanBody .bfs-served .bfs-badge rect {
+  stroke: #2dd4bf;
+}
+
+#bellmanBody .bfs-g-verts .bl-won .bfs-dot,
+#bellmanBody .bl-won .bfs-badge rect {
+  stroke: var(--bl-new);
+}
+
+#bellmanBody .bfs-g-verts .bl-neg .bfs-dot {
+  fill: rgba(239, 68, 68, 0.22);
+  stroke: var(--bl-bad);
+}
+
+#bellmanBody .bfs-g-verts .bl-end .bfs-dot {
+  stroke: #f9fafb;
+  stroke-width: 3;
+}
+
+#bellmanBody .bfs-onpath .bfs-dot {
+  stroke: #f9fafb;
+}
+
+.kr-cell-bad {
+  border: 2px solid #f87171;
+  background: rgba(239, 68, 68, 0.2);
+}
+
+.kr-cell-bad u {
+  color: #f87171;
+}
+
+.kr-strip .kr-cell-bad:hover {
+  background: rgba(239, 68, 68, 0.3);
+}
+
+.bl-sw-reached,
+.bl-sw-sure {
+  border-radius: 50%;
+  border-color: #f59e0b;
+  background: rgba(245, 158, 11, 0.24);
+}
+
+.bl-sw-sure {
+  border-color: #2dd4bf;
+  background: rgba(45, 212, 191, 0.22);
+}
+
+.bl-sw-check,
+.bl-sw-pred,
+.bl-sw-old {
+  width: 22px;
+  height: 0;
+  border-radius: 0;
+  border: none;
+  border-top: 3px solid #fbbf24;
+  background: transparent;
+}
+
+.bl-sw-pred {
+  border-top-color: #34d399;
+}
+
+.bl-sw-old {
+  border-top: 2px dashed #9ca3af;
+}
+
+.bl-sw-new {
+  border-color: #34d399;
+  background: rgba(52, 211, 153, 0.3);
+}
+
 @media (prefers-reduced-motion: reduce) {
 
   .bfs-edge,
