@@ -8909,6 +8909,100 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
   background: transparent;
 }
 
+/* ── Prim pane (2026-12-07 Prim design) ──
+   The shared graph, undirected: the tree in a soft glow, the edges leaving it
+   amber (best to its vertex solid, others dashed). */
+#primBody .bfs-side {
+  width: 270px;
+}
+
+#primBody .bfs-table {
+  font-size: 11px;
+}
+
+#primBody .bfs-table th,
+#primBody .bfs-table td {
+  padding: 2px 4px;
+}
+
+/* One opacity for the whole glow, so overlapping parts do not add up. */
+.bfs-g-halo {
+  opacity: 0.16;
+}
+
+.bfs-g-halo circle {
+  fill: #2dd4bf;
+}
+
+.bfs-g-halo path {
+  fill: none;
+  stroke: #2dd4bf;
+  stroke-width: 34;
+}
+
+.bfs-edge-cand {
+  stroke: #d97706;
+  stroke-width: 2.6;
+}
+
+.bfs-edge-cand2 {
+  stroke: #d97706;
+  stroke-width: 1.8;
+  stroke-dasharray: 5 5;
+}
+
+/* The weights decide everything here: bigger, with a dark rim over the lines. */
+#primBody .bfs-w {
+  font: 700 12px var(--mono);
+  paint-order: stroke;
+  stroke: #111827;
+  stroke-width: 5px;
+  stroke-linejoin: round;
+  dominant-baseline: middle;
+  transform: translateY(3px);
+}
+
+#primBody .bfs-w-gone {
+  fill: #9ca3af;
+  font-weight: 400;
+}
+
+#primBody .bfs-served .bfs-badge rect {
+  stroke: #2dd4bf;
+}
+
+.prim-hrow .bfs-qcells {
+  gap: 6px;
+}
+
+.prim-hrow .bfs-qc {
+  min-width: 30px;
+}
+
+.prim-total {
+  color: #6ee7b7;
+}
+
+.prim-sw-cand,
+.prim-sw-cand2 {
+  height: 0;
+  border-radius: 0;
+  border: none;
+  border-top: 3px solid #d97706;
+  background: transparent;
+}
+
+.prim-sw-cand2 {
+  width: 22px;
+  border-top: 2px dashed #d97706;
+}
+
+/* All four rules on one line at the default pane width. */
+#primBody .rb-rule {
+  font-size: 10.5px;
+  padding: 1px 6px;
+}
+
 @media (prefers-reduced-motion: reduce) {
 
   .bfs-edge,
