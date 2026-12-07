@@ -72,7 +72,7 @@ eq(keys(frames[joinC], 'served') + '|' + keys(frames[joinC], 'current') + '|' + 
 eq(marked(frames[joinC], 'tree'), ['AB', 'BC'], 'tree edges');
 eq(marked(frames[joinC], 'cand'), ['AD', 'AF', 'BE'], 'best edge out to each waiting vertex');
 eq(marked(frames[joinC], 'cand2'), ['BD', 'CE'], 'heavier, or not checked yet');
-eq(new Set(frames[joinC].halo.oids), new Set(['A', 'B', 'C'].map(oid)), 'glow on the tree');
+eq(new Set(frames[joinC].halos[0].oids), new Set(['A', 'B', 'C'].map(oid)), 'glow on the tree');
 at(/^D joins the tree by E–D \(1\), .*keys can go down: it is lighter than the 5 before it/);
 
 // Every edge outcome (Q8).

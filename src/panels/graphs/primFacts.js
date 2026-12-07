@@ -34,7 +34,7 @@ export function twinsOf(m) {
 
 /* ---------- layout: compact, by edges from the first source (Q3) ---------- */
 
-function layout(m, startOid) {
+export function layout(m, startOid) {
   const hops = new Map(), pos = new Map(), used = new Map(), tree = new Set();
   const q = startOid && m.byOid.has(startOid) ? [startOid] : [];
   if (q.length) hops.set(startOid, 0);
@@ -53,7 +53,7 @@ function layout(m, startOid) {
 /* ---------- analyse ---------- */
 
 // The edges from the vertices in `inside` to the others.
-const leaving = (m, inside) => {
+export const leaving = (m, inside) => {
   const out = [];
   for (const o of inside) for (const e of m.byOid.get(o)?.edges || []) if (!inside.has(e.to)) out.push({ from: o, to: e.to, w: weightOf(e), id: e.id });
   return out;
@@ -108,7 +108,7 @@ function treeOf(m, S, R) {
 
 // Kruskal's total over the vertices reached, and an edge that could replace a
 // tree edge of the same weight (then the tree is not the only one).
-function verify(m, tree, inside) {
+export function verify(m, tree, inside) {
   const root = new Map([...inside].map((o) => [o, o]));
   const find = (x) => { while (root.get(x) !== x) x = root.get(x); return x; };
   const edges = m.verts.flatMap((v) => v.edges.map((e) => ({ u: v.oid, v: e.to, w: weightOf(e) }))).filter((e) => inside.has(e.u) && inside.has(e.v) && e.u !== e.v);
@@ -169,7 +169,7 @@ export function frameAt(F, i) {
   const twin = twinsOf(m);
   const draw = (id) => twin.get(id) || id;
   const out = {
-    model: m, layout: F.layout, textOnly: F.textOnly, twin, halo: null,
+    model: m, layout: F.layout, textOnly: F.textOnly, twin, halos: [],
     states: new Map(), edgeMarks: new Map(), badges: new Map(), vclass: new Map(), startOid: R ? R.startOid : null, dimCols: false,
     heap: null, tree: null, table: [], caption: '', rules: null, counters: null, banner: null, path: null,
     jumps: null, graphName: S.graphName, schema: S, live: !!run, fnName: R ? R.rs.call.fn : null, startKey: R ? keyOf(m, R.startOid) : null,
@@ -201,7 +201,7 @@ export function frameAt(F, i) {
   }
   const tree = R ? treeOf(m, S, { ...R, served: R.served.filter((o) => inside.has(o)) }) : [];
   for (const e of tree) out.edgeMarks.set(draw(e.id), 'tree');
-  out.halo = { oids: [...inside], edges: tree.map((e) => draw(e.id)) };
+  out.halos = [{ oids: [...inside], edges: tree.map((e) => draw(e.id)) }];
   if (win && !(win.outcome === 'served' && out.edgeMarks.get(draw(win.eid)) === 'tree')) out.edgeMarks.set(draw(win.eid), win.outcome === 'discover' || win.outcome === 'improve' ? 'check' : 'skip');
 
   // The queue: every item with the edge it stands for (Q6).

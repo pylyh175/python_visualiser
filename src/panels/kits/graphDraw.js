@@ -22,7 +22,7 @@
 
    The frame `out` gives model, layout, textOnly, states (oid → state; class
    bfs-<state>), edgeMarks (eid → mark; class bfs-edge-<mark>), badges,
-   startOid or startOids, dimCols, halo {oids, edges} (a glow behind them),
+   startOid or startOids, dimCols, halos [{oids, edges, cls}] (glows behind them),
    path {oids, walk} and vclass (oid → extra classes). The pane draws everything around the graph itself. */
 
 import { state } from '../../state.js';
@@ -275,7 +275,7 @@ export function drawGraph(v, out) {
         const clash = ([x, y]) => placed.some((q) => Math.abs(q.x - x) < (q.w + wTxt.length * 6) / 2 + 3 && Math.abs(q.y - y) < 12);
         const [lx, ly] = LABEL_T.map((t) => g.at(t)).find((pt) => !clash(pt)) || [g.mx, g.my];
         placed.push({ x: lx, y: ly, w: wTxt.length * 6 });
-        tx.setAttribute('class', `bfs-w${mark === 'gone' ? ' bfs-w-gone' : ''}`);
+        tx.setAttribute('class', `bfs-w${mark === 'gone' || mark === 'rest' ? ' bfs-w-gone' : ''}`);
         tx.setAttribute('x', lx); tx.setAttribute('y', ly - 3); tx.textContent = wTxt;
       }
     }
@@ -283,9 +283,8 @@ export function drawGraph(v, out) {
   for (const [k, el] of v.edgeEls) if (!seenE.has(k)) { el.remove(); v.edgeEls.delete(k); }
   for (const [k, el] of v.labelEls) if (!seenL.has(k)) { el.remove(); v.labelEls.delete(k); }
 
-  const halo = out.halo || { oids: [], edges: [] };
-  setHtml(v.gHalo, halo.oids.map((o) => P.pos.get(o)).filter(Boolean).map((p) => `<circle cx="${p.x}" cy="${p.y}" r="${R + 12}"/>`).join('')
-    + halo.edges.map((id) => v.edgeEls.get(id)).filter(Boolean).map((el) => `<path d="${el._d}"/>`).join(''));
+  setHtml(v.gHalo, (out.halos || []).map((h) => `<g class="${h.cls || ''}">${h.oids.map((o) => P.pos.get(o)).filter(Boolean).map((p) => `<circle cx="${p.x}" cy="${p.y}" r="${R + 12}"/>`).join('')}${
+    h.edges.map((id) => v.edgeEls.get(id)).filter(Boolean).map((el) => `<path d="${el._d}"/>`).join('')}</g>`).join(''));
 
   // Vertices.
   const seenV = new Set();
