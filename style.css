@@ -8729,6 +8729,186 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
   border-style: dashed;
 }
 
+/* ── Kahn pane (2026-12-07 Kahn design) ──
+   The shared graph with removed edges faded to dots and, when the queue runs
+   dry, the cycle red (solid) and what is stuck behind it red (dashed). The
+   order line: a slot per vertex, forward arcs above, backward ones below. */
+#kahnBody .bfs-side {
+  width: 300px;
+}
+
+#kahnBody .bfs-table {
+  font-size: 11px;
+}
+
+#kahnBody .bfs-table th,
+#kahnBody .bfs-table td {
+  padding: 2px 4px;
+}
+
+/* The solid arrows are the graph that is left, so they must stand out. */
+#kahnBody .bfs-edge:not([class*="bfs-edge-"]) {
+  stroke: #9ca3af;
+}
+
+#kahnBody .bfs-head-plain {
+  fill: #9ca3af;
+}
+
+.bfs-edge-gone {
+  stroke: #6b7280;
+  stroke-width: 1.4;
+  stroke-dasharray: 2 5;
+  opacity: 0.7;
+}
+
+.kahn-scan .bfs-dot {
+  stroke: #f9fafb;
+  stroke-width: 3.6;
+}
+
+.bfs-stuck .bfs-dot {
+  fill: rgba(239, 68, 68, 0.24);
+  stroke: #f87171;
+  stroke-width: 2.6;
+}
+
+.bfs-behind .bfs-dot {
+  stroke: #f87171;
+  stroke-dasharray: 4 3;
+}
+
+.bfs-stuck .bfs-key,
+.bfs-behind .bfs-key {
+  fill: #fecaca;
+}
+
+.bfs-row-stuck .bfs-tk,
+.bfs-row-behind .bfs-tk {
+  color: #f87171;
+}
+
+#kahnBody .bfs-served .bfs-badge rect,
+#kahnBody .bfs-current .bfs-badge rect {
+  stroke: #2dd4bf;
+}
+
+#kahnBody .bfs-queued .bfs-badge rect {
+  stroke: #f59e0b;
+}
+
+.kahn-ek-gone {
+  color: #6b7280;
+  text-decoration: line-through;
+}
+
+.kahn-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 2px 28px;
+}
+
+.kahn-line {
+  display: flex;
+  align-items: flex-end;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.kahn-line svg {
+  flex: none;
+}
+
+.kahn-slot circle {
+  fill: rgba(45, 212, 191, 0.22);
+  stroke: #2dd4bf;
+  stroke-width: 1.6;
+}
+
+.kahn-slot text {
+  fill: #99f6e4;
+  font: 600 11px var(--mono);
+}
+
+.kahn-slot-new circle {
+  stroke: #f9fafb;
+  stroke-width: 2.6;
+}
+
+.kahn-slot-free circle,
+.kahn-slot-never circle {
+  fill: none;
+  stroke: #4b5563;
+  stroke-dasharray: 3 3;
+}
+
+.kahn-slot-never circle {
+  stroke: #f87171;
+}
+
+.kahn-arc {
+  fill: none;
+  stroke: #6b7280;
+  stroke-width: 1.4;
+}
+
+.kahn-arc-wait {
+  stroke-dasharray: 2 4;
+  opacity: 0.6;
+}
+
+.kahn-arc-ok {
+  stroke: #2dd4bf;
+  opacity: 0.6;
+}
+
+.kahn-arc-hot {
+  stroke: #34d399;
+  stroke-width: 2.6;
+}
+
+.kahn-arc-bad {
+  stroke: #f87171;
+  stroke-width: 2.6;
+}
+
+.kahn-head-wait {
+  fill: #6b7280;
+}
+
+.kahn-head-ok {
+  fill: #2dd4bf;
+}
+
+.kahn-head-hot {
+  fill: #34d399;
+}
+
+.kahn-head-bad {
+  fill: #f87171;
+}
+
+.kahn-sw-stuck {
+  border-radius: 50%;
+  border-color: #f87171;
+  background: rgba(239, 68, 68, 0.24);
+}
+
+.kahn-sw-behind {
+  border-radius: 50%;
+  border: 1.5px dashed #f87171;
+  background: transparent;
+}
+
+.kahn-sw-gone {
+  height: 0;
+  border-radius: 0;
+  border: none;
+  border-top: 2px dotted #6b7280;
+  background: transparent;
+}
+
 @media (prefers-reduced-motion: reduce) {
 
   .bfs-edge,
