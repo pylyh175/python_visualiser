@@ -1,8 +1,8 @@
 /* ═══════════════ Edge list (2026-12-07 Kruskal and Floyd-Warshall designs) ═══════════════
-   Pure, no DOM: a graph kept as a list of edges, for kruskalFacts.js and
-   floydFacts.js. Found by shape: an object whose list attribute holds edge
-   objects with two ends (vertex keys) and a weight. Read back in the form of
-   graphModel.js, so that graphDraw.js can draw it. */
+   Pure, no DOM: a graph kept as a list of edges, for the facts of Kruskal,
+   Floyd-Warshall and Bellman-Ford. Found by shape: an object whose list
+   attribute holds edge objects with two ends (vertex keys) and a weight. Read
+   back in the form of graphModel.js, so that graphDraw.js can draw it. */
 
 import { keyText, refOid, hopLayout, VERTS_NAMES, WEIGHT_NAMES } from './graphModel.js';
 import { attrsOf, isRef } from '../kits/traceKit.js';
@@ -81,3 +81,30 @@ export function arrowLayout(m) {
   const apart = placed.map((L) => [...L.pos.values()].filter((p) => p.unreached).length);
   return placed[apart[0] > apart[1] ? 1 : 0];
 }
+
+/* ---------- calls, costs and paths (Floyd-Warshall, Bellman-Ford) ---------- */
+
+// Every call that kindOf(frame) gives a kind: call id → its arguments, its first
+// step, and what it raised (exc, seen at step excAt).
+export function callsOf(steps, kindOf) {
+  const calls = new Map();
+  steps.forEach((st, i) => {
+    st.stack.forEach((f, d) => {
+      if (!d || calls.has(f.id)) return;
+      const kind = kindOf(f), args = Object.entries(f.args || {}).filter(([k]) => k !== 'self');
+      if (kind) calls.set(f.id, { id: f.id, fn: f.fn, kind, first: i, argNames: args.map(([k]) => k), args: args.map(([, x]) => x), exc: null });
+    });
+    for (const e of st.exc || []) if (calls.has(e.id)) Object.assign(calls.get(e.id), { exc: e.exc, excAt: i });
+  });
+  return calls;
+}
+
+const NO_PATH = 99999;   // a number this big stands for infinity
+export const cost = (x) => (typeof x === 'number' && x < NO_PATH ? x : Infinity);
+export const same = (x, y) => x === y || Math.abs(x - y) < 1e-9;
+export const show = (c) => (c === Infinity ? '∞' : num(c));
+export const term = (c) => (c < 0 ? `(${num(c)})` : num(c));
+export const list = (xs, word) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} ${word} ${xs[xs.length - 1]}`);
+
+// The (lightest) edge on every hop of a way; undefined where there is none.
+export const edgesOn = (m, way) => (way || []).slice(1).map((z, k) => m.edges.filter((e) => e.u === way[k] && e.v === z).sort((x, y) => x.w - y.w)[0]);

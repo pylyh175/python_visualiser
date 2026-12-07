@@ -16,7 +16,9 @@ import {
   esc, b, plural, merge, refOid, rootsOf, top, keyText,
   TEXT_ONLY_OVER, PATH_NAMES, missingBanner,
 } from './graphModel.js';
-import { findGraph, modelOf, directed, arrowLayout, isScalar, num, oidOf, keyOf } from './edgeList.js';
+import {
+  findGraph, modelOf, directed, arrowLayout, callsOf, edgesOn, isScalar, num, oidOf, keyOf, cost, same, show, term, list,
+} from './edgeList.js';
 import { attrsOf } from '../kits/traceKit.js';
 
 export const NEEDS = 'No edge list found — needs a class whose list of edges holds Edge objects with two ends (u, v) and a weight, and a method that fills a dist table (a dict of dicts) in loops over k, u and v.';
@@ -28,15 +30,11 @@ const VAR_NAMES = {
 };
 const D_NAMES = ['dist', 'distance', 'distances', 'd', 'cost', 'costs', 'table'];
 const N_NAMES = ['next_hop', 'next', 'nxt', 'next_vertex', 'hop', 'hops'];
-const NO_PATH = 99999;   // a number this big stands for infinity
 const ROLES = ['k', 'u', 'v'];
 
 /* ---------- tables ---------- */
 
 const cell = (u, v) => `${u}>${v}`;
-const cost = (x) => (typeof x === 'number' && x < NO_PATH ? x : Infinity);
-const same = (x, y) => x === y || Math.abs(x - y) < 1e-9;
-const show = (c) => (c === Infinity ? '∞' : num(c));
 
 // A dict of dicts as vertex oid → the items of its row, or null.
 function tableAt(world, oid) {
@@ -92,12 +90,7 @@ function wayBy(m, hop, u, v) {
 const ownWay = (B, u, v) => B.way.get(cell(u, v)) || null;
 const codeWay = (m, N, u, v) => wayBy(m, (x, z) => { const y = at(N, x, z); return y === null || y === undefined ? null : oidOf(y); }, u, v);
 
-// The (lightest) edge on every hop of a way; undefined where there is none.
-const edgesOn = (m, way) => (way || []).slice(1).map((z, k) => m.edges.filter((e) => e.u === way[k] && e.v === z).sort((x, y) => x.w - y.w)[0]);
-
 /* ---------- analyse ---------- */
-
-const namedArgs = (f) => Object.entries(f.args || {}).filter(([k]) => k !== 'self');
 
 // The functions that loop over k, u and v, and how: the names, the line that
 // moves each of them on, the innermost and the outermost of these lines.
@@ -155,15 +148,7 @@ export function analyse(steps) {
   // Graph methods that build a list called path are path walks; the other
   // graph methods are kept for their errors.
   const pathFns = new Set(steps.filter((st) => String(top(st).oid) === S.graphOid && PATH_NAMES.some((n) => Array.isArray(st.locals[n]))).map((st) => top(st).fn));
-  const calls = new Map();
-  steps.forEach((st, i) => {
-    st.stack.forEach((f, d) => {
-      if (!d || calls.has(f.id)) return;
-      const kind = loops.has(f.fn) ? 'run' : String(f.oid) !== S.graphOid ? null : pathFns.has(f.fn) ? 'path' : 'graph';
-      if (kind) calls.set(f.id, { id: f.id, fn: f.fn, kind, first: i, argNames: namedArgs(f).map(([k]) => k), args: namedArgs(f).map(([, x]) => x), exc: null });
-    });
-    for (const e of st.exc || []) if (calls.has(e.id)) Object.assign(calls.get(e.id), { exc: e.exc, excAt: i });
-  });
+  const calls = callsOf(steps, (f) => (loops.has(f.fn) ? 'run' : String(f.oid) !== S.graphOid ? null : pathFns.has(f.fn) ? 'path' : 'graph'));
   F.calls = [...calls.values()];
 
   const world = new Map();
@@ -491,8 +476,6 @@ function tablesOf(F, i, m, R, w, rounding, P) {
 /* ---------- captions (Q5, Q6, Q8, Q9, Q10) ---------- */
 
 const missingKey = (m, e) => (e.kind === 'run' ? null : e.args.slice(0, 2).filter(isScalar).map(keyText).find((k) => !m.byOid.has(`v${k}`)) ?? null);
-const term = (c) => (c < 0 ? `(${num(c)})` : num(c));
-const list = (xs, word) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} ${word} ${xs[xs.length - 1]}`);
 const MEANINGLESS = ' <span class="tp-cap-muted">(not a real cost: it goes round the negative cycle)</span>';
 
 function checkText(m, R, w) {
