@@ -13,11 +13,11 @@
 
 import {
   esc, b, plural, keyText, merge, refOid, rootsOf, top,
-  TEXT_ONLY_OVER, missingBanner,
+  TEXT_ONLY_OVER, missingBanner, hopLayout,
 } from './graphModel.js';
 import { findGraph, modelOf, isScalar, num, oidOf, keyOf } from './edgeList.js';
 import { attrsOf } from '../kits/traceKit.js';
-import { layout, leaving, verify } from './primFacts.js';
+import { leaving, verify } from './mst.js';
 
 export const NEEDS = 'No edge list found — needs a class whose list of edges holds Edge objects with two ends (u, v) and a weight, and a union-find class with a parent dict.';
 export const COLORS = 5;   // tree colours; CSS classes kr-c0 … kr-c4
@@ -179,7 +179,7 @@ export function analyse(steps) {
   const used = lastRun ? [...lastRun.taken, ...lastRun.skipped] : [];
   const last = modelOf(end, S);
   const m = used.length ? only(last, new Set(used)) : last;
-  F.layout = layout(m, m.verts[0]?.oid);
+  F.layout = hopLayout(m, m.verts[0]?.oid);
   F.textOnly = last.verts.length > TEXT_ONLY_OVER;
   return F;
 }

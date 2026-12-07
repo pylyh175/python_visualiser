@@ -8,7 +8,8 @@
    leaving the tree itself, so it can say why the edge taken is the right one
    and catch code that takes another (rule 1). */
 
-import { esc, b, plural, buildCaption, missingBanner, untangleRows } from './graphModel.js';
+import { esc, b, plural, buildCaption, missingBanner, hopLayout } from './graphModel.js';
+import { leaving, verify } from './mst.js';
 import { analyseRuns, graphFound, heapCaption, keyOf, weightOf, TREE_MAX } from './pqRun.js';
 
 export { graphFound };
@@ -32,35 +33,10 @@ export function twinsOf(m) {
   return twin;
 }
 
-/* ---------- layout: compact, by edges from the first source (Q3) ---------- */
-
-export function layout(m, startOid) {
-  const hops = new Map(), pos = new Map(), used = new Map(), tree = new Set();
-  const q = startOid && m.byOid.has(startOid) ? [startOid] : [];
-  if (q.length) hops.set(startOid, 0);
-  for (let k = 0; k < q.length; k++) for (const e of m.byOid.get(q[k]).edges) {
-    if (!hops.has(e.to) && m.byOid.has(e.to)) { hops.set(e.to, hops.get(q[k]) + 1); q.push(e.to); tree.add(`${q[k]}>${e.to}`); }
-  }
-  const put = (o, col, extra) => { const r = used.get(col) || 0; used.set(col, r + 1); pos.set(o, { col, row: r, ...extra }); };
-  for (const o of q) put(o, hops.get(o));
-  const levels = Math.max(-1, ...hops.values()) + 1;
-  const rest = m.verts.map((v) => v.oid).filter((o) => !pos.has(o));
-  for (const o of rest) put(o, levels, { unreached: true });
-  const L = { pos, levels, hasRest: rest.length > 0, rows: Math.max(1, ...used.values()) };
-  return m.verts.length > 40 ? L : untangleRows(m, L, tree);
-}
-
 /* ---------- analyse ---------- */
 
-// The edges from the vertices in `inside` to the others.
-export const leaving = (m, inside) => {
-  const out = [];
-  for (const o of inside) for (const e of m.byOid.get(o)?.edges || []) if (!inside.has(e.to)) out.push({ from: o, to: e.to, w: weightOf(e), id: e.id });
-  return out;
-};
-
 const PRIM = {
-  layout,
+  layout: hopLayout,
   relaxKey: (du, w) => w,
   // Rule 1: the vertex served comes by the lightest edge leaving the tree.
   onServe(rs, ev, model) {
@@ -104,28 +80,6 @@ function treeOf(m, S, R) {
     if (e) list.push({ u: p, v: o, w: weightOf(e), id: e.id });
   }
   return list;
-}
-
-// Kruskal's total over the vertices reached, and an edge that could replace a
-// tree edge of the same weight (then the tree is not the only one).
-export function verify(m, tree, inside) {
-  const root = new Map([...inside].map((o) => [o, o]));
-  const find = (x) => { while (root.get(x) !== x) x = root.get(x); return x; };
-  const edges = m.verts.flatMap((v) => v.edges.map((e) => ({ u: v.oid, v: e.to, w: weightOf(e) }))).filter((e) => inside.has(e.u) && inside.has(e.v) && e.u !== e.v);
-  let best = 0;
-  for (const e of [...edges].sort((x, y) => x.w - y.w)) if (find(e.u) !== find(e.v)) { root.set(find(e.u), find(e.v)); best += e.w; }
-  const total = tree.reduce((s, e) => s + e.w, 0);
-  if (total !== best) return { total, best, swap: null };
-  const next = new Map([...inside].map((o) => [o, []]));
-  for (const e of tree) { next.get(e.u)?.push([e.v, e]); next.get(e.v)?.push([e.u, e]); }
-  const inTree = (x) => tree.some((t) => (t.u === x.u && t.v === x.v) || (t.u === x.v && t.v === x.u));
-  for (const x of edges) {
-    if (inTree(x)) continue;
-    const via = new Map([[x.u, null]]), todo = [x.u];
-    while (todo.length) { const o = todo.pop(); for (const [p, e] of next.get(o)) if (!via.has(p)) { via.set(p, [o, e]); todo.push(p); } }
-    for (let o = x.v; via.get(o); o = via.get(o)[0]) if (via.get(o)[1].w === x.w) return { total, best, swap: { out: via.get(o)[1], in: x } };
-  }
-  return { total, best, swap: null };
 }
 
 // What the way from the source to o costs inside the tree (null: a negative

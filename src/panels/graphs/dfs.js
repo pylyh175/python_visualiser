@@ -12,32 +12,22 @@
    - click a vertex: where it was discovered, again: where it finished; an
      edge: where it was classified (Q13). */
 
-import { state } from '../../state.js';
-import { els } from '../../dom.js';
-import { escapeHtml } from '../../utils.js';
-import { setCaption, setLegend, showMessage, animMs } from '../kits/pointerKit.js';
-import { hideOutTabsAll } from '../kits/shared.js';
-import { graphView, dropGraphView, resetGraphView, drawGraph, drawRules, setHtml, pyVal } from '../kits/graphDraw.js';
-import { analyse, frameAt, graphFound, NEEDS, KINDS } from './dfsFacts.js';
+import { esc, pyVal, sizeOf, jumpBetween } from '../kits/graphDraw.js';
+import * as facts from './dfsFacts.js';
 
-const esc = (x) => escapeHtml(String(x));
+const { KINDS } = facts;
 
-const G = {
-  id: 'dfs',
+const draw = {
   colLabel: (c) => `depth ${c}`,
   colNote: (out) => `columns: depth in the DFS tree from ${out.layoutStartKey}`,
   badgeText: (t) => `${t.d}/${t.f ?? ''}`,
   vertexTitle: (vx) => `${vx.key} · visited ${pyVal(vx.visited)} · discovered ${pyVal(vx.disc)} · finished ${pyVal(vx.fin)} — click: jump to where it was discovered, again: finished`,
-  jumpVertex: (out, oid) => {
-    if (!out.jumps) return undefined;
-    const d = out.jumps.disc.get(oid), f = out.jumps.fin.get(oid);
-    return d !== undefined && state.idx !== d ? d : f;
-  },
+  jumpVertex: jumpBetween('disc', 'fin'),
   jumpEdge: (out, eid) => (out.jumps ? out.jumps.kind.get(eid) : undefined),
 };
 
 // Call stack (bottom → top), visit order, timeline (Q4, Q6).
-function stripsHtml(out) {
+function strips(out) {
   const parts = [];
   if (out.stack) {
     const fr = out.stack.items.map((it) => (it.fold
@@ -59,7 +49,7 @@ function stripsHtml(out) {
   return parts.join('');
 }
 
-function tableHtml(out) {
+function side(out) {
   const S = out.schema;
   const cols = [
     S.visitedAttr && ['visited', S.visitedAttr],
@@ -73,10 +63,10 @@ function tableHtml(out) {
     const edges = r.edges.length ? r.edges.map((e) => `<span class="bfs-ek${e.kind && KINDS.includes(e.kind) ? ` dfs-ek-${e.kind}` : ''}${e.checking ? ' bfs-ek-on' : ''}" title="${esc(e.kind && KINDS.includes(e.kind) ? `${e.kind} edge` : 'not checked yet')}">${esc(e.key)}${e.w !== null && e.w !== undefined ? `<sub>${esc(e.w)}</sub>` : ''}</span>`).join(' ') : '<span class="tp-cap-muted">—</span>';
     return `<tr class="bfs-row-${r.state}"><td class="bfs-tk">${esc(r.key)}</td><td${c('edges')}>${edges}</td>${cols.map(([f]) => `<td${c(f)}>${esc(pyVal(r[f]))}</td>`).join('')}</tr>`;
   });
-  return `<thead>${head}</thead><tbody>${rows.join('')}</tbody>`;
+  return `<table class="bfs-table"><thead>${head}</thead><tbody>${rows.join('')}</tbody></table>`;
 }
 
-const LEGEND = [
+const legend = [
   ['bfs-sw-plain', 'not visited'],
   ['bfs-sw-queued', 'on the call stack'],
   ['bfs-sw-served', 'finished'],
@@ -89,56 +79,15 @@ const LEGEND = [
   ['bfs-sw-check', 'edge being checked'],
 ];
 
-let cache = { steps: null, facts: null };
-const facts = () => {
-  if (cache.steps !== state.steps) cache = { steps: state.steps, facts: analyse(state.steps) };
-  return cache.facts;
-};
-export const dfsFound = () => state.steps.length > 0 && graphFound(facts());
+const call = (out) => [out.fnName && `${esc(out.fnName)}(${out.forest ? '' : esc(out.startKey ?? '')})`, out.live];
 
-export function renderDfsPanel() {
-  if (!state.steps.length) { hideOutTabsAll(state.dsaMode); return; }
-  const F = facts();
-  const tab = els.tabDfs;
-  const body = els.dfsBody;
-  const first = graphFound(F) ? F.first : -1;
-  els.outTabs.hidden = false;
-  els.outTitle.hidden = true;
-  tab.hidden = false;
-  if (!state.userTab && !state.dfsAnnounced && first >= 0 && state.idx >= first) {
-    state.dfsAnnounced = true;
-    state.outTab = 'dfs';
-  }
-  els.tabOut.classList.toggle('active', state.outTab === 'out');
-  tab.classList.toggle('active', state.outTab === 'dfs');
-  els.output.hidden = state.outTab !== 'out';
-  body.hidden = state.outTab !== 'dfs';
-  if (state.outTab !== 'dfs') return;
-
-  const out = first >= 0 && state.idx >= first ? frameAt(F, state.idx) : null;
-  if (!out) {
-    dropGraphView(body);
-    showMessage(body, first < 0 ? NEEDS : 'The graph has not been created yet.', 'Use Prev/Next to navigate.');
-    return;
-  }
-  const v = graphView(body, G);
-  resetGraphView(v, state.steps);
-  body.style.setProperty('--tp-anim', `${animMs()}ms`);
-
-  const c = out.counters;
-  const call = out.fnName ? `${out.fnName}(${out.forest ? '' : esc(out.startKey ?? '')})` : null;
-  const kc = out.kindCounts;
-  v.strip.innerHTML = `
-    <span class="tp-arr">${esc(out.schema.graphCls)} ${esc(out.graphName)}</span>
-    ${call ? `<span class="tp-ptr${out.live ? '' : ' bst-op-last'}">${out.live ? '' : '<span class="tp-cap-muted">last: </span>'}${call}</span>` : ''}
-    ${out.banner ? '<span class="tp-badge ht-badge-err">error</span>' : ''}
-    ${c ? `<span class="bst-counters">entered <b>${c.entered}</b><span class="rt-dot">·</span>edges checked <b>${c.checked}</b><span class="rt-dot">·</span>stack <b>${c.depth}</b> (deepest ${c.maxDepth})</span>` : ''}
-    ${kc ? `<span class="bst-counters">${KINDS.map((k) => `<span class="dfs-k dfs-k-${k}">${k} <b>${kc[k]}</b></span>`).join('<span class="rt-dot">·</span>')}</span>` : ''}
-    <span class="bst-counters">V <b>${out.model.verts.length}</b><span class="rt-dot">·</span>E <b>${out.model.verts.reduce((s, x) => s + x.edges.length, 0)}</b></span>`;
-  drawRules(v, out.rules, out.banner);
-  setCaption(v, out.caption);
-  setHtml(v.queue, stripsHtml(out));
-  setHtml(v.table, tableHtml(out));
-  drawGraph(v, out);
-  setLegend(v, LEGEND);
+function counters(out) {
+  const c = out.counters, kc = out.kindCounts;
+  return [
+    c && [`entered <b>${c.entered}</b>`, `edges checked <b>${c.checked}</b>`, `stack <b>${c.depth}</b> (deepest ${c.maxDepth})`],
+    kc && KINDS.map((k) => `<span class="dfs-k dfs-k-${k}">${k} <b>${kc[k]}</b></span>`),
+    sizeOf(out),
+  ];
 }
+
+export default { facts, draw, legend, call, counters, strips, side };

@@ -1,11 +1,10 @@
 /* ═══════════════ Graph drawing kit (2026-12-04 BFS / DFS / Dijkstra designs) ═══════════════
-   The SVG graph shared by the BFS, DFS and Dijkstra panes: vertices at fixed column /
+   The SVG graph shared by every graph mode (graphs/graphs.js): vertices at fixed column /
    row slots ("not reached" ones apart), arrows always, opposite pairs and
    non-adjacent columns curved, self-loops as loops, weight labels, d= or d/f
    badges, a start ring, − / Fit / + zoom, a table-only view for big graphs,
-   and click-to-jump. Each pane passes an options object G:
+   and click-to-jump. Nothing here knows a mode: each passes an options object G:
 
-     id          marker-id prefix, unique per pane (both SVGs live in the DOM)
      colLabel    optional: (c, out) → text of column c's label (none: no labels)
      narrow      optional: pane width under which the table goes below (default 760)
      restLabel   optional: label of the area apart (default "not reached")
@@ -14,6 +13,8 @@
      vertexTitle (vertex, out) → hover text
      jumpVertex  (out, oid) → step to jump to on a vertex click, or undefined
      jumpEdge    (out, eid) → step to jump to on an edge click, or undefined
+     clicks      optional: the same for what the mode draws around the graph,
+                 { selector: (out, element) → step }
      undirected  optional: edges are plain lines; out.twin (eid → eid) names the
                  second half of each edge, which is not drawn
      routeAround optional: arrows are straight unless a vertex is in the way
@@ -23,9 +24,10 @@
                  when undirected); without it, on top of its vertex
 
    The frame `out` gives model, layout, textOnly, states (oid → state; class
-   bfs-<state>), edgeMarks (eid → mark; class bfs-edge-<mark>), badges,
+   bfs-<state>), edgeMarks (eid → mark; classes bfs-edge-<mark>, bfs-head-<mark>
+   on its arrowhead, bfs-w-<mark> on its weight), badges,
    startOid or startOids, dimCols, halos [{oids, edges, cls}] (glows behind them),
-   path {oids, walk} and vclass (oid → extra classes). The pane draws everything around the graph itself. */
+   path {oids, walk} and vclass (oid → extra classes). graphs/graphPane.js fills in everything around the graph. */
 
 import { state } from '../../state.js';
 import { escapeHtml } from '../../utils.js';
@@ -40,26 +42,45 @@ const TOP = 72;        // room for the column labels and a self-loop on the firs
 const TOP_BARE = 30;   // the same without column labels
 const REST_GAP = 36;   // extra space before the "not reached" column
 const NARROW = 760;
-// Arrowhead per edge mark: one marker per colour.
-const HEADS = ['plain', 'tree', 'hot', 'path', 'back', 'forward', 'cross', 'route', 'short', 'half1', 'half2'];
-const headOf = (mark) => (mark === 'check' || mark === 'skip' ? 'hot' : HEADS.includes(mark) ? mark : 'plain');
 
 const svgEl = (tag, attrs = {}) => {
   const el = document.createElementNS(SVGNS, tag);
   for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
   return el;
 };
-const esc = (x) => escapeHtml(String(x));
+export const esc = (x) => escapeHtml(String(x));
 export const pyVal = (x) => (x === null || x === undefined ? 'None' : x === true ? 'True' : x === false ? 'False' : String(x));
 // innerHTML only when it changed (keeps transitions and hover state).
 export function setHtml(el, html) {
   if (el._html !== html) { el.innerHTML = html; el._html = html; }
 }
 
+// Header counters: vertices, and edges (an undirected one counts once).
+export const sizeOf = (out) => [`V <b>${out.model.verts.length}</b>`, `E <b>${out.model.verts.reduce((n, x) => n + x.edges.length, 0) - (out.twin ? out.twin.size : 0)}</b>`];
+// A jumpVertex: to the step in out.jumps[a], or if already there to the one in out.jumps[z].
+export const jumpBetween = (a, z) => (out, oid) => {
+  if (!out.jumps) return undefined;
+  const p = out.jumps[a].get(oid), q = out.jumps[z].get(oid);
+  return p !== undefined && state.idx !== p ? p : q;
+};
+const goto = (step) => { if (step !== null && step !== undefined) document.dispatchEvent(new CustomEvent('viz:goto', { detail: step })); };
+
+// The arrowhead for an edge mark, made when first needed. Its colour is the
+// CSS of .bfs-head-<mark>, or else .bfs-head.
+function headUrl(v, mark = 'plain') {
+  const id = `${v.body.id}Arrow-${mark}`;
+  if (!v.heads.has(id)) {
+    const m = svgEl('marker', { id, viewBox: '0 0 10 10', refX: 9, refY: 5, markerUnits: 'userSpaceOnUse', markerWidth: 10, markerHeight: 10, orient: 'auto-start-reverse' });
+    m.appendChild(svgEl('path', { d: 'M0 0 L10 5 L0 10 z', class: `bfs-head bfs-head-${mark}` }));
+    v.svg.querySelector('defs').appendChild(m);
+    v.heads.add(id);
+  }
+  return `url(#${id})`;
+}
+
 export function graphView(body, G) {
   const old = body._graphView;
   if (old && body.contains(old.svg)) return old;
-  const marker = (name) => `<marker id="${G.id}Arrow-${name}" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="bfs-head-${name}"/></marker>`;
   body.innerHTML = `
     <div class="tp-strip bst-strip"></div>
     <div class="tp-caption" aria-live="polite"></div>
@@ -75,13 +96,13 @@ export function graphView(body, G) {
         </div>
         <div class="bst-scroll">
           <svg class="bst-svg bfs-svg" xmlns="${SVGNS}">
-            <defs>${HEADS.map(marker).join('')}</defs>
+            <defs></defs>
             <g class="bfs-g-cols"></g><g class="bfs-g-halo"></g><g class="bfs-g-edges"></g><g class="bfs-g-labels"></g><g class="bfs-g-verts"></g>
           </svg>
         </div>
         <div class="bfs-textonly" hidden></div>
       </div>
-      <div class="bfs-side"><table class="bfs-table"></table></div>
+      <div class="bfs-side"></div>
     </div>
     <div class="tp-legend"></div>`;
   const q = (s) => body.querySelector(s);
@@ -89,7 +110,7 @@ export function graphView(body, G) {
     G, body, strip: q('.bst-strip'), caption: q('.tp-caption'), rules: q('.rb-rules'), banner: q('.bfs-banner'), queue: q('.bfs-queue'),
     main: q('.bst-main'), scroll: q('.bst-scroll'), svg: q('.bfs-svg'), gCols: q('.bfs-g-cols'), gHalo: q('.bfs-g-halo'), gEdges: q('.bfs-g-edges'),
     gLabels: q('.bfs-g-labels'), gVerts: q('.bfs-g-verts'), zoomBox: q('.st-zoom'), textOnly: q('.bfs-textonly'),
-    table: q('.bfs-table'), legend: q('.tp-legend'), vertEls: new Map(), edgeEls: new Map(), labelEls: new Map(),
+    side: q('.bfs-side'), legend: q('.tp-legend'), vertEls: new Map(), edgeEls: new Map(), labelEls: new Map(), heads: new Set(),
     zoom: null, fit: null, fitKey: '', stepsRef: null, lastModel: null,
   };
   if (typeof ResizeObserver !== 'undefined') {
@@ -115,8 +136,11 @@ export function graphView(body, G) {
     if (!out) return;
     const vg = e.target.closest('[data-oid]');
     const eg = e.target.closest('[data-eid]');
-    const to = vg ? G.jumpVertex(out, vg.dataset.oid) : eg ? G.jumpEdge(out, eg.dataset.eid) : undefined;
-    if (to !== undefined) document.dispatchEvent(new CustomEvent('viz:goto', { detail: to }));
+    goto(vg ? G.jumpVertex(out, vg.dataset.oid) : eg ? G.jumpEdge(out, eg.dataset.eid) : undefined);
+  });
+  for (const el of [v.queue, v.side]) el.addEventListener('click', (e) => {
+    const [sel, to] = Object.entries(G.clicks || {}).find(([s]) => e.target.closest(s)) || [];
+    if (sel && v.lastModel) goto(to(v.lastModel, e.target.closest(sel)));
   });
   body._graphView = v;
   return v;
@@ -268,7 +292,7 @@ export function drawGraph(v, out) {
       if (path._d !== g.d) { path.setAttribute('d', g.d); path._d = g.d; }
       const mark = out.edgeMarks.get(e.id);
       path.setAttribute('class', `bfs-edge${mark ? ` bfs-edge-${mark}` : ''}`);
-      if (!G.undirected) path.setAttribute('marker-end', `url(#${G.id}Arrow-${headOf(mark)})`);
+      if (!G.undirected) path.setAttribute('marker-end', headUrl(v, mark));
       path.dataset.eid = e.id;
       if (e.w !== null && e.w !== undefined) {
         seenL.add(e.id);
@@ -278,7 +302,7 @@ export function drawGraph(v, out) {
         const clash = ([x, y]) => placed.some((q) => Math.abs(q.x - x) < (q.w + wTxt.length * 6) / 2 + 3 && Math.abs(q.y - y) < 12);
         const [lx, ly] = LABEL_T.map((t) => g.at(t)).find((pt) => !clash(pt)) || [g.mx, g.my];
         placed.push({ x: lx, y: ly, w: wTxt.length * 6 });
-        tx.setAttribute('class', `bfs-w${mark === 'gone' || mark === 'rest' ? ' bfs-w-gone' : ''}`);
+        tx.setAttribute('class', `bfs-w${mark ? ` bfs-w-${mark}` : ''}`);
         tx.setAttribute('x', lx); tx.setAttribute('y', ly - 3); tx.textContent = wTxt;
       }
     }

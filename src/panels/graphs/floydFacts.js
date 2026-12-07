@@ -16,9 +16,8 @@ import {
   esc, b, plural, merge, refOid, rootsOf, top, keyText,
   TEXT_ONLY_OVER, PATH_NAMES, missingBanner,
 } from './graphModel.js';
-import { findGraph, modelOf, isScalar, num, oidOf, keyOf } from './edgeList.js';
+import { findGraph, modelOf, directed, arrowLayout, isScalar, num, oidOf, keyOf } from './edgeList.js';
 import { attrsOf } from '../kits/traceKit.js';
-import { layout } from './primFacts.js';
 
 export const NEEDS = 'No edge list found — needs a class whose list of edges holds Edge objects with two ends (u, v) and a weight, and a method that fills a dist table (a dict of dicts) in loops over k, u and v.';
 
@@ -55,12 +54,6 @@ const at = (T, u, v) => T?.get(u)?.find((it) => Array.isArray(it) && oidOf(it[0]
 const grid = (T) => new Map([...(T || [])].map(([u, items]) => [u, new Map(items.filter(Array.isArray).map(([k, x]) => [oidOf(k), x]))]));
 
 /* ---------- the pane's own answer ---------- */
-
-// Every edge once, as an arrow.
-function directed(m) {
-  const verts = m.verts.map((v) => ({ ...v, edges: v.edges.filter((e) => !m.twin.has(e.id)) }));
-  return { ...m, verts, byOid: new Map(verts.map((v) => [v.oid, v])) };
-}
 
 // Paths of at most one edge: their costs, and the vertices on them.
 function direct(m) {
@@ -209,12 +202,7 @@ export function analyse(steps) {
     prev = model;
   });
 
-  // Placed as in Prim and Kruskal, by edges from the first vertex, over the
-  // final graph: an edge added later must not move the vertices. Along the
-  // arrows if those reach as many vertices.
-  const placed = [directed(last), last].map((m) => layout(m, last.verts[0]?.oid));
-  const apart = placed.map((L) => [...L.pos.values()].filter((p) => p.unreached).length);
-  F.layout = placed[apart[0] > apart[1] ? 1 : 0];
+  F.layout = arrowLayout(last);   // of the final graph: an edge added later must not move the vertices
   F.textOnly = last.verts.length > TEXT_ONLY_OVER;
   return F;
 }

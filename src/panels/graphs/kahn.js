@@ -13,19 +13,12 @@
    - click a vertex: where it became ready, again: where it was served; an
      edge: where it was removed (Q13). */
 
-import { state } from '../../state.js';
-import { els } from '../../dom.js';
-import { escapeHtml } from '../../utils.js';
-import { setCaption, setLegend, showMessage, animMs } from '../kits/pointerKit.js';
-import { hideOutTabsAll } from '../kits/shared.js';
-import { graphView, dropGraphView, resetGraphView, drawGraph, drawRules, setHtml, pyVal } from '../kits/graphDraw.js';
-import { analyse, frameAt, graphFound, NEEDS } from './kahnFacts.js';
+import { esc, pyVal, sizeOf, jumpBetween } from '../kits/graphDraw.js';
+import * as facts from './kahnFacts.js';
 
-const esc = (x) => escapeHtml(String(x));
 const isNum = (x) => typeof x === 'number';
 
-const G = {
-  id: 'kahn',
+const draw = {
   routeAround: true,
   narrow: 600,
   restLabel: 'on or after a cycle',
@@ -33,11 +26,7 @@ const G = {
   colNote: () => 'columns: longest chain of vertices that must come before',
   badgeText: (t) => (t.at ? `#${t.at}` : isNum(t.from) ? `${t.from}→${t.d}` : `in ${t.d}`),
   vertexTitle: (vx) => `${vx.key} — click: jump to where it became ready, again: where it was served`,
-  jumpVertex: (out, oid) => {
-    if (!out.jumps) return undefined;
-    const r = out.jumps.ready.get(oid), s = out.jumps.serve.get(oid);
-    return r !== undefined && state.idx !== r ? r : s;
-  },
+  jumpVertex: jumpBetween('ready', 'serve'),
   jumpEdge: (out, eid) => (out.jumps ? out.jumps.remove.get(eid) : undefined),
 };
 
@@ -71,7 +60,7 @@ function lineHtml(L) {
   return `<div class="kahn-line${past}">${label}<svg width="${36 + (n - 1) * SP}" height="${y + SR + 4 + low}" role="img" aria-label="the order so far: ${esc(L.keys.join(', ') || 'empty')}"><defs>${heads.join('')}</defs>${arcs.join('')}${slots.join('')}</svg></div>`;
 }
 
-function tableHtml(out) {
+function side(out) {
   const { deg, left } = out.names;
   const cols = [deg && ['deg', deg], left && ['left', left]].filter(Boolean);
   const head = `<tr><th>vertex</th><th>${esc(out.schema.edgesAttr)}</th><th title="incoming edges not removed yet">waits for</th>${cols.map(([, n]) => `<th>${esc(n)}</th>`).join('')}</tr>`;
@@ -83,10 +72,10 @@ function tableHtml(out) {
     const cell = (f) => (isNum(ch[f]) && isNum(r[f]) ? `${ch[f]} → ${r[f]}` : esc(pyVal(r[f])));
     return `<tr class="bfs-row-${r.state}"><td class="bfs-tk">${esc(r.key)}</td><td${c('edges')}>${edges || dash}</td><td>${r.waits.map(esc).join(' ') || dash}</td>${cols.map(([f]) => `<td${c(f)}>${cell(f)}</td>`).join('')}</tr>`;
   });
-  return `<thead>${head}</thead><tbody>${rows.join('')}</tbody>`;
+  return `<table class="bfs-table"><thead>${head}</thead><tbody>${rows.join('')}</tbody></table>`;
 }
 
-const LEGEND = [
+const legend = [
   ['bfs-sw-plain', 'waiting'],
   ['bfs-sw-queued', 'ready (in the queue)'],
   ['bfs-sw-current', 'being served'],
@@ -98,55 +87,13 @@ const LEGEND = [
   ['kahn-sw-gone', 'removed edge'],
 ];
 
-let cache = { steps: null, facts: null };
-const facts = () => {
-  if (cache.steps !== state.steps) cache = { steps: state.steps, facts: analyse(state.steps) };
-  return cache.facts;
-};
-export const kahnFound = () => state.steps.length > 0 && graphFound(facts());
+const call = (out) => [out.fnName && `${esc(out.fnName)}(${out.fnArg})`, out.live || out.fnArg];
 
-export function renderKahnPanel() {
-  if (!state.steps.length) { hideOutTabsAll(state.dsaMode); return; }
-  const F = facts();
-  const tab = els.tabKahn;
-  const body = els.kahnBody;
-  const first = graphFound(F) ? F.first : -1;
-  els.outTabs.hidden = false;
-  els.outTitle.hidden = true;
-  tab.hidden = false;
-  if (!state.userTab && !state.kahnAnnounced && first >= 0 && state.idx >= first) {
-    state.kahnAnnounced = true;
-    state.outTab = 'kahn';
-  }
-  els.tabOut.classList.toggle('active', state.outTab === 'out');
-  tab.classList.toggle('active', state.outTab === 'kahn');
-  els.output.hidden = state.outTab !== 'out';
-  body.hidden = state.outTab !== 'kahn';
-  if (state.outTab !== 'kahn') return;
-
-  const out = first >= 0 && state.idx >= first ? frameAt(F, state.idx) : null;
-  if (!out) {
-    dropGraphView(body);
-    showMessage(body, first < 0 ? NEEDS : 'The graph has not been created yet.', 'Use Prev/Next to navigate.');
-    return;
-  }
-  const v = graphView(body, G);
-  resetGraphView(v, state.steps);
-  body.style.setProperty('--tp-anim', `${animMs()}ms`);
-
+function counters(out) {
   const c = out.counters;
-  const now = out.live || out.fnArg;
-  const dot = '<span class="rt-dot">·</span>';
-  v.strip.innerHTML = `
-    <span class="tp-arr">${esc(out.schema.graphCls)} ${esc(out.graphName)}</span>
-    ${out.fnName ? `<span class="tp-ptr${now ? '' : ' bst-op-last'}">${now ? '' : '<span class="tp-cap-muted">last: </span>'}${esc(out.fnName)}(${out.fnArg})</span>` : ''}
-    ${out.banner ? '<span class="tp-badge ht-badge-err">error</span>' : ''}
-    ${c ? `<span class="bst-counters">placed <b>${c.placed}</b>/${c.n}${dot}edges removed <b>${c.removed}</b>/${c.edges}${dot}queue <b>${c.qNow}</b> (peak ${c.qPeak})${dot}<span title="serves where more than one vertex was ready: any choice means another valid order exists">choices <b>${c.choices}</b></span></span>` : ''}
-    ${c ? '' : `<span class="bst-counters">V <b>${out.model.verts.length}</b>${dot}E <b>${out.model.verts.reduce((s, x) => s + x.edges.length, 0)}</b></span>`}`;
-  drawRules(v, out.rules, out.banner);
-  setCaption(v, out.caption);
-  setHtml(v.queue, `<div class="kahn-top">${out.line ? lineHtml(out.line) : ''}${out.queue ? queueHtml(out.queue) : ''}</div>`);
-  setHtml(v.table, tableHtml(out));
-  drawGraph(v, out);
-  setLegend(v, LEGEND);
+  return [c ? [`placed <b>${c.placed}</b>/${c.n}`, `edges removed <b>${c.removed}</b>/${c.edges}`, `queue <b>${c.qNow}</b> (peak ${c.qPeak})`, `<span title="serves where more than one vertex was ready: any choice means another valid order exists">choices <b>${c.choices}</b></span>`] : sizeOf(out)];
 }
+
+const strips = (out) => `<div class="kahn-top">${out.line ? lineHtml(out.line) : ''}${out.queue ? queueHtml(out.queue) : ''}</div>`;
+
+export default { facts, draw, legend, call, counters, strips, side };

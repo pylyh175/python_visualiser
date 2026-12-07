@@ -14,31 +14,20 @@
    - click a vertex: where it was discovered, again: where it joined; an edge:
      where it was first checked (Q12). */
 
-import { state } from '../../state.js';
-import { els } from '../../dom.js';
-import { escapeHtml } from '../../utils.js';
-import { setCaption, setLegend, showMessage, animMs } from '../kits/pointerKit.js';
-import { hideOutTabsAll } from '../kits/shared.js';
-import { graphView, dropGraphView, resetGraphView, drawGraph, drawRules, setHtml, pyVal } from '../kits/graphDraw.js';
-import { miniTree } from './dijkstra.js';
-import { analyse, frameAt, graphFound, NEEDS } from './primFacts.js';
+import { esc, pyVal, sizeOf, jumpBetween } from '../kits/graphDraw.js';
+import { miniTree } from './pqDraw.js';
+import * as facts from './primFacts.js';
 
-const esc = (x) => escapeHtml(String(x));
 const num = (x) => String(x).replace('-', '−');
 
-const G = {
-  id: 'prim',
+const draw = {
   routeAround: true,
   undirected: true,
   narrow: 600,
   restLabel: 'not connected',
   badgeText: (t) => (t.from !== undefined ? `${num(t.from)}→${num(t.d)}` : `w=${num(t.d)}`),
   vertexTitle: (vx) => `${vx.key} — click: jump to where it was discovered, again: where it joined the tree`,
-  jumpVertex: (out, oid) => {
-    if (!out.jumps) return undefined;
-    const d = out.jumps.disc.get(oid), s = out.jumps.serve.get(oid);
-    return d !== undefined && state.idx !== d ? d : s;
-  },
+  jumpVertex: jumpBetween('disc', 'serve'),
   // Either half of the edge may have been checked first.
   jumpEdge: (out, eid) => {
     if (!out.jumps) return undefined;
@@ -47,7 +36,7 @@ const G = {
   },
 };
 
-function queueHtml(out) {
+function strips(out) {
   const parts = [];
   const h = out.heap;
   if (h) {
@@ -63,7 +52,7 @@ function queueHtml(out) {
   return parts.join('');
 }
 
-function tableHtml(out) {
+function side(out) {
   const S = out.schema;
   const cols = [S.visitedAttr && ['visited', S.visitedAttr], S.distAttr && ['distance', S.distAttr], S.prevAttr && ['previous', S.prevAttr]].filter(Boolean);
   const head = `<tr><th>vertex</th><th>${esc(S.edgesAttr)}</th>${cols.map(([, n]) => `<th>${esc(n)}</th>`).join('')}</tr>`;
@@ -74,10 +63,10 @@ function tableHtml(out) {
     const cell = (f) => (f === 'distance' && chg(f) && typeof r.was === 'number' && typeof r.distance === 'number' ? `${esc(num(r.was))} → ${esc(num(r.distance))}` : esc(num(pyVal(r[f]))));
     return `<tr class="bfs-row-${r.state}"><td class="bfs-tk">${esc(r.key)}</td><td${c('edges')}>${edges || '<span class="tp-cap-muted">—</span>'}</td>${cols.map(([f]) => `<td${c(f)}>${cell(f)}</td>`).join('')}</tr>`;
   });
-  return `<thead>${head}</thead><tbody>${rows.join('')}</tbody>`;
+  return `<table class="bfs-table"><thead>${head}</thead><tbody>${rows.join('')}</tbody></table>`;
 }
 
-const LEGEND = [
+const legend = [
   ['bfs-sw-plain', 'not discovered'],
   ['bfs-sw-queued dj-sw-tent', 'next to the tree (in the queue)'],
   ['bfs-sw-current', 'joining'],
@@ -89,54 +78,9 @@ const LEGEND = [
   ['kahn-sw-gone', 'would close a cycle'],
 ];
 
-let cache = { steps: null, facts: null };
-const facts = () => {
-  if (cache.steps !== state.steps) cache = { steps: state.steps, facts: analyse(state.steps) };
-  return cache.facts;
-};
-export const primFound = () => state.steps.length > 0 && graphFound(facts());
-
-export function renderPrimPanel() {
-  if (!state.steps.length) { hideOutTabsAll(state.dsaMode); return; }
-  const F = facts();
-  const tab = els.tabPrim;
-  const body = els.primBody;
-  const first = graphFound(F) ? F.first : -1;
-  els.outTabs.hidden = false;
-  els.outTitle.hidden = true;
-  tab.hidden = false;
-  if (!state.userTab && !state.primAnnounced && first >= 0 && state.idx >= first) {
-    state.primAnnounced = true;
-    state.outTab = 'prim';
-  }
-  els.tabOut.classList.toggle('active', state.outTab === 'out');
-  tab.classList.toggle('active', state.outTab === 'prim');
-  els.output.hidden = state.outTab !== 'out';
-  body.hidden = state.outTab !== 'prim';
-  if (state.outTab !== 'prim') return;
-
-  const out = first >= 0 && state.idx >= first ? frameAt(F, state.idx) : null;
-  if (!out) {
-    dropGraphView(body);
-    showMessage(body, first < 0 ? NEEDS : 'The graph has not been created yet.', 'Use Prev/Next to navigate.');
-    return;
-  }
-  const v = graphView(body, G);
-  resetGraphView(v, state.steps);
-  body.style.setProperty('--tp-anim', `${animMs()}ms`);
-
+function counters(out) {
   const c = out.counters;
-  const dot = '<span class="rt-dot">·</span>';
-  v.strip.innerHTML = `
-    <span class="tp-arr">${esc(out.schema.graphCls)} ${esc(out.graphName)}</span>
-    ${out.fnName ? `<span class="tp-ptr${out.live ? '' : ' bst-op-last'}">${out.live ? '' : '<span class="tp-cap-muted">last: </span>'}${esc(out.fnName)}(${esc(out.startKey ?? '')})</span>` : ''}
-    ${out.banner ? '<span class="tp-badge ht-badge-err">error</span>' : ''}
-    ${c ? `<span class="bst-counters">joined <b>${c.joined}</b>/${c.n}${dot}edges checked <b>${c.checked}</b>${dot}improved <b>${c.improves}</b>${dot}heap swaps <b>${c.swaps}</b>${dot}queue <b>${c.qNow}</b> (peak ${c.qPeak})</span>`
-    : `<span class="bst-counters">V <b>${out.model.verts.length}</b>${dot}E <b>${out.model.verts.reduce((s, x) => s + x.edges.length, 0) - out.twin.size}</b></span>`}`;
-  drawRules(v, out.rules, out.banner);
-  setCaption(v, out.caption);
-  setHtml(v.queue, queueHtml(out));
-  setHtml(v.table, tableHtml(out));
-  drawGraph(v, out);
-  setLegend(v, LEGEND);
+  return [c ? [`joined <b>${c.joined}</b>/${c.n}`, `edges checked <b>${c.checked}</b>`, `improved <b>${c.improves}</b>`, `heap swaps <b>${c.swaps}</b>`, `queue <b>${c.qNow}</b> (peak ${c.qPeak})`] : sizeOf(out)];
 }
+
+export default { facts, draw, legend, counters, strips, side, cls: 'graph-bold-weights graph-small-rules' };

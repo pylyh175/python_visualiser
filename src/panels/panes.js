@@ -48,20 +48,8 @@ import { SORTS } from './sorting/sorts.js';
 import { renderSortPane, sortIds } from './sorting/sortPane.js';
 import { DPS } from './dp/dps.js';
 import { renderDpPane, dpIds } from './dp/dpPane.js';
-import { renderBfsPanel, bfsFound } from './graphs/bfs.js';
-import { NEEDS as BFS_NEEDS } from './graphs/bfsFacts.js';
-import { renderDfsPanel, dfsFound } from './graphs/dfs.js';
-import { NEEDS as DFS_NEEDS } from './graphs/dfsFacts.js';
-import { renderDijkstraPanel, dijkstraFound } from './graphs/dijkstra.js';
-import { NEEDS as DIJKSTRA_NEEDS } from './graphs/dijkstraFacts.js';
-import { renderKahnPanel, kahnFound } from './graphs/kahn.js';
-import { NEEDS as KAHN_NEEDS } from './graphs/kahnFacts.js';
-import { renderPrimPanel, primFound } from './graphs/prim.js';
-import { NEEDS as PRIM_NEEDS } from './graphs/primFacts.js';
-import { renderKruskalPanel, kruskalFound } from './graphs/kruskal.js';
-import { NEEDS as KRUSKAL_NEEDS } from './graphs/kruskalFacts.js';
-import { renderFloydPanel, floydFound } from './graphs/floyd.js';
-import { NEEDS as FLOYD_NEEDS } from './graphs/floydFacts.js';
+import { GRAPHS } from './graphs/graphs.js';
+import { renderGraphPane, graphFoundFor, graphIds } from './graphs/graphPane.js';
 
 const fam = (f) => (mode) => dsaFamily(mode) === f;
 const REVERSE = 'two-pointers.reverse-array-string';
@@ -118,20 +106,11 @@ export const PANES = [
     note: [suffixTreeVizFound, SUFFIX_TREE_NEEDS] },
   { tab: 'bheap', label: 'Binary Heap', tabEl: 'tabBheap', bodyEl: 'bheapBody', render: renderBheapPanel, match: fam('binary-heap'),
     note: [bheapFound, 'No binary heap found — needs a class with a list attribute such as heap.'] },
-  { tab: 'bfs', label: 'BFS', tabEl: 'tabBfs', bodyEl: 'bfsBody', render: renderBfsPanel, match: (m) => m === 'graph.bfs', cls: 'graph-pane',
-    note: [bfsFound, BFS_NEEDS] },
-  { tab: 'dfs', label: 'DFS', tabEl: 'tabDfs', bodyEl: 'dfsBody', render: renderDfsPanel, match: (m) => m === 'graph.dfs', cls: 'graph-pane',
-    note: [dfsFound, DFS_NEEDS] },
-  { tab: 'dijkstra', label: 'Dijkstra', tabEl: 'tabDijkstra', bodyEl: 'dijkstraBody', render: renderDijkstraPanel, match: (m) => m === 'graph.dijkstra', cls: 'graph-pane',
-    note: [dijkstraFound, DIJKSTRA_NEEDS] },
-  { tab: 'kahn', label: 'Kahn', tabEl: 'tabKahn', bodyEl: 'kahnBody', render: renderKahnPanel, match: (m) => m === 'graph.kahns', cls: 'graph-pane',
-    note: [kahnFound, KAHN_NEEDS] },
-  { tab: 'prim', label: 'Prim', tabEl: 'tabPrim', bodyEl: 'primBody', render: renderPrimPanel, match: (m) => m === 'graph.prim', cls: 'graph-pane',
-    note: [primFound, PRIM_NEEDS] },
-  { tab: 'kruskal', label: 'Kruskal', tabEl: 'tabKruskal', bodyEl: 'kruskalBody', render: renderKruskalPanel, match: (m) => m === 'graph.kruskal', cls: 'graph-pane',
-    note: [kruskalFound, KRUSKAL_NEEDS] },
-  { tab: 'floyd', label: 'Floyd-Warshall', tabEl: 'tabFloyd', bodyEl: 'floydBody', render: renderFloydPanel, match: (m) => m === 'graph.floyd-warshall', cls: 'graph-pane',
-    note: [floydFound, FLOYD_NEEDS] },
+  // Every registered graph mode (graphs.js): one generic pane each (graphPane.js).
+  ...GRAPHS.map((g) => ({
+    tab: g.tab, label: g.label, ...graphIds(g), cls: `graph-pane ${g.cls || ''}`,
+    render: () => renderGraphPane(g), match: (m) => m === g.id, note: [() => graphFoundFor(g), g.facts.NEEDS],
+  })),
 ];
 
 // The pane for a DSA mode, or undefined (plain output, no tab bar).
