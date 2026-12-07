@@ -456,6 +456,20 @@ To stop the server, close its minimized console window.
   Rules: one `k` at a time, `dist` = cheapest so far, `next_hop` leads there. `k`
   as the inner loop, a wrong start table or a forgotten `next_hop` turns them red
   — see `docs/superpowers/specs/2026-12-07-floyd-warshall-visualiser-design.md`.
+- **Bellman-Ford** (Graphs) — the cheapest path from one vertex to all others,
+  negative weights included. Every round checks every edge, in the order of the
+  code's list: a strip marks each edge ✓ (it helped), ✗ (no help) or – (its start
+  is not reached). The columns of the graph are the number of edges on the
+  cheapest path, so column k is sure to be right after round k; a table keeps the
+  costs after every round. Captions give the sum and the outcome of each check,
+  say when an improvement comes too late for this round, and where Dijkstra would
+  go wrong; the second run, with the edges reversed, needs 2 rounds instead of 5.
+  A negative cycle turns red as soon as `pred` goes round in a circle, rounds
+  before the code notices. Click a round, an edge, a vertex or a cell to jump.
+  Rules: every edge in every round, round k finds the paths of k edges, `pred`
+  leads back to the source. Too few rounds, a misplaced `break`, a forgotten
+  `pred` or no check for a negative cycle turns them red — see
+  `docs/superpowers/specs/2026-12-07-bellman-ford-visualiser-design.md`.
 
 ## How it works
 
