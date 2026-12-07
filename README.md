@@ -28,13 +28,14 @@ To stop the server, close its minimized console window.
 - `src/panels/` — the general panels (`output`, `variables`, `recursion`,
   `displayOptions`) at the top, and one folder per family of visualisers, matching
   the mode menu: `sorting/`, `two-pointers/`, `dp/`, `linear/` (stack, queues,
-  linked list), `hashing/`, `trees/`, `heaps/`, `graphs/` (BFS, DFS, Dijkstra, Kahn, Prim, Kruskal, and their
-  shared `graphModel.js`; `pqRun.js` is the priority-queue part of Dijkstra and Prim). A visualiser is a pane file
+  linked list), `hashing/`, `trees/`, `heaps/`, `graphs/` (BFS, DFS, Dijkstra, Kahn, Prim, Kruskal, Floyd-Warshall, and their
+  shared `graphModel.js`; `pqRun.js` is the priority-queue part of Dijkstra and Prim, `edgeList.js` the edge list of
+  Kruskal and Floyd-Warshall). A visualiser is a pane file
   (drawing) plus its `*Facts.js` (reads the trace, no DOM).
 - `src/panels/kits/` — helpers shared across families; `traceKit.js` is the
   trace-reading kit every `*Facts.js` builds on: structures and calls on them,
   snapshots, each call's own names, Python spelling; `graphDraw.js` is the SVG graph the
-  BFS, DFS, Dijkstra, Kahn, Prim and Kruskal panes share
+  BFS, DFS, Dijkstra, Kahn, Prim, Kruskal and Floyd-Warshall panes share
 - `start.bat` — starts the local web server and opens the browser
 
 ## Features
@@ -441,6 +442,17 @@ To stop the server, close its minimized console window.
   joins two trees, same root = connected. Forgetting the sort or the cycle
   check, or calling `union` on vertices instead of roots, turns them red — see
   `docs/superpowers/specs/2026-12-07-kruskal-visualiser-design.md`.
+- **Floyd-Warshall** (Graphs) — the cheapest path between every two vertices,
+  negative weights included. The `dist` and `next_hop` tables stand beside the
+  graph. Each round allows one more vertex `k` as a stop, and every check asks
+  whether the detour u → k → v is cheaper: its two halves are blue and purple in
+  the graph, the table and the sum, and the caption names the outcome (first
+  path, cheaper, tie, longer, a half missing, a round trip). `path()` walks down
+  a column of `next_hop`. A negative cycle turns red as soon as it shows on the
+  diagonal. Click a round or a vertex for its round, a cell for its next change.
+  Rules: one `k` at a time, `dist` = cheapest so far, `next_hop` leads there. `k`
+  as the inner loop, a wrong start table or a forgotten `next_hop` turns them red
+  — see `docs/superpowers/specs/2026-12-07-floyd-warshall-visualiser-design.md`.
 
 ## How it works
 
