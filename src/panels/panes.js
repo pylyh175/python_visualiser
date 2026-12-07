@@ -58,6 +58,8 @@ import { renderKahnPanel, kahnFound } from './graphs/kahn.js';
 import { NEEDS as KAHN_NEEDS } from './graphs/kahnFacts.js';
 import { renderPrimPanel, primFound } from './graphs/prim.js';
 import { NEEDS as PRIM_NEEDS } from './graphs/primFacts.js';
+import { renderKruskalPanel, kruskalFound } from './graphs/kruskal.js';
+import { NEEDS as KRUSKAL_NEEDS } from './graphs/kruskalFacts.js';
 
 const fam = (f) => (mode) => dsaFamily(mode) === f;
 const REVERSE = 'two-pointers.reverse-array-string';
@@ -124,6 +126,8 @@ export const PANES = [
     note: [kahnFound, KAHN_NEEDS] },
   { tab: 'prim', label: 'Prim', tabEl: 'tabPrim', bodyEl: 'primBody', render: renderPrimPanel, match: (m) => m === 'graph.prim', cls: 'graph-pane',
     note: [primFound, PRIM_NEEDS] },
+  { tab: 'kruskal', label: 'Kruskal', tabEl: 'tabKruskal', bodyEl: 'kruskalBody', render: renderKruskalPanel, match: (m) => m === 'graph.kruskal', cls: 'graph-pane',
+    note: [kruskalFound, KRUSKAL_NEEDS] },
 ];
 
 // The pane for a DSA mode, or undefined (plain output, no tab bar).
