@@ -318,3 +318,21 @@ export function untangleRows(model, L, tree = new Set()) {
   const pos = new Map(oids.map((o) => [o, { ...L.pos.get(o), row: used.indexOf(rows.get(o)) }]));
   return { ...L, pos, rows: Math.max(1, used.length) };
 }
+
+/* ---------- layout: compact, by edges from a start (2026-12-07 Prim design, Q3) ---------- */
+
+export function hopLayout(m, startOid) {
+  const hops = new Map(), pos = new Map(), used = new Map(), tree = new Set();
+  const q = startOid && m.byOid.has(startOid) ? [startOid] : [];
+  if (q.length) hops.set(startOid, 0);
+  for (let k = 0; k < q.length; k++) for (const e of m.byOid.get(q[k]).edges) {
+    if (!hops.has(e.to) && m.byOid.has(e.to)) { hops.set(e.to, hops.get(q[k]) + 1); q.push(e.to); tree.add(`${q[k]}>${e.to}`); }
+  }
+  const put = (o, col, extra) => { const r = used.get(col) || 0; used.set(col, r + 1); pos.set(o, { col, row: r, ...extra }); };
+  for (const o of q) put(o, hops.get(o));
+  const levels = Math.max(-1, ...hops.values()) + 1;
+  const rest = m.verts.map((v) => v.oid).filter((o) => !pos.has(o));
+  for (const o of rest) put(o, levels, { unreached: true });
+  const L = { pos, levels, hasRest: rest.length > 0, rows: Math.max(1, ...used.values()) };
+  return m.verts.length > 40 ? L : untangleRows(m, L, tree);
+}

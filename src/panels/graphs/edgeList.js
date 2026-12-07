@@ -4,7 +4,7 @@
    objects with two ends (vertex keys) and a weight. Read back in the form of
    graphModel.js, so that graphDraw.js can draw it. */
 
-import { keyText, refOid, VERTS_NAMES, WEIGHT_NAMES } from './graphModel.js';
+import { keyText, refOid, hopLayout, VERTS_NAMES, WEIGHT_NAMES } from './graphModel.js';
 import { attrsOf, isRef } from '../kits/traceKit.js';
 
 const ENDS = [['u', 'v'], ['a', 'b'], ['src', 'dst'], ['src', 'dest'], ['source', 'target'], ['start', 'end']];
@@ -66,4 +66,18 @@ export function modelOf(world, S) {
     if (u !== v) { v.edges.push({ id: `${id}~`, to: u.oid, w }); twin.set(`${id}~`, id); }
   }
   return { verts, byOid, edges, edgeById, twin };
+}
+
+// Every edge once, as an arrow.
+export function directed(m) {
+  const verts = m.verts.map((v) => ({ ...v, edges: v.edges.filter((e) => !m.twin.has(e.id)) }));
+  return { ...m, verts, byOid: new Map(verts.map((v) => [v.oid, v])) };
+}
+
+// Where to draw a directed edge list: as Prim and Kruskal, by edges from the
+// first vertex, and along the arrows if those reach as many vertices.
+export function arrowLayout(m) {
+  const placed = [directed(m), m].map((x) => hopLayout(x, m.verts[0]?.oid));
+  const apart = placed.map((L) => [...L.pos.values()].filter((p) => p.unreached).length);
+  return placed[apart[0] > apart[1] ? 1 : 0];
 }
