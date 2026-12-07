@@ -28,13 +28,13 @@ To stop the server, close its minimized console window.
 - `src/panels/` — the general panels (`output`, `variables`, `recursion`,
   `displayOptions`) at the top, and one folder per family of visualisers, matching
   the mode menu: `sorting/`, `two-pointers/`, `dp/`, `linear/` (stack, queues,
-  linked list), `hashing/`, `trees/`, `heaps/`, `graphs/` (BFS, DFS, Dijkstra, Kahn, and their
-  shared `graphModel.js`). A visualiser is a pane file
+  linked list), `hashing/`, `trees/`, `heaps/`, `graphs/` (BFS, DFS, Dijkstra, Kahn, Prim, and their
+  shared `graphModel.js`; `pqRun.js` is the priority-queue part of Dijkstra and Prim). A visualiser is a pane file
   (drawing) plus its `*Facts.js` (reads the trace, no DOM).
 - `src/panels/kits/` — helpers shared across families; `traceKit.js` is the
   trace-reading kit every `*Facts.js` builds on: structures and calls on them,
   snapshots, each call's own names, Python spelling; `graphDraw.js` is the SVG graph the
-  BFS, DFS, Dijkstra and Kahn panes share
+  BFS, DFS, Dijkstra, Kahn and Prim panes share
 - `start.bat` — starts the local web server and opens the browser
 
 ## Features
@@ -416,6 +416,19 @@ To stop the server, close its minimized console window.
   edges left, placed after all before it. Never restoring the in-degrees, or
   queueing a vertex when it is first reached, turns them red — see
   `docs/superpowers/specs/2026-12-07-kahn-visualiser-design.md`.
+- **Prim's Algorithm** (Graphs) — minimum spanning tree on an undirected graph
+  (one plain line per edge). The tree grows in a teal glow with green edges;
+  every edge leaving it is amber (the best one to a vertex solid, the others
+  dashed), and an edge that would close a cycle fades to dots. A vertex next to
+  the tree carries its lightest edge's weight (`7→5` on the step it drops). The
+  priority queue is Dijkstra's, each item naming its edge; the edges added are
+  listed with their running total. Captions say why the edge taken is the
+  lightest and where Dijkstra would choose differently; at the end the pane
+  checks the total with Kruskal's method and says whether the tree spans the
+  graph and is the only one. `path_to` shows that the way inside the tree is
+  not always the cheapest. Rules: lightest edge out, tree edges stay,
+  `distance` = best edge, heap order. Adding `u.distance`, as Dijkstra does,
+  turns them red — see `docs/superpowers/specs/2026-12-07-prim-visualiser-design.md`.
 
 ## How it works
 
