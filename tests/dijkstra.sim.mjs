@@ -54,7 +54,7 @@ const eid = (a, z) => m.byOid.get(oid(a)).edges.find((e) => e.to === oid(z)).id;
 // Detection and layout (Q2, Q6).
 ok(graphFound(F), 'graph found');
 eq(F.pq, { cls: 'PriorityQueue', arrayAttr: 'array', keyAt: 0 }, 'queue found by shape');
-eq(F.calls.filter((c) => c.kind === 'dj').map((c) => [c.arg, !!c.exc]), [['A', false], ['G', false], ['Z', true]], 'three runs, the last fails');
+eq(F.calls.filter((c) => c.kind === 'run').map((c) => [c.arg, !!c.exc]), [['A', false], ['G', false], ['Z', true]], 'three runs, the last fails');
 eq(F.calls.filter((c) => c.kind === 'path').map((c) => c.arg), ['F', 'D', 'H'], 'three path walks');
 eq(F.layout.labels, [0, 1, 3, 4, 5, 6], 'columns are the final distances from A');
 eq(['A', 'C', 'B', 'D', 'E', 'F'].map((k) => [F.layout.pos.get(oid(k)).col, F.layout.pos.get(oid(k)).row]), [[0, 1], [1, 2], [2, 0], [3, 2], [4, 1], [5, 2]], 'rows rearranged so the arrows read (columns kept)');

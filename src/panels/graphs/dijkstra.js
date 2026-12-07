@@ -41,7 +41,7 @@ const G = {
 };
 
 // The heap as a small binary tree: slot k's children are 2k+1 and 2k+2.
-function miniTree(h) {
+export function miniTree(h) {
   const n = h.items.length;
   if (!n || !h.tree) return '';
   const levels = Math.floor(Math.log2(n)) + 1;
