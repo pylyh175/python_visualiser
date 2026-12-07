@@ -6,7 +6,7 @@
    and click-to-jump. Each pane passes an options object G:
 
      id          marker-id prefix, unique per pane (both SVGs live in the DOM)
-     colLabel    (c, out) → text of column c's label
+     colLabel    optional: (c, out) → text of column c's label (none: no labels)
      narrow      optional: pane width under which the table goes below (default 760)
      restLabel   optional: label of the area apart (default "not reached")
      colNote     (out) → the note under the labels ("columns: …")
@@ -14,14 +14,16 @@
      vertexTitle (vertex, out) → hover text
      jumpVertex  (out, oid) → step to jump to on a vertex click, or undefined
      jumpEdge    (out, eid) → step to jump to on an edge click, or undefined
+     undirected  optional: edges are plain lines; out.twin (eid → eid) names the
+                 second half of each edge, which is not drawn
      routeAround optional: arrows are straight unless a vertex is in the way
                  (or the opposite arrow exists), and then bend away from it;
                  without it, every arrow that skips a column curves
 
    The frame `out` gives model, layout, textOnly, states (oid → state; class
    bfs-<state>), edgeMarks (eid → mark; class bfs-edge-<mark>), badges,
-   startOid or startOids, dimCols, path {oids, walk} and vclass (oid → extra
-   classes). The pane draws everything around the graph itself. */
+   startOid or startOids, dimCols, halo {oids, edges} (a glow behind them),
+   path {oids, walk} and vclass (oid → extra classes). The pane draws everything around the graph itself. */
 
 import { state } from '../../state.js';
 import { escapeHtml } from '../../utils.js';
@@ -33,6 +35,7 @@ const COL_W = 112;
 const ROW_H = 76;
 const PAD = 34;
 const TOP = 72;        // room for the column labels and a self-loop on the first row
+const TOP_BARE = 30;   // the same without column labels
 const REST_GAP = 36;   // extra space before the "not reached" column
 const NARROW = 760;
 // Arrowhead per edge mark: one marker per colour.
@@ -71,7 +74,7 @@ export function graphView(body, G) {
         <div class="bst-scroll">
           <svg class="bst-svg bfs-svg" xmlns="${SVGNS}">
             <defs>${HEADS.map(marker).join('')}</defs>
-            <g class="bfs-g-cols"></g><g class="bfs-g-edges"></g><g class="bfs-g-labels"></g><g class="bfs-g-verts"></g>
+            <g class="bfs-g-cols"></g><g class="bfs-g-halo"></g><g class="bfs-g-edges"></g><g class="bfs-g-labels"></g><g class="bfs-g-verts"></g>
           </svg>
         </div>
         <div class="bfs-textonly" hidden></div>
@@ -82,7 +85,7 @@ export function graphView(body, G) {
   const q = (s) => body.querySelector(s);
   const v = {
     G, body, strip: q('.bst-strip'), caption: q('.tp-caption'), rules: q('.rb-rules'), banner: q('.bfs-banner'), queue: q('.bfs-queue'),
-    main: q('.bst-main'), scroll: q('.bst-scroll'), svg: q('.bfs-svg'), gCols: q('.bfs-g-cols'), gEdges: q('.bfs-g-edges'),
+    main: q('.bst-main'), scroll: q('.bst-scroll'), svg: q('.bfs-svg'), gCols: q('.bfs-g-cols'), gHalo: q('.bfs-g-halo'), gEdges: q('.bfs-g-edges'),
     gLabels: q('.bfs-g-labels'), gVerts: q('.bfs-g-verts'), zoomBox: q('.st-zoom'), textOnly: q('.bfs-textonly'),
     table: q('.bfs-table'), legend: q('.tp-legend'), vertEls: new Map(), edgeEls: new Map(), labelEls: new Map(),
     zoom: null, fit: null, fitKey: '', stepsRef: null, lastModel: null,
@@ -128,17 +131,17 @@ export function resetGraphView(v, steps) {
   if (v.stepsRef === steps) return;
   v.gEdges.innerHTML = ''; v.gLabels.innerHTML = ''; v.gVerts.innerHTML = '';
   v.edgeEls.clear(); v.vertEls.clear(); v.labelEls.clear();
-  v.zoom = null; v.fit = null; v.gCols._html = null;
+  v.zoom = null; v.fit = null; v.gCols._html = null; v.gHalo._html = null;
   v.stepsRef = steps;
 }
 
 // Pixel position of each vertex: fixed per program run.
-function place(L) {
+function place(L, top = TOP) {
   const pos = new Map();
   let W = 0, H = 0;
   for (const [oid, p] of L.pos) {
     const x = PAD + p.col * COL_W + (p.unreached ? REST_GAP : 0);
-    const y = TOP + p.row * ROW_H + R;
+    const y = top + p.row * ROW_H + R;
     pos.set(oid, { x, y, ...p });
     W = Math.max(W, x); H = Math.max(H, y);
   }
@@ -175,6 +178,17 @@ function edgeGeom(a, b, curved, side = 1) {
   return { d: curved ? `M ${x1} ${y1} Q ${cx} ${cy} ${x2} ${y2}` : `M ${x1} ${y1} L ${x2} ${y2}`, mx: 0.25 * x1 + 0.5 * cx + 0.25 * x2, my: 0.25 * y1 + 0.5 * cy + 0.25 * y2, at };
 }
 
+// A self-loop on an undirected graph: on the side furthest from the vertex's
+// other edges (never down-right, where the badge is).
+function loopGeom(P, vx, a) {
+  const dirs = vx.edges.map((e) => P.pos.get(e.to)).filter((p) => p && p !== a).map((p) => Math.atan2(p.y - a.y, p.x - a.x));
+  const gap = (t) => Math.min(Math.PI, ...dirs.map((d) => Math.abs(Math.atan2(Math.sin(t - d), Math.cos(t - d)))));
+  const t = [-90, -135, -45, 135, 180, 0, 90].map((deg) => deg * Math.PI / 180).reduce((x, y) => (gap(y) > gap(x) + 0.01 ? y : x));
+  const pt = (out, across) => [a.x + Math.cos(t) * out - Math.sin(t) * across, a.y + Math.sin(t) * out + Math.cos(t) * across];
+  const tip = pt(R + 24, 0);
+  return { d: `M ${pt(R - 3, -8).join(' ')} C ${pt(R + 34, -22).join(' ')}, ${pt(R + 34, 22).join(' ')}, ${pt(R - 3, 8).join(' ')}`, mx: tip[0], my: tip[1], at: () => tip };
+}
+
 // The vertex nearest the straight arrow a → b, if one sits on it.
 function blockerOf(P, a, b) {
   let best = null, bestD = R + 12;
@@ -200,7 +214,7 @@ export function drawGraph(v, out) {
     v.textOnly.textContent = `${m.verts.length} vertices — too many to draw clearly, so the table on the side shows the traversal.`;
     return;
   }
-  const P = place(out.layout);
+  const P = place(out.layout, G.colLabel ? TOP : TOP_BARE);
   // The box's own size too: the table filling in changes it without resizing the pane.
   const key = `${v.body.clientWidth}x${v.body.clientHeight}x${v.scroll.clientWidth}x${v.scroll.clientHeight}${v.main.className}`;
   if (v.fitKey !== key || v.fit === null) { v.fitKey = key; v.fit = fitScale(v, P.W, P.H); }
@@ -215,13 +229,13 @@ export function drawGraph(v, out) {
   const L = out.layout;
   const dim = out.dimCols ? ' bfs-col-dim' : '';
   const ch = [];
-  for (let c = 0; c < L.levels; c++) ch.push(`<text class="bfs-col${dim}" x="${PAD + c * COL_W}" y="14" text-anchor="middle">${esc(G.colLabel(c, out))}</text>`);
+  if (G.colLabel) for (let c = 0; c < L.levels; c++) ch.push(`<text class="bfs-col${dim}" x="${PAD + c * COL_W}" y="14" text-anchor="middle">${esc(G.colLabel(c, out))}</text>`);
   if (L.hasRest) {
     const x = PAD + L.levels * COL_W + REST_GAP;
     ch.push(`<line class="bfs-rest-line" x1="${x - REST_GAP / 2 - COL_W / 2 + 6}" y1="4" x2="${x - REST_GAP / 2 - COL_W / 2 + 6}" y2="${P.H - 6}"/>`);
     ch.push(`<text class="bfs-col bfs-col-rest" x="${x}" y="14" text-anchor="middle">${esc(G.restLabel || 'not reached')}</text>`);
   }
-  ch.push(`<text class="bfs-col-note${dim}" x="${PAD - R}" y="30">${esc(G.colNote(out))}</text>`);
+  if (G.colNote) ch.push(`<text class="bfs-col-note${dim}" x="${PAD - R}" y="30">${esc(G.colNote(out))}</text>`);
   setHtml(v.gCols, ch.join(''));
 
   // Edges.
@@ -235,9 +249,9 @@ export function drawGraph(v, out) {
     if (!a) continue;
     for (const e of vx.edges) {
       const b = P.pos.get(e.to);
-      if (!b) continue;
+      if (!b || (out.twin && out.twin.has(e.id))) continue;
       seenE.add(e.id);
-      const pair = pairs.has(`${e.to}>${vx.oid}`);
+      const pair = !G.undirected && pairs.has(`${e.to}>${vx.oid}`);
       let curved, side = 1;
       if (G.routeAround) {
         const block = a === b ? null : blockerOf(P, a, b);
@@ -245,13 +259,13 @@ export function drawGraph(v, out) {
         // Bend away from the vertex in the way (the left-hand normal is +1).
         if (block && !pair) side = (b.x - a.x) * (block.y - a.y) - (b.y - a.y) * (block.x - a.x) > 0 ? -1 : 1;
       } else curved = a !== b && (pair || b.col !== a.col + 1 || !!a.unreached !== !!b.unreached);
-      const g = edgeGeom(a, b, curved, side);
+      const g = G.undirected && a === b ? loopGeom(P, vx, a) : edgeGeom(a, b, curved, side);
       let path = v.edgeEls.get(e.id);
       if (!path) { path = svgEl('path'); v.gEdges.appendChild(path); v.edgeEls.set(e.id, path); }
       if (path._d !== g.d) { path.setAttribute('d', g.d); path._d = g.d; }
       const mark = out.edgeMarks.get(e.id);
       path.setAttribute('class', `bfs-edge${mark ? ` bfs-edge-${mark}` : ''}`);
-      path.setAttribute('marker-end', `url(#${G.id}Arrow-${headOf(mark)})`);
+      if (!G.undirected) path.setAttribute('marker-end', `url(#${G.id}Arrow-${headOf(mark)})`);
       path.dataset.eid = e.id;
       if (e.w !== null && e.w !== undefined) {
         seenL.add(e.id);
@@ -261,12 +275,17 @@ export function drawGraph(v, out) {
         const clash = ([x, y]) => placed.some((q) => Math.abs(q.x - x) < (q.w + wTxt.length * 6) / 2 + 3 && Math.abs(q.y - y) < 12);
         const [lx, ly] = LABEL_T.map((t) => g.at(t)).find((pt) => !clash(pt)) || [g.mx, g.my];
         placed.push({ x: lx, y: ly, w: wTxt.length * 6 });
+        tx.setAttribute('class', `bfs-w${mark === 'gone' ? ' bfs-w-gone' : ''}`);
         tx.setAttribute('x', lx); tx.setAttribute('y', ly - 3); tx.textContent = wTxt;
       }
     }
   }
   for (const [k, el] of v.edgeEls) if (!seenE.has(k)) { el.remove(); v.edgeEls.delete(k); }
   for (const [k, el] of v.labelEls) if (!seenL.has(k)) { el.remove(); v.labelEls.delete(k); }
+
+  const halo = out.halo || { oids: [], edges: [] };
+  setHtml(v.gHalo, halo.oids.map((o) => P.pos.get(o)).filter(Boolean).map((p) => `<circle cx="${p.x}" cy="${p.y}" r="${R + 12}"/>`).join('')
+    + halo.edges.map((id) => v.edgeEls.get(id)).filter(Boolean).map((el) => `<path d="${el._d}"/>`).join(''));
 
   // Vertices.
   const seenV = new Set();
