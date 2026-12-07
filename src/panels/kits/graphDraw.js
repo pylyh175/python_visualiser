@@ -7,6 +7,8 @@
 
      id          marker-id prefix, unique per pane (both SVGs live in the DOM)
      colLabel    (c, out) → text of column c's label
+     narrow      optional: pane width under which the table goes below (default 760)
+     restLabel   optional: label of the area apart (default "not reached")
      colNote     (out) → the note under the labels ("columns: …")
      badgeText   (value) → text of a vertex badge
      vertexTitle (vertex, out) → hover text
@@ -90,7 +92,7 @@ export function graphView(body, G) {
       const w = v.body.clientWidth, hgt = v.body.clientHeight;
       if (!w || (w === v.lastW && hgt === v.lastH)) return;
       v.lastW = w; v.lastH = hgt;
-      v.main.classList.toggle('bst-narrow', w < NARROW);
+      v.main.classList.toggle('bst-narrow', w < (G.narrow || NARROW));
       if (v.lastModel) drawGraph(v, v.lastModel);
     });
     v.ro.observe(body);
@@ -217,7 +219,7 @@ export function drawGraph(v, out) {
   if (L.hasRest) {
     const x = PAD + L.levels * COL_W + REST_GAP;
     ch.push(`<line class="bfs-rest-line" x1="${x - REST_GAP / 2 - COL_W / 2 + 6}" y1="4" x2="${x - REST_GAP / 2 - COL_W / 2 + 6}" y2="${P.H - 6}"/>`);
-    ch.push(`<text class="bfs-col bfs-col-rest" x="${x}" y="14" text-anchor="middle">not reached</text>`);
+    ch.push(`<text class="bfs-col bfs-col-rest" x="${x}" y="14" text-anchor="middle">${esc(G.restLabel || 'not reached')}</text>`);
   }
   ch.push(`<text class="bfs-col-note${dim}" x="${PAD - R}" y="30">${esc(G.colNote(out))}</text>`);
   setHtml(v.gCols, ch.join(''));
