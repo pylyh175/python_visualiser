@@ -1,0 +1,69 @@
+/* ═══════════════ Edge list (2026-12-07 Kruskal and Floyd-Warshall designs) ═══════════════
+   Pure, no DOM: a graph kept as a list of edges, for kruskalFacts.js and
+   floydFacts.js. Found by shape: an object whose list attribute holds edge
+   objects with two ends (vertex keys) and a weight. Read back in the form of
+   graphModel.js, so that graphDraw.js can draw it. */
+
+import { keyText, refOid, VERTS_NAMES, WEIGHT_NAMES } from './graphModel.js';
+import { attrsOf, isRef } from '../kits/traceKit.js';
+
+const ENDS = [['u', 'v'], ['a', 'b'], ['src', 'dst'], ['src', 'dest'], ['source', 'target'], ['start', 'end']];
+export const isScalar = (x) => typeof x === 'string' || typeof x === 'number';
+export const num = (x) => String(x).replace('-', '−');
+export const oidOf = (k) => `v${keyText(k)}`;
+export const keyOf = (m, o) => m.byOid.get(o)?.key ?? '?';
+
+export function findGraph(world) {
+  let best = null;
+  for (const [oid, node] of world) {
+    if (!node || node.t !== 'inst') continue;
+    const attrs = attrsOf(node);
+    for (const [attr, val] of attrs) {
+      const l = world.get(refOid(val) || '');
+      if (!l || l.t !== 'list' || l.items.length <= (best ? best.n : 0)) continue;
+      const es = l.items.filter(isRef).map((r) => world.get(String(r.ref)));
+      if (!es.length || !es.every((e) => e && e.t === 'inst' && e.cls === es[0].cls)) continue;
+      const ea = attrsOf(es[0]);
+      const ends = ENDS.find(([u, v]) => isScalar(ea.get(u)) && isScalar(ea.get(v)));
+      const weightAttr = WEIGHT_NAMES.find((n) => typeof ea.get(n) === 'number');
+      if (!ends || !weightAttr) continue;
+      const vertsAttr = VERTS_NAMES.find((n) => {
+        const c = n !== attr && world.get(refOid(attrs.get(n)) || '');
+        return c && (c.t === 'dict' || (c.t === 'list' && c.items.every(isScalar)));
+      });
+      best = { n: l.items.length, graphOid: oid, graphCls: node.cls, edgesAttr: attr, eCls: es[0].cls, ends, weightAttr, vertsAttr };
+    }
+  }
+  return best;
+}
+
+// Vertices (oid = v + key) with both halves of every edge; `twin` names the
+// second half, which is not drawn.
+export function modelOf(world, S) {
+  const g = world.get(S.graphOid);
+  if (!g) return null;
+  const a = attrsOf(g);
+  const itemsOf = (n) => world.get(refOid(a.get(n)) || '')?.items || [];
+  const verts = [], byOid = new Map(), edges = [], edgeById = new Map(), twin = new Map();
+  const add = (k) => {
+    const oid = oidOf(k);
+    if (!byOid.has(oid)) { const v = { oid, key: keyText(k), edges: [] }; byOid.set(oid, v); verts.push(v); }
+    return byOid.get(oid);
+  };
+  if (S.vertsAttr) for (const it of itemsOf(S.vertsAttr)) { const k = Array.isArray(it) ? it[0] : it; if (isScalar(k)) add(k); }
+  for (const r of itemsOf(S.edgesAttr)) {
+    const node = world.get(refOid(r) || '');
+    if (!node || node.t !== 'inst') continue;
+    const ea = attrsOf(node);
+    const [ku, kv] = S.ends.map((n) => ea.get(n));
+    const w = ea.get(S.weightAttr);
+    if (!isScalar(ku) || !isScalar(kv) || typeof w !== 'number') continue;
+    const u = add(ku), v = add(kv), id = `e${refOid(r)}`;
+    const e = { id, u: u.oid, v: v.oid, w };
+    edges.push(e);
+    edgeById.set(id, e);
+    u.edges.push({ id, to: v.oid, w });
+    if (u !== v) { v.edges.push({ id: `${id}~`, to: u.oid, w }); twin.set(`${id}~`, id); }
+  }
+  return { verts, byOid, edges, edgeById, twin };
+}
