@@ -28,13 +28,13 @@ To stop the server, close its minimized console window.
 - `src/panels/` — the general panels (`output`, `variables`, `recursion`,
   `displayOptions`) at the top, and one folder per family of visualisers, matching
   the mode menu: `sorting/`, `two-pointers/`, `dp/`, `linear/` (stack, queues,
-  linked list), `hashing/`, `trees/`, `heaps/`, `graphs/` (BFS, DFS, Dijkstra, Kahn, Prim, and their
+  linked list), `hashing/`, `trees/`, `heaps/`, `graphs/` (BFS, DFS, Dijkstra, Kahn, Prim, Kruskal, and their
   shared `graphModel.js`; `pqRun.js` is the priority-queue part of Dijkstra and Prim). A visualiser is a pane file
   (drawing) plus its `*Facts.js` (reads the trace, no DOM).
 - `src/panels/kits/` — helpers shared across families; `traceKit.js` is the
   trace-reading kit every `*Facts.js` builds on: structures and calls on them,
   snapshots, each call's own names, Python spelling; `graphDraw.js` is the SVG graph the
-  BFS, DFS, Dijkstra, Kahn and Prim panes share
+  BFS, DFS, Dijkstra, Kahn, Prim and Kruskal panes share
 - `start.bat` — starts the local web server and opens the browser
 
 ## Features
@@ -429,6 +429,18 @@ To stop the server, close its minimized console window.
   not always the cheapest. Rules: lightest edge out, tree edges stay,
   `distance` = best edge, heap order. Adding `u.distance`, as Dijkstra does,
   turns them red — see `docs/superpowers/specs/2026-12-07-prim-visualiser-design.md`.
+- **Kruskal's Algorithm** (Graphs) — minimum spanning tree from a sorted edge
+  list, on the Prim graph. All edges stand in a strip from lightest to heaviest,
+  marked ✓ or ✗ as Kruskal walks along them. Every tree of the forest glows in
+  its own colour, and two become one when an edge joins them; when an edge is
+  skipped, the cycle it would close turns red. The union-find is drawn at the
+  side as small trees of parent links: `find` lights the climb to the root, path
+  compression moves the link, `union` puts one root under the other by rank. At
+  the end the pane checks the total with Prim's method and says whether it is
+  one tree or a forest, and the only one. Rules: lightest edge first, taken =
+  joins two trees, same root = connected. Forgetting the sort or the cycle
+  check, or calling `union` on vertices instead of roots, turns them red — see
+  `docs/superpowers/specs/2026-12-07-kruskal-visualiser-design.md`.
 
 ## How it works
 
