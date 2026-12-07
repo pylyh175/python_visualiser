@@ -28,13 +28,13 @@ To stop the server, close its minimized console window.
 - `src/panels/` — the general panels (`output`, `variables`, `recursion`,
   `displayOptions`) at the top, and one folder per family of visualisers, matching
   the mode menu: `sorting/`, `two-pointers/`, `dp/`, `linear/` (stack, queues,
-  linked list), `hashing/`, `trees/`, `heaps/`, `graphs/` (BFS, DFS, Dijkstra, and their
+  linked list), `hashing/`, `trees/`, `heaps/`, `graphs/` (BFS, DFS, Dijkstra, Kahn, and their
   shared `graphModel.js`). A visualiser is a pane file
   (drawing) plus its `*Facts.js` (reads the trace, no DOM).
 - `src/panels/kits/` — helpers shared across families; `traceKit.js` is the
   trace-reading kit every `*Facts.js` builds on: structures and calls on them,
   snapshots, each call's own names, Python spelling; `graphDraw.js` is the SVG graph the
-  BFS, DFS and Dijkstra panes share
+  BFS, DFS, Dijkstra and Kahn panes share
 - `start.bat` — starts the local web server and opens the browser
 
 ## Features
@@ -402,6 +402,20 @@ To stop the server, close its minimized console window.
   changes, `distance = previous.distance + weight`, heap order between
   operations. A refused negative weight and a missing source get banners — see
   `docs/superpowers/specs/2026-12-04-dijkstra-visualiser-design.md`.
+- **Kahn's Algorithm** (Graphs) — topological sort on the same graph drawing,
+  in columns by level (the longest chain of vertices that must come before),
+  so every arrow points right until an edge closes a cycle. Each vertex
+  carries what it still waits for (`2→1` on the step it drops), then `#3`, its
+  place in the order; a removed edge fades to dots, so the solid arrows are the
+  graph that is left. The order is drawn as a line of vertices with the edges
+  as arcs: forward above it, and during `is_valid` a backward one red below it.
+  When the queue runs dry early the pane finds the cycle itself and separates
+  the vertices on it (solid red) from those only stuck behind it (dashed).
+  Counters include the choices — serves where more than one vertex was ready,
+  so other orders are valid too. Rules: queued at most once, `remaining` =
+  edges left, placed after all before it. Never restoring the in-degrees, or
+  queueing a vertex when it is first reached, turns them red — see
+  `docs/superpowers/specs/2026-12-07-kahn-visualiser-design.md`.
 
 ## How it works
 
