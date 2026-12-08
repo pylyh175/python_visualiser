@@ -6,29 +6,13 @@
 // write it must be found, and code that is no such search must not.
 //   node tests/binarysearch.sim.mjs          → assertions
 //   node tests/binarysearch.sim.mjs --dump   → one caption per step
-import { execFileSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { DSA_DEFAULT_CODE } from '../src/defaultCode.js';
-import { scan, analyse, frameAt } from '../src/panels/recursion/binarySearchFacts.js';
+import * as facts from '../src/panels/recursion/binarySearchFacts.js';
+import { play as playMode, strip } from './recursionKit.mjs';
 
-const root = fileURLToPath(new URL('..', import.meta.url));
-const py = `
-import sys, json
-g = {}
-exec(open("runner.py", encoding="utf-8").read(), g)
-sys.stdout.write(g["__viz_run"](sys.stdin.read()))
-`;
-const strip = (html) => String(html || '').replace(/<[^>]+>/g, '').replace(/&gt;/g, '>').replace(/&lt;/g, '<').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
-
-function play(code) {
-  const t = JSON.parse(execFileSync(process.env.PYTHON || 'python', ['-c', py], { cwd: root, input: code, maxBuffer: 1 << 28 }).toString());
-  const F = analyse(t.steps, scan(code));
-  const frames = F ? t.steps.map((_, i) => frameAt(F, i)) : [];
-  for (const f of frames) assert.ok(!/undefined|NaN|Infinity|\[object/.test(f.caption + JSON.stringify([f.rows, f.rules, f.banner, f.searches])), `no nonsense: ${f.caption}`);
-  const caps = frames.map((f) => strip(f.caption));
-  return { t, F, frames, caps, says: (re) => caps.some((c) => re.test(c)), bad: (n) => (frames.map((f) => f.rules[n - 1]).find((r) => r.ok === false) || {}).text };
-}
+const { scan } = facts;
+const play = (code) => playMode(facts, code);
 
 const code = DSA_DEFAULT_CODE['recursion.binary-search'].replace(/\r\n/g, '\n');
 const { t, F, frames, caps } = play(code);
@@ -46,11 +30,11 @@ const at = (re, from = 0) => { const i = caps.findIndex((c, k) => k >= from && r
 const tagged = (f, tag) => Object.keys(f.tags).filter((k) => f.tags[k].includes(tag)).join('');
 const marks = (f) => f.markers.map((m) => `${m.name}${m.idx}`).join(' ');
 const rows = (f) => f.rows.map((r) => `${strip(r.text)}${r.ret === null ? '' : ` → ${r.ret}`}${r.state === 'active' ? ' *' : ''}`);
-const cells = (f) => f.searches.map((s) => `${s.x}${{ now: '▲', wait: '…', taken: `@${s.index}`, skip: '✗', bad: '!' }[s.state]}`).join(' ');
+const cells = (f) => f.strip.cells.map((s) => `${s.text}${{ now: '▲', wait: '…', taken: s.sub.replace('at ', '@'), skip: '✗', bad: '!' }[s.state]}`).join(' ');
 const rules = (f) => f.rules.map((r) => (r.ok === null ? '–' : r.ok ? '✓' : '✗')).join('');
 
 // Found at once.
-eq(F.searches.map((S) => S.x), [15, 31, 5, 1, 99, 7, 40], 'seven searches');
+eq(F.runs.map((S) => S.x), [15, 31, 5, 1, 99, 7, 40], 'seven searches');
 let i = at(/^First search: 15 in a sorted list of 10 values\. One look in the middle can rule out half of them\.$/);
 eq([rules(frames[i]), cells(frames[i]), marks(frames[i])], ['✓––', '15▲ 31… 5… 1… 99… 7… 40…', ''], 'before the first search');
 i = at(/^15 could be anywhere from low = 0 to high = 9: 10 values to search\.$/);
@@ -99,7 +83,7 @@ i = at(/^low = 0 has passed high = -1: nothing is left, so 1 is not in the list\
 eq(marks(frames[i]), 'low0 high-1', 'high is before the list');
 i = at(/^low = 10 has passed high = 9: nothing is left, so 99 is not in the list\. It would go after 68, at index 10\.$/, i);
 eq(marks(frames[i]), 'low10 high9', 'low is past its end');
-ok(F.searches[4].line < 99 && F.searches[4].line > 68 && F.searches[3].line < 2, 'a target off the scale still has its line');
+ok(F.runs[4].line < 99 && F.runs[4].line > 68 && F.runs[3].line < 2, 'a target off the scale still has its line');
 
 // The empty list, and the one that is not sorted.
 i = at(/^The list is empty, so 7 is not in it\.$/, i);
@@ -113,7 +97,7 @@ i = at(/^The search says that 40 is not in the list, but it is at index 0\. Bina
 eq(cells(frames[i]), '15@4 31@6 5✗ 1✗ 99✗ 7✗ 40!', 'all seven cells');
 
 // A jump lands on the first step of a search.
-eq(frames[0].searches.map((s) => caps[s.step].split(' ')[0]), ['15', '31', '5', '1', '99', 'The', '40'], 'a cell jumps to its search');
+eq(frames[0].strip.cells.map((s) => caps[s.step].split(' ')[0]), ['15', '31', '5', '1', '99', 'The', '40'], 'a cell jumps to its search');
 
 /* ---------- variants ---------- */
 
@@ -142,6 +126,13 @@ ok(p.says(/^The search says that 31 is not in the list, but it is at index 6\. A
 p = edited(['0, len(arr) - 1, x', '0, len(arr), x']);
 ok(p.says(/^Look 4: arr\[10\] does not exist\. The last index is 9\.$/), 'high starts past the end');
 eq(ending(p), 'binary_search() raised IndexError.', 'and it raises');
+p = play(`${code.slice(0, code.indexOf('# Each call'))}try:
+    binary_search([1, 2, 3], 0, 2, 'x')
+except TypeError:
+    print('no')
+`);
+ok(p.says(/^The search for 'x' stopped with TypeError: there is no answer\.$/) && ending(p) === null, 'an error that is caught: the search has no answer');
+eq(p.frames.at(-1).strip.cells[0].state, 'bad', 'and its cell is red');
 
 // Other ways to write it.
 const others = {
@@ -222,11 +213,11 @@ print(b.find([1, 3, 5, 7, 9], 0, 4, 4))
 for (const [what, src] of Object.entries(others)) {
   p = play(src);
   ok(p.F, `${what}: found`);
-  eq(p.F.searches.map((S) => [S.x, S.found, S.looks, S.wrong, S.calls.map((c) => `${c.lo}-${c.hi}`).join(' ')]), [[7, true, 2, false, '0-4 3-4'], [4, false, 3, false, '0-4 0-1 1-1 2-1']], `${what}: its searches`);
+  eq(p.F.runs.map((S) => [S.x, S.found, S.looks, S.wrong, S.calls.map((c) => `${c.lo}-${c.hi}`).join(' ')]), [[7, true, 2, false, '0-4 3-4'], [4, false, 3, false, '0-4 0-1 1-1 2-1']], `${what}: its searches`);
   eq([p.bad(1), p.bad(2), p.bad(3)], [undefined, undefined, undefined], `${what}: rules green`);
 }
 p = play(`${others['a method'].split('b = Box')[0]}print(Box().find(["ant", "bee", "cat", "dog"], 0, 3, "cow"))\n`);
-ok(p.says(/^'dog' is too big\. So index 3 is out\.$/) && p.F.searches[0].line === null, 'words: no line, the rest the same');
+ok(p.says(/^'dog' is too big\. So index 3 is out\.$/) && p.F.runs[0].line === null, 'words: no line, the rest the same');
 p = play(`${code.slice(0, code.indexOf('# Each call'))}print(binary_search([2, 2, 2], 0, 2, 2))\n`);
 ok(p.says(/^2 is at index 1, found in 1 look\. Checking one by one takes 1, only because it is so near the start\.$/), 'equal values: any of them will do');
 

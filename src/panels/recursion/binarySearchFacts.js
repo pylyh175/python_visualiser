@@ -9,7 +9,8 @@
    only counts once its own line has run. low and high come from the arguments. */
 
 import { ID, codeLines, defsOf, isIdx, isSorted, inOrder, cmpVals, addTag } from '../kits/sortFacts.js';
-import { h, py, plural } from '../kits/traceKit.js';
+import { h, py, bare, plural, topId } from '../kits/traceKit.js';
+import { valueIn, findCalls, placeAt, madeBy, runCells, bannerAt } from './callFacts.js';
 import { escapeHtml } from '../../utils.js';
 
 const TARGET = /^(x|key|target|val|value|item|needle|goal|wanted|find)$/i;
@@ -47,103 +48,85 @@ export function scan(code) {
 /* ---------- the trace ---------- */
 
 const listOf = (x) => (Array.isArray(x) ? (x[0] === '(tuple)' ? x.slice(1) : x) : null);
-const topOf = (st) => (st && st.stack && st.stack[st.stack.length - 1]) || null;
 const sizeOf = (c) => Math.max(0, c.hi - c.lo + 1);
+const childOf = (c) => c.children[0] || null;
 
 // null: nothing here to draw.
 export function analyse(steps, s) {
-  if (!s) return null;
-  const F = { steps, s, searches: [], calls: new Map(), low: s.bounds[0], high: s.bounds[1], first: -1, rows: 0 };
-  const val = (st, f, name) => (f.args && name in f.args ? f.args[name] : (st.locals || {})[name]);
-  const recs = (st) => (st.stack || []).filter((f) => f.fn === s.fn);
-
   // low is the smaller one at the start of a search.
+  let [low, high] = s.bounds;
   for (const st of steps) {
-    const f = recs(st)[0];
-    const [a, b] = f ? s.bounds.map((p) => val(st, f, p)) : [];
-    if (!Number.isInteger(a) || !Number.isInteger(b) || a === b || !(listOf(val(st, f, s.A)) || []).length) continue;
-    if (a > b) [F.low, F.high] = [F.high, F.low];
+    const f = (st.stack || []).find((q) => q.fn === s.fn);
+    const [a, b] = f ? s.bounds.map((p) => valueIn(st, f, p)) : [];
+    if (!Number.isInteger(a) || !Number.isInteger(b) || a === b || !(listOf(valueIn(st, f, s.A)) || []).length) continue;
+    if (a > b) [low, high] = [high, low];
     break;
   }
 
-  for (let i = 0; i < steps.length; i++) {
-    const st = steps[i], stack = recs(st), top = topOf(st);
-    for (let d = 0; d < stack.length; d++) {
-      const f = stack[d];
-      if (F.calls.has(f.id)) continue;
-      const parent = d ? F.calls.get(stack[d - 1].id) : null;
-      let S = parent && parent.search;
-      if (!S) {
-        const arr = listOf(val(st, f, s.A));
-        if (!arr || CUT.test(arr[arr.length - 1])) return null;
-        const x = val(st, f, s.X);
-        const bad = arr.findIndex((v, k) => k + 1 < arr.length && !inOrder(v, arr[k + 1], true));
-        S = { k: F.searches.length, arr, x, n: arr.length, calls: [], first: i, sorted: isSorted(arr), bad, at: arr.flatMap((v, k) => (v === x ? [k] : [])) };
-        F.searches.push(S);
-      }
-      const c = { id: f.id, search: S, parent, child: null, depth: d, first: i, lo: val(st, f, F.low), hi: val(st, f, F.high), mid: null, midAt: Infinity, retAt: Infinity };
-      c.given = [c.lo, c.hi].map(Number.isInteger);
-      if (!c.given[0]) c.lo = 0;
-      if (!c.given[1]) c.hi = S.n - 1;
-      if (parent && !parent.child) parent.child = c;
-      S.calls.push(c);
-      F.calls.set(f.id, c);
+  // A run of calls is a search: in arr, for x.
+  const C = findCalls(steps, s.fn, (c, st, f) => {
+    const S = c.run;
+    if (!c.parent) {
+      const arr = listOf(valueIn(st, f, s.A));
+      if (!arr || CUT.test(arr[arr.length - 1])) return false;
+      const x = valueIn(st, f, s.X);
+      const bad = arr.findIndex((v, k) => k + 1 < arr.length && !inOrder(v, arr[k + 1], true));
+      Object.assign(S, { arr, x, n: arr.length, sorted: isSorted(arr), bad, at: arr.flatMap((v, k) => (v === x ? [k] : [])) });
     }
-    const c = top && F.calls.get(top.id), p = topOf(steps[i - 1]);
-    if (c && c.mid === null && p && p.id === top.id && steps[i - 1].line === s.midLine && Number.isInteger(st.locals[s.M])) {
-      c.mid = st.locals[s.M];
-      c.midAt = i;
-      // A default such as high=None is only set inside the call.
-      if (!c.given[0] && Number.isInteger(st.locals[F.low])) c.lo = st.locals[F.low];
-      if (!c.given[1] && Number.isInteger(st.locals[F.high])) c.hi = st.locals[F.high];
-    }
-    for (const r of st.ret || []) { const q = F.calls.get(r.id); if (q) Object.assign(q, { ret: r.value, retAt: i }); }
-    for (const e of st.exc || []) { const q = F.calls.get(e.id); if (q) q.exc = e.exc; }
+    Object.assign(c, { lo: valueIn(st, f, low), hi: valueIn(st, f, high), mid: null, midAt: Infinity });
+    c.given = [c.lo, c.hi].map(Number.isInteger);
+    if (!c.given[0]) c.lo = 0;
+    if (!c.given[1]) c.hi = S.n - 1;
+    return true;
+  });
+  if (!C) return null;
+
+  for (let i = 1; i < steps.length; i++) {
+    const c = C.at[i], st = steps[i];
+    if (!c || c.mid !== null || topId(st) !== c.id || topId(steps[i - 1]) !== c.id) continue;
+    if (steps[i - 1].line !== s.midLine || !Number.isInteger(st.locals[s.M])) continue;
+    c.mid = st.locals[s.M];
+    c.midAt = i;
+    // A default such as high=None is only set inside the call.
+    if (!c.given[0] && Number.isInteger(st.locals[low])) c.lo = st.locals[low];
+    if (!c.given[1] && Number.isInteger(st.locals[high])) c.hi = st.locals[high];
   }
-  if (!F.searches.length) return null;
-  F.first = F.searches[0].first;
-  F.rows = Math.max(...F.searches.map((S) => S.calls.length));
-  for (const S of F.searches) {
+
+  for (const S of C.runs) {
     const root = S.calls[0], r = root.ret;
-    S.end = root.retAt;
     S.looks = S.calls.filter((c) => c.mid !== null).length;
     S.found = r === true || (isIdx(r, S.n) && typeof r === 'number');
     S.index = typeof r === 'number' ? r : S.at[0];
     S.wrong = S.found ? (r === true ? !S.at.length : S.arr[r] !== S.x) : S.at.length > 0;
     // A call that did not return what it got: `return` forgotten.
-    S.dropped = S.calls.find((c) => c.child && c.retAt < Infinity && JSON.stringify(c.ret) !== JSON.stringify(c.child.ret)) || null;
+    S.dropped = S.calls.find((c) => childOf(c) && c.retAt < Infinity && JSON.stringify(c.ret) !== JSON.stringify(childOf(c).ret)) || null;
     // The bars' scale, with room for the target's line below and above them all.
     const nums = S.arr.filter((v) => typeof v === 'number'), lo = Math.min(...nums), hi = Math.max(...nums), pad = hi - lo || 1;
     S.scale = nums.length ? [lo - pad * 0.06, hi + pad * 0.14] : [];
     S.line = nums.length && typeof S.x === 'number' ? Math.max(S.scale[0], Math.min(S.scale[1], S.x)) : null;
   }
-  return F;
+  return { ...C, s, low, high, rows: Math.max(...C.runs.map((S) => S.calls.length)) };
 }
 
 /* ---------- one step ---------- */
 
 // Where this step is: the search, the call that runs, and what it is doing.
 function placeOf(F, i) {
-  const st = F.steps[i], stack = (st.stack || []).map((f) => F.calls.get(f.id)).filter(Boolean);
-  const c = stack[stack.length - 1] || null;
-  if (!c) {
-    const past = F.searches.filter((S) => S.first <= i), next = F.searches[past.length];
-    if (!past.length || (next && next.first === i + 1)) return { S: next, c, phase: 'before' };
-    return { S: past[past.length - 1], c, phase: 'after' };
-  }
-  const at = { S: c.search, c, value: valueAt(c) };
-  if (c.retAt === i) return { ...at, phase: 'ret' };
-  if (c.midAt > i) return { ...at, phase: c.lo > c.hi ? 'empty' : st.line === F.s.midLine ? 'mid' : 'enter' };
+  const { run: S, call: c, phase } = placeAt(F, i);
+  if (!c) return { S, c, phase };
+  const at = { S, c, value: valueAt(c) };
+  if (phase === 'ret') return { ...at, phase };
+  if (c.midAt > i) return { ...at, phase: c.lo > c.hi ? 'empty' : F.steps[i].line === F.s.midLine ? 'mid' : 'enter' };
   if (c.midAt === i) return { ...at, phase: 'look' };
-  if (at.value === c.search.x) return { ...at, phase: 'found' };
-  return { ...at, phase: F.s.recLines.has(st.line) ? 'go' : 'why' };
+  if (at.value === S.x) return { ...at, phase: 'found' };
+  return { ...at, phase: F.s.recLines.has(F.steps[i].line) ? 'go' : 'why' };
 }
 
 // What arr[mid] is, the way Python reads it: a negative index counts from the end.
-const valueAt = (c) => c.search.arr[c.mid < 0 ? c.search.n + c.mid : c.mid];
+const valueAt = (c) => c.run.arr[c.mid < 0 ? c.run.n + c.mid : c.mid];
 // 'less' (too small), 'more' (too big), 'done' (found), or null (no such value).
 function verdict(c) {
-  const v = valueAt(c), { x } = c.search;
+  const v = valueAt(c), { x } = c.run;
   return v === x ? 'done' : cmpVals(v, x, '<') ? 'less' : cmpVals(v, x, '>') ? 'more' : null;
 }
 const WORDS = { less: 'too small', more: 'too big', done: 'found' };
@@ -154,9 +137,11 @@ function tagsOf(S, at, open, i) {
   const put = (a, z, ...names) => { for (let k = Math.max(0, a); k <= Math.min(S.n - 1, z); k++) for (const t of names) addTag(tags, k, t); };
   if (at.phase === 'before') return tags;
   const last = open[open.length - 1];
-  for (const c of open) if (c.child && c.child.first <= i) {
-    put(c.lo, Math.min(c.hi, c.child.lo - 1), 'less', 'out');
-    put(Math.max(c.lo, c.child.hi + 1), c.hi, 'more', 'out');
+  for (const c of open) {
+    const n = childOf(c);
+    if (!n || n.first > i) continue;
+    put(c.lo, Math.min(c.hi, n.lo - 1), 'less', 'out');
+    put(Math.max(c.lo, n.hi + 1), c.hi, 'more', 'out');
   }
   const kind = last.midAt <= i ? verdict(last) : null;
   if (kind === 'done') {
@@ -180,7 +165,7 @@ function rowsOf(F, S, at, open, i) {
       lo: c.lo, hi: c.hi, mid: c.midAt <= i ? c.mid : null, kind, step: c.first,
       text: kind ? `${range}: ${F.s.A}[${c.mid}] = ${h(valueAt(c), 12)}, ${WORDS[kind]}` : range,
       ret: c.retAt <= i ? h(c.ret, 12) : null,
-      state: at.phase !== 'after' && c === at.c ? 'active' : c.retAt <= i ? 'done' : 'open',
+      state: at.phase !== 'after' && c === at.c ? 'active' : c.end <= i ? 'done' : 'open',
     };
   });
 }
@@ -208,9 +193,9 @@ function midText(F, c) {
   return `${sizeOf(c) === 1 ? `Only ${bold('one value')} is left.` : `Look in the ${bold('middle')} of ${c.lo} to ${c.hi}.`} ${escapeHtml(F.s.M)} = ${escapeHtml(sum)}${c.mid === null ? '' : ` = ${bold(c.mid)}`}.`;
 }
 function lookText(F, c) {
-  const kind = verdict(c), x = h(c.search.x, 12);
-  const k = c.search.calls.filter((o) => o.mid !== null && o.midAt <= c.midAt).length;
-  if (kind === null) return `Look ${k}: ${escapeHtml(F.s.A)}[${c.mid}] ${valueAt(c) === undefined ? `${bold('does not exist')}. The last index is ${c.search.n - 1}` : `cannot be compared with ${x}`}.`;
+  const kind = verdict(c), x = h(c.run.x, 12);
+  const k = c.run.calls.filter((o) => o.mid !== null && o.midAt <= c.midAt).length;
+  if (kind === null) return `Look ${k}: ${escapeHtml(F.s.A)}[${c.mid}] ${valueAt(c) === undefined ? `${bold('does not exist')}. The last index is ${c.run.n - 1}` : `cannot be compared with ${x}`}.`;
   const v = bold(h(valueAt(c), 12));
   return `Look ${k}: ${escapeHtml(F.s.A)}[${c.mid}] = ${v}. Is it ${x}? ${kind === 'done' ? bold('Yes, found!') : `${bold('No')}, it is ${kind === 'less' ? 'smaller' : 'bigger'}.`}`;
 }
@@ -223,19 +208,19 @@ function whyText(c) {
   const out = k === 1 ? `index ${lo} is out` : `indexes ${lo} to ${hi} are out, ${bold(`${k} values at once`)}`;
   const head = `${h(valueAt(c), 12)} is ${bold(WORDS[kind])}.`;
   if (k === 1) return `${head} So ${out}.`;
-  if (!c.search.sorted) return `${head} In a sorted list, so is everything to its ${side}. This list is ${bold('not sorted')}, but the code throws away ${lo} to ${hi} all the same.`;
+  if (!c.run.sorted) return `${head} In a sorted list, so is everything to its ${side}. This list is ${bold('not sorted')}, but the code throws away ${lo} to ${hi} all the same.`;
   return `${head} The list is sorted, so everything to its ${side} is ${WORDS[kind]} as well: ${out}.`;
 }
 
 function goText(c) {
-  const n = c.child;
+  const n = childOf(c);
   if (!n) return 'Search what is left with a new call.';
   if (n.lo > n.hi) return `That leaves ${bold('nothing')}. A new call will notice: from ${n.lo} to ${n.hi} there are no values.`;
   return `That leaves ${n.lo === n.hi ? 'only ' : ''}${bold(rangeText(n))}${n.lo === n.hi ? '' : `, ${plural(sizeOf(n), 'value')}`}. Search there with a ${bold('new call')}.`;
 }
 
 function emptyText(F, c) {
-  const S = c.search, x = h(S.x, 12), v = (k) => h(S.arr[k], 12);
+  const S = c.run, x = h(S.x, 12), v = (k) => h(S.arr[k], 12);
   if (!S.n) return `The list is ${bold('empty')}, so ${x} is not in it.`;
   const head = `${escapeHtml(F.low)} = ${c.lo} has passed ${escapeHtml(F.high)} = ${c.hi}: ${bold('nothing is left')}, so`;
   if (S.at.length || !S.sorted) return `${head} the code says that ${x} is not in the list.`;
@@ -244,18 +229,20 @@ function emptyText(F, c) {
 }
 
 function retText(c) {
+  const n = childOf(c);
   const r = bold(h(c.ret, 12));
-  if (!c.child) {
+  if (!n) {
     if (!c.parent) return c.mid === null ? `The answer is ${r}, without a look.` : `The answer is ${r}, at the first look. No call is waiting for it.`;
     return `${c.mid === null ? 'Not found' : 'Found'}: the answer ${r} now goes back up through ${c.depth === 1 ? 'the call that waits' : `the ${c.depth} calls that wait`}.`;
   }
   const back = `Back in the call for ${rangeText(c)}.`;
-  if (JSON.stringify(c.ret) !== JSON.stringify(c.child.ret)) return `${back} It got ${bold(h(c.child.ret, 12))} but returns ${r}: is a ${bold('return')} missing in front of the call?`;
-  return `${back} It returns the same ${r}${c.parent ? '' : ': that is the answer'}.${c.child.child ? '' : ` There is ${bold('nothing left to work out')} on the way up, unlike in Factorial.`}`;
+  if (JSON.stringify(c.ret) !== JSON.stringify(n.ret)) return `${back} It got ${bold(h(n.ret, 12))} but returns ${r}: is a ${bold('return')} missing in front of the call?`;
+  return `${back} It returns the same ${r}${c.parent ? '' : ': that is the answer'}.${childOf(n) ? '' : ` There is ${bold('nothing left to work out')} on the way up, unlike in Factorial.`}`;
 }
 
 function doneText(S) {
   const x = h(S.x, 12), looks = plural(S.looks, 'look');
+  if (S.calls[0].retAt === Infinity) return `The search for ${x} stopped with ${bold(escapeHtml(S.calls[0].exc || 'an error'))}: there is no answer.`;
   if (S.wrong) {
     const says = `The search says that ${x} is ${S.found ? `at index ${S.index}` : 'not in the list'}, but it is ${S.at.length ? `at index ${bold(S.at[0])}` : bold('not there')}.`;
     return `${says} ${S.dropped ? `A call did not ${bold('return')} the answer it got.` : !S.sorted ? `Binary search only works in a ${bold('sorted list')}: here it threw away the wrong half.` : `A call threw away the half with ${x} in it.`}`;
@@ -269,7 +256,7 @@ function doneText(S) {
 function caption(F, at, i) {
   const { S, c, phase } = at, x = bold(h(S.x, 12));
   switch (phase) {
-    case 'before': return `${S.k && F.searches[S.k - 1].end === i - 1 ? `${doneText(F.searches[S.k - 1])} ` : ''}${S.k ? 'Next search' : 'First search'}: ${x} in ${listText(S)}.${!S.k && S.sorted && S.n > 1 ? ' One look in the middle can rule out half of them.' : ''}`;
+    case 'before': return `${S.k && F.runs[S.k - 1].end === i - 1 ? `${doneText(F.runs[S.k - 1])} ` : ''}${S.k ? 'Next search' : 'First search'}: ${x} in ${listText(S)}.${!S.k && S.sorted && S.n > 1 ? ' One look in the middle can rule out half of them.' : ''}`;
     case 'after': return doneText(S);
     case 'enter': return c.parent
       ? `A ${bold('new call')}, with its own ${escapeHtml(F.low)} and ${escapeHtml(F.high)}: search ${bold(rangeText(c))}, ${c.lo === c.hi ? 'the only value left' : plural(sizeOf(c), 'value')}. The call before it waits.`
@@ -287,25 +274,27 @@ function caption(F, at, i) {
 // All the pane draws for step i.
 export function frameAt(F, i) {
   const at = placeOf(F, i), { S, c, phase } = at;
-  const open = phase === 'before' ? [] : S.calls.filter((o) => o.first <= i);
+  const open = phase === 'before' ? [] : madeBy(S, i);
   const rules = rulesOf(F, S, open);
-  const last = i === F.steps.length - 1;
-  const dead = last && c && S.end === Infinity;
   return {
-    name: F.s.A, target: F.s.X, S, phase, rules, open: open.length,
+    name: F.s.A, target: F.s.X, S, rules,
     caption: caption(F, at, i),
-    banner: !dead ? null : rules[2].ok === false
-      ? `The trace stopped after ${plural(open.length, 'call')}: the range no longer gets smaller, so the calls never end.`
-      : c.exc ? `${F.s.fn}() raised ${c.exc}.` : null,
+    banner: bannerAt(F, i, rules[2].ok === false ? 'the range no longer gets smaller' : null),
     tags: tagsOf(S, at, open, i),
     markers: c ? [{ name: F.low, idx: c.lo, role: 'left' }, ...(c.midAt <= i ? [{ name: F.s.M, idx: c.mid, role: 'min' }] : []), { name: F.high, idx: c.hi, role: 'right' }] : [],
     flash: phase === 'look' && at.value === S.x ? c.mid : null,
     rows: rowsOf(F, S, at, open, i),
     looks: open.filter((o) => o.midAt <= i).length,
     left: c && phase !== 'ret' ? sizeOf(c) : null,
-    searches: F.searches.map((o) => {
-      const state = o.first > i ? (o === S ? 'now' : 'wait') : o.end >= i && o === S ? 'now' : o.end === Infinity ? 'bad' : o.wrong ? 'bad' : o.found ? 'taken' : 'skip';
-      return { x: o.x, step: Math.max(0, o.first), state, index: o.index, found: o.found, looks: o.looks, n: o.n };
-    }),
+    strip: { label: 'searches', cells: runCells(F, S, i, searchCell) },
+  };
+}
+
+const CELL_WORDS = { now: 'searching', wait: 'not searched yet', taken: 'found', skip: 'not in the list', bad: 'wrong answer' };
+function searchCell(S, ahead) {
+  const state = S.calls[0].retAt === Infinity || S.wrong ? 'bad' : S.found ? 'taken' : 'skip';
+  return {
+    text: bare(S.x, 40), state, sub: !S.found ? 'no' : Number.isInteger(S.index) ? `at ${S.index}` : 'yes',
+    title: `search for ${bare(S.x, 40)} in ${S.n} values: ${CELL_WORDS[ahead || state]}`,
   };
 }
