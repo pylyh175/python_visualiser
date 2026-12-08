@@ -20,6 +20,8 @@
      routeAround optional: arrows are straight unless a vertex is in the way
                  (or the opposite arrow exists), and then bend away from it;
                  without it, every arrow that skips a column curves
+     pipes       optional: out.pipes (eid → { width, inside, cls }) draws a pipe
+                 under an edge, and what flows inside it
      loopAside   optional: a self-loop goes where no other arrow is (always so
                  when undirected); without it, on top of its vertex
 
@@ -27,7 +29,8 @@
    bfs-<state>), edgeMarks (eid → mark; classes bfs-edge-<mark>, bfs-head-<mark>
    on its arrowhead, bfs-w-<mark> on its weight), badges,
    startOid or startOids, dimCols, halos [{oids, edges, cls}] (glows behind them),
-   path {oids, walk} and vclass (oid → extra classes). graphs/graphPane.js fills in everything around the graph. */
+   path {oids, walk}, against (optional: the edges drawn with the arrowhead at
+   their start) and vclass (oid → extra classes). graphs/graphPane.js fills in everything around the graph. */
 
 import { state } from '../../state.js';
 import { escapeHtml } from '../../utils.js';
@@ -110,9 +113,10 @@ export function graphView(body, G) {
     G, body, strip: q('.bst-strip'), caption: q('.tp-caption'), rules: q('.rb-rules'), banner: q('.bfs-banner'), queue: q('.bfs-queue'),
     main: q('.bst-main'), scroll: q('.bst-scroll'), svg: q('.bfs-svg'), gCols: q('.bfs-g-cols'), gHalo: q('.bfs-g-halo'), gEdges: q('.bfs-g-edges'),
     gLabels: q('.bfs-g-labels'), gVerts: q('.bfs-g-verts'), zoomBox: q('.st-zoom'), textOnly: q('.bfs-textonly'),
-    side: q('.bfs-side'), legend: q('.tp-legend'), vertEls: new Map(), edgeEls: new Map(), labelEls: new Map(), heads: new Set(),
+    side: q('.bfs-side'), legend: q('.tp-legend'), vertEls: new Map(), edgeEls: new Map(), labelEls: new Map(), pipeEls: new Map(), heads: new Set(),
     zoom: null, fit: null, fitKey: '', stepsRef: null, lastModel: null,
   };
+  if (G.pipes) v.gPipes = v.svg.insertBefore(svgEl('g'), v.gEdges);
   if (typeof ResizeObserver !== 'undefined') {
     v.ro = new ResizeObserver(() => {
       const w = v.body.clientWidth, hgt = v.body.clientHeight;
@@ -157,6 +161,7 @@ export function resetGraphView(v, steps) {
   if (v.stepsRef === steps) return;
   v.gEdges.innerHTML = ''; v.gLabels.innerHTML = ''; v.gVerts.innerHTML = '';
   v.edgeEls.clear(); v.vertEls.clear(); v.labelEls.clear();
+  if (v.gPipes) { v.gPipes.innerHTML = ''; v.pipeEls.clear(); }
   v.zoom = null; v.fit = null; v.gCols._html = null; v.gHalo._html = null;
   v.stepsRef = steps;
 }
@@ -230,6 +235,20 @@ function blockerOf(P, a, b) {
   return best;
 }
 
+// The pipe under an edge: as wide as it can carry, and inside it what flows.
+function drawPipe(v, id, d, { width, inside, cls }) {
+  let g = v.pipeEls.get(id);
+  if (!g) {
+    g = svgEl('g');
+    g.append(svgEl('path', { class: 'bfs-pipe' }), svgEl('path', { class: 'bfs-water' }));
+    g.dataset.eid = id;
+    v.gPipes.appendChild(g);
+    v.pipeEls.set(id, g);
+  }
+  g.setAttribute('class', cls || '');
+  [width, inside].forEach((w, k) => { g.children[k].setAttribute('d', d); g.children[k].style.strokeWidth = w; });
+}
+
 export function drawGraph(v, out) {
   const G = v.G;
   v.lastModel = out;
@@ -292,7 +311,12 @@ export function drawGraph(v, out) {
       if (path._d !== g.d) { path.setAttribute('d', g.d); path._d = g.d; }
       const mark = out.edgeMarks.get(e.id);
       path.setAttribute('class', `bfs-edge${mark ? ` bfs-edge-${mark}` : ''}`);
-      if (!G.undirected) path.setAttribute('marker-end', headUrl(v, mark));
+      if (!G.undirected) {
+        const [at, not] = out.against && out.against.has(e.id) ? ['marker-start', 'marker-end'] : ['marker-end', 'marker-start'];
+        path.setAttribute(at, headUrl(v, mark));
+        path.removeAttribute(not);
+      }
+      if (v.gPipes && out.pipes && out.pipes.has(e.id)) drawPipe(v, e.id, g.d, out.pipes.get(e.id));
       path.dataset.eid = e.id;
       if (e.w !== null && e.w !== undefined) {
         seenL.add(e.id);
@@ -308,6 +332,7 @@ export function drawGraph(v, out) {
     }
   }
   for (const [k, el] of v.edgeEls) if (!seenE.has(k)) { el.remove(); v.edgeEls.delete(k); }
+  for (const [k, el] of v.pipeEls) if (!seenE.has(k)) { el.remove(); v.pipeEls.delete(k); }
   for (const [k, el] of v.labelEls) if (!seenL.has(k)) { el.remove(); v.labelEls.delete(k); }
 
   setHtml(v.gHalo, (out.halos || []).map((h) => `<g class="${h.cls || ''}">${h.oids.map((o) => P.pos.get(o)).filter(Boolean).map((p) => `<circle cx="${p.x}" cy="${p.y}" r="${R + 12}"/>`).join('')}${
