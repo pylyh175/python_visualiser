@@ -11,8 +11,8 @@
    label    tab button text
    tabEl    els key + DOM id of the tab button
    bodyEl   els key + DOM id of the pane body
-   match    (dsaMode) → is this the pane for the selected mode? Exactly one
-            entry may match a mode.
+   match    (dsaMode) → is this the pane for the selected mode? The first
+            entry that matches wins.
    render   draws the pane
    note     optional [found(), text, class]: printed under Output when found()
             is false
@@ -23,7 +23,8 @@ import { state } from '../state.js';
 import { els } from '../dom.js';
 import { dsaFamily, dsaEntryById } from '../config.js';
 import { renderTree, recursionSeenUpTo } from './recursion.js';
-import { renderBinarySearch, binarySearchShown } from './recursion/binarySearch.js';
+import { RECURSIONS } from './recursion/recursions.js';
+import { renderRecursionPane, recursionFound, recursionIds } from './recursion/recursionPane.js';
 import { renderStack } from './linear/stack.js';
 import { renderQueuePanel, queueFound } from './linear/queue.js';
 import { renderCQueuePanel } from './linear/cqueue.js';
@@ -73,11 +74,14 @@ export const PANES = [
     tab: d.tab, label: dsaEntryById(d.id).label, ...dpIds(d), cls: 'dp-pane',
     render: () => renderDpPane(d), match: (m) => m === d.id,
   })),
-  // A recursive binary search; any other code in its mode gets the recursion tree.
-  { tab: 'binary-search', label: 'Binary Search', tabEl: 'tabBinarySearch', bodyEl: 'binarySearchBody', cls: 'sort-bars', render: renderBinarySearch, match: binarySearchShown },
+  // Every registered recursion mode (recursions.js): one generic pane each
+  // (recursionPane.js), for code it recognises. Any other recursion gets the tree.
+  ...RECURSIONS.map((r) => ({
+    tab: r.tab, label: dsaEntryById(r.id).label, ...recursionIds(r), cls: `rec-pane ${r.cls || ''}`,
+    render: () => renderRecursionPane(r), match: (m) => m === r.id && recursionFound(r),
+  })),
   // Recursion verdict is about THE CODE, so it scans the whole trace (2026-11-03-dsa-mode-gating-design.md).
-  { tab: 'tree', label: 'Recursion', tabEl: 'tabTree', bodyEl: 'treeBody', render: renderTree,
-    match: (m) => dsaFamily(m) === 'recursion' && !binarySearchShown(m),
+  { tab: 'tree', label: 'Recursion', tabEl: 'tabTree', bodyEl: 'treeBody', render: renderTree, match: fam('recursion'),
     note: [() => recursionSeenUpTo(state.steps.length - 1), 'No recursion detected in this code.', 'err'] },
   // Muted note only once the source scan ran (2026-11-03-stack-visualiser-design.md, call 5).
   { tab: 'stack', label: 'Stack', tabEl: 'tabStack', bodyEl: 'stackBody', render: renderStack, match: fam('stack'),

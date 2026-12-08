@@ -1533,6 +1533,7 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
 #suffixTreeBody,
 #naiveSuffixTreeBody,
 .graph-pane,
+.rec-pane,
 .sort-bars {
   flex: 1 1 auto;
   /* grow to fill available space */
@@ -9943,66 +9944,33 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
   }
 }
 
-/* ═══════════════ Binary search pane (2026-12-08 binary search design) ═══════════════
-   The sorting panes' bars and colours, plus a row per call under them. */
-#binarySearchBody {
+/* ═══════════════ Recursion panes (2026-12-08 recursion framework design) ═══════════════
+   What every mode in src/panels/recursion/recursions.js shares. */
+.rec-pane {
   overflow-y: auto;
 }
 
-#binarySearchBody > * {
+.rec-pane > * {
   flex: 0 0 auto;
 }
 
-#binarySearchBody .tp-track {
+/* The stage. */
+.rec-pane .tp-track {
   flex: 1 0 170px;
 }
 
-/* Two lines, so that the bars keep their height from step to step. */
-#binarySearchBody .tp-caption {
+/* Two lines, so that the stage keeps its height from step to step. */
+.rec-pane .tp-caption {
   min-height: 36px;
   line-height: 18px;
 }
 
-/* low, mid and high can all be on one bar. */
-#binarySearchBody .tp-markers {
+/* Three markers can be on one cell. */
+.rec-pane .tp-markers {
   height: 50px;
 }
 
-#binarySearchBody .tp-array[data-container] .tp-cell.sb-bar.tp-ghost {
-  border-style: dashed;
-  border-color: #4b5563;
-  background: transparent;
-}
-
-/* A value stays readable where the target's line crosses it. */
-#binarySearchBody .tp-array[data-container] .tp-val {
-  z-index: 3;
-  padding: 0 2px;
-  background: #111827;
-}
-
-/* Thrown away: faded by colour, as opacity would keep the value under that line. */
-#binarySearchBody .tp-array[data-container] .tp-cell.sb-out {
-  opacity: 1;
-  border-color: rgba(96, 165, 250, 0.3);
-  background: rgba(96, 165, 250, 0.12);
-}
-
-#binarySearchBody .tp-array[data-container] .tp-cell.sb-out.sb-less {
-  border-color: rgba(45, 212, 191, 0.35);
-  background: rgba(45, 212, 191, 0.16);
-}
-
-#binarySearchBody .tp-array[data-container] .tp-cell.sb-out.sb-more {
-  border-color: rgba(251, 146, 60, 0.35);
-  background: rgba(251, 146, 60, 0.16);
-}
-
-#binarySearchBody .tp-array[data-container] .tp-cell.sb-out .tp-val {
-  color: #9ca3af;
-}
-
-#binarySearchBody .bfs-qrow {
+.rec-pane .bfs-qrow {
   padding-bottom: 16px;
 }
 
@@ -10019,14 +9987,14 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
   color: #f87171;
 }
 
-.bsr-calls {
+.rec-calls {
   position: relative;
   margin: 2px 0;
   overflow-x: hidden;
   overflow-y: auto;
 }
 
-.bsr-row {
+.rec-row {
   position: absolute;
   left: 0;
   right: 0;
@@ -10041,19 +10009,66 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
   cursor: pointer;
 }
 
-.bsr-row:hover {
+.rec-row:hover {
   background: rgba(156, 163, 175, 0.14);
 }
 
-.bsr-range,
-.bsr-mid,
-.bsr-text {
+.rec-row > * {
   position: absolute;
   top: 0;
   height: 17px;
   box-sizing: border-box;
 }
 
+.rec-text b {
+  color: #fde68a;
+}
+
+.rec-active .rec-text {
+  color: #f9fafb;
+  font-weight: 700;
+}
+
+.rec-done {
+  opacity: 0.55;
+}
+
+/* Looks: a list as bars (the sorting panes' bars, class sort-bars too). */
+.rec-bars .tp-array[data-container] .tp-cell.sb-bar.tp-ghost {
+  border-style: dashed;
+  border-color: #4b5563;
+  background: transparent;
+}
+
+/* A value stays readable where a guide line crosses it. */
+.rec-bars .tp-array[data-container] .tp-val {
+  z-index: 3;
+  padding: 0 2px;
+  background: #111827;
+}
+
+/* Thrown away: faded by colour, as opacity would keep the value under that line. */
+.rec-bars .tp-array[data-container] .tp-cell.sb-out {
+  opacity: 1;
+  border-color: rgba(96, 165, 250, 0.3);
+  background: rgba(96, 165, 250, 0.12);
+}
+
+.rec-bars .tp-array[data-container] .tp-cell.sb-out.sb-less {
+  border-color: rgba(45, 212, 191, 0.35);
+  background: rgba(45, 212, 191, 0.16);
+}
+
+.rec-bars .tp-array[data-container] .tp-cell.sb-out.sb-more {
+  border-color: rgba(251, 146, 60, 0.35);
+  background: rgba(251, 146, 60, 0.16);
+}
+
+.rec-bars .tp-array[data-container] .tp-cell.sb-out .tp-val {
+  color: #9ca3af;
+}
+
+/* Binary search: a bracket under the range a call searches. */
 .bsr-range {
   border: 1px solid #6b7280;
   border-top: none;
@@ -10072,22 +10087,9 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
   border-color: #f87171;
 }
 
-.bsr-text b {
-  color: #fde68a;
-}
-
-.bsr-active .bsr-range {
+.rec-active .bsr-range {
   border-color: #fbbf24;
   background: rgba(251, 191, 36, 0.16);
-}
-
-.bsr-active .bsr-text {
-  color: #f9fafb;
-  font-weight: 700;
-}
-
-.bsr-done {
-  opacity: 0.55;
 }
 
 .bsr-mid-less {
