@@ -7,7 +7,7 @@
 import { keyText, refOid, hopLayout, VERTS_NAMES, WEIGHT_NAMES } from './graphModel.js';
 import { attrsOf, isRef } from '../kits/traceKit.js';
 
-const ENDS = [['u', 'v'], ['a', 'b'], ['src', 'dst'], ['src', 'dest'], ['source', 'target'], ['start', 'end']];
+export const ENDS = [['u', 'v'], ['a', 'b'], ['src', 'dst'], ['src', 'dest'], ['source', 'target'], ['start', 'end']];
 export const isScalar = (x) => typeof x === 'string' || typeof x === 'number';
 export const num = (x) => String(x).replace('-', '−');
 export const oidOf = (k) => `v${keyText(k)}`;
@@ -98,6 +98,9 @@ export function callsOf(steps, kindOf) {
   });
   return calls;
 }
+
+// The plain arguments of a call: the tracer writes an object (the graph) out as a text.
+export const plain = (args) => args.filter((x) => isScalar(x) && !/^\w+ instance \{/.test(x));
 
 const NO_PATH = 99999;   // a number this big stands for infinity
 export const cost = (x) => (typeof x === 'number' && x < NO_PATH ? x : Infinity);

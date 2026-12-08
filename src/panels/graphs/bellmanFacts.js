@@ -16,7 +16,7 @@ import {
   TEXT_ONLY_OVER, PATH_NAMES, missingBanner,
 } from './graphModel.js';
 import {
-  findGraph, modelOf, directed, arrowLayout, callsOf, edgesOn, isScalar, num, oidOf, keyOf, cost, same, show, list,
+  findGraph, modelOf, directed, arrowLayout, callsOf, edgesOn, plain, isScalar, num, oidOf, keyOf, cost, same, show, list,
 } from './edgeList.js';
 import { attrsOf } from '../kits/traceKit.js';
 
@@ -243,9 +243,7 @@ export function analyse(steps) {
   return F;
 }
 
-// The plain arguments of a call: the tracer writes an object (the graph) out as a text.
-const plain = (args) => args.filter((x) => isScalar(x) && !/^\w+ instance \{/.test(x));
-// Of those, the vertex it starts from, in the graph or not.
+// Of the plain arguments of a call, the vertex it starts from, in the graph or not.
 const sourceOf = (m, args) => { const xs = plain(args); return xs.find((x) => m.byOid.has(oidOf(x))) ?? xs[0]; };
 
 // stale: the tables that were there before the run.
