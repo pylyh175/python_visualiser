@@ -18,7 +18,7 @@ export const DSA_MODES = [
   { id: 'recursion', label: 'Recursion', status: 'ready', subModes: [
     { id: 'recursion.fibonacci', label: 'Fibonacci', status: 'ready' },
     { id: 'recursion.factorial', label: 'Factorial', status: 'planned' },
-    { id: 'recursion.binary-search', label: 'Binary Search', status: 'planned' },
+    { id: 'recursion.binary-search', label: 'Binary Search', status: 'ready' },
     { id: 'recursion.tower-of-hanoi', label: 'Tower of Hanoi', status: 'planned' },
     { id: 'recursion.permutations', label: 'Permutations', status: 'planned' },
     { id: 'recursion.n-queens', label: 'N-Queens', status: 'planned' },

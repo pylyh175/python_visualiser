@@ -23,6 +23,7 @@ import { state } from '../state.js';
 import { els } from '../dom.js';
 import { dsaFamily, dsaEntryById } from '../config.js';
 import { renderTree, recursionSeenUpTo } from './recursion.js';
+import { renderBinarySearch, binarySearchShown } from './recursion/binarySearch.js';
 import { renderStack } from './linear/stack.js';
 import { renderQueuePanel, queueFound } from './linear/queue.js';
 import { renderCQueuePanel } from './linear/cqueue.js';
@@ -72,8 +73,11 @@ export const PANES = [
     tab: d.tab, label: dsaEntryById(d.id).label, ...dpIds(d), cls: 'dp-pane',
     render: () => renderDpPane(d), match: (m) => m === d.id,
   })),
+  // A recursive binary search; any other code in its mode gets the recursion tree.
+  { tab: 'binary-search', label: 'Binary Search', tabEl: 'tabBinarySearch', bodyEl: 'binarySearchBody', cls: 'sort-bars', render: renderBinarySearch, match: binarySearchShown },
   // Recursion verdict is about THE CODE, so it scans the whole trace (2026-11-03-dsa-mode-gating-design.md).
-  { tab: 'tree', label: 'Recursion', tabEl: 'tabTree', bodyEl: 'treeBody', render: renderTree, match: fam('recursion'),
+  { tab: 'tree', label: 'Recursion', tabEl: 'tabTree', bodyEl: 'treeBody', render: renderTree,
+    match: (m) => dsaFamily(m) === 'recursion' && !binarySearchShown(m),
     note: [() => recursionSeenUpTo(state.steps.length - 1), 'No recursion detected in this code.', 'err'] },
   // Muted note only once the source scan ran (2026-11-03-stack-visualiser-design.md, call 5).
   { tab: 'stack', label: 'Stack', tabEl: 'tabStack', bodyEl: 'stackBody', render: renderStack, match: fam('stack'),
