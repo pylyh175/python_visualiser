@@ -13,6 +13,9 @@
 
 import { plural } from '../kits/traceKit.js';
 
+// The parameters in a def line.
+export const paramsOf = (def) => (/\((.*)\)/.exec(def) || ['', ''])[1].split(',').map((p) => p.split(/[:=]/)[0].trim()).filter((p) => p && p !== 'self');
+
 // What a name holds in a call: a parameter, else what the step shows (a default, a global).
 export const valueIn = (step, frame, name) => (frame.args && name in frame.args ? frame.args[name] : (step.locals || {})[name]);
 

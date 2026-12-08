@@ -10,13 +10,11 @@
 
 import { ID, codeLines, defsOf, isIdx, isSorted, inOrder, cmpVals, addTag } from '../kits/sortFacts.js';
 import { h, py, bare, plural, topId } from '../kits/traceKit.js';
-import { valueIn, findCalls, placeAt, madeBy, runCells, bannerAt } from './callFacts.js';
+import { paramsOf, valueIn, findCalls, placeAt, madeBy, runCells, bannerAt } from './callFacts.js';
 import { escapeHtml } from '../../utils.js';
 
 const TARGET = /^(x|key|target|val|value|item|needle|goal|wanted|find)$/i;
 const CUT = /^… \+\d+ more$/;   // the tracer keeps the first 100 values of a list
-
-const paramsOf = (def) => (/\((.*)\)/.exec(def) || ['', ''])[1].split(',').map((p) => p.split(/[:=]/)[0].trim()).filter((p) => p && p !== 'self');
 
 export function scan(code) {
   const lines = codeLines(code);
