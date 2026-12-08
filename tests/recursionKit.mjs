@@ -30,7 +30,8 @@ export function checkFrame(f, F, n, at) {
   for (const r of f.rows || []) assert.ok(ROWS.includes(r.state) && step(r.step) && r.text && (r.ret === null || typeof r.ret === 'string'), `${at}: row ${JSON.stringify(r)}`);
   assert.ok(Number.isInteger(F.rows) && (f.rows || []).length <= F.rows, `${at}: F.rows is the most rows there are`);
   const all = [f.caption, f.banner || '', JSON.stringify([f.rules, f.strip, f.rows])].join('\n');
-  assert.ok(!NONSENSE.test(all), `${at}: ${(all.match(/.{0,60}(undefined|NaN|Infinity|\[object).{0,40}/) || [])[0]}`);
+  const bad = NONSENSE.exec(all);
+  if (bad) assert.fail(`${at}: ${all.slice(Math.max(0, bad.index - 60), bad.index + 50)}`);
 }
 
 // Run code and take every frame: F (null: not this mode's kind), frames, captions
