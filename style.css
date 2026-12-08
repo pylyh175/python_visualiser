@@ -10272,3 +10272,290 @@ button.hn-move {
 .hn-sw-bad {
   border: 2px solid #ef4444;
 }
+
+/* ═══════════════ Permutations (2026-12-08 permutations design) ═══════════════ */
+.rec-pane.pm-pane .tp-track {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  padding-top: 0;
+}
+
+.pm-list {
+  position: relative;
+  flex: 0 0 104px;
+}
+
+.pm-list > *,
+.pm-slot,
+.pm-index,
+.pm-none {
+  position: absolute;
+  box-sizing: border-box;
+}
+
+.rec-pane.pm-pane .pm-side {
+  flex-direction: row;
+}
+
+.pm-side .pm-list {
+  flex: 0 0 32%;
+  min-height: 104px;
+}
+
+.pm-side .pm-tree {
+  flex: 1 1 0;
+}
+
+.pm-back {
+  inset: 0;
+}
+
+.pm-slot {
+  top: 14px;
+  height: 42px;
+  border: 1px solid #374151;
+  border-radius: 8px;
+  transition: border-color var(--tp-anim, 200ms), background var(--tp-anim, 200ms);
+}
+
+.pm-filled {
+  border: 2px solid #34d399;
+  background: rgba(52, 211, 153, 0.22);
+}
+
+.pm-now {
+  border: 2px dashed #fbbf24;
+}
+
+.pm-index {
+  top: 57px;
+  transform: translateX(-50%);
+  color: #9ca3af;
+  font: 10px/12px var(--mono);
+}
+
+.pm-none {
+  top: 26px;
+  left: 0;
+  right: 0;
+  color: #9ca3af;
+  font: 12px var(--mono);
+  text-align: center;
+}
+
+.pm-cell {
+  z-index: 1;
+  top: 0;
+  left: 0;
+  height: 34px;
+  border-radius: 6px;
+  background: var(--pm-color);
+  color: #111827;
+  font: 700 15px/34px var(--mono);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.pm-cell sub,
+.pm-node sub {
+  font-size: 0.7em;
+  line-height: 0;
+}
+
+.pm-try {
+  box-shadow: 0 0 0 2px #fbbf24;
+}
+
+.pm-choose,
+.pm-undo {
+  z-index: 2;
+  box-shadow: 0 0 0 3px #3b82f6, 0 0 12px 2px #3b82f6;
+}
+
+.pm-undo {
+  box-shadow: 0 0 0 3px #f97316, 0 0 12px 2px #f97316;
+}
+
+.pm-extra {
+  box-shadow: 0 0 0 3px #ef4444;
+}
+
+.pm-marker {
+  transform: translateX(-50%);
+  color: #fde68a;
+  font: 700 11px/14px var(--mono);
+  white-space: nowrap;
+  transition: left var(--tp-anim, 200ms);
+}
+
+.pm-marker-i {
+  color: #93c5fd;
+}
+
+.pm-tree {
+  position: relative;
+  flex: 1 0 auto;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.pm-tree > * {
+  position: absolute;
+}
+
+.pm-tree svg {
+  top: 0;
+  left: 0;
+}
+
+.pm-edge {
+  fill: none;
+  stroke: #6b7280;
+  stroke-width: 1.5;
+}
+
+.pm-edge-todo {
+  stroke: #374151;
+}
+
+.pm-edge-lit {
+  stroke: #fbbf24;
+  stroke-width: 2.5;
+}
+
+.pm-edge-skip,
+.pm-edge-bad {
+  stroke: #ef4444;
+  stroke-dasharray: 3 3;
+}
+
+.pm-level {
+  color: #9ca3af;
+  font: 11px/var(--pm-node) var(--mono);
+}
+
+.pm-node {
+  box-sizing: border-box;
+  height: var(--pm-node);
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: var(--pm-color, #9ca3af);
+  color: #111827;
+  font: 700 12px/var(--pm-node) var(--mono);
+  text-align: center;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pm-node:hover {
+  background: var(--pm-color, #9ca3af);
+  filter: brightness(1.2);
+}
+
+.pm-node-root {
+  height: 14px;
+  border-radius: 7px;
+}
+
+/* Faded by colour: opacity would show the lines through it. */
+.pm-is-todo,
+.pm-is-todo:hover {
+  background: linear-gradient(rgba(17, 24, 39, 0.75), rgba(17, 24, 39, 0.75)), var(--pm-color, #9ca3af);
+  color: #9ca3af;
+}
+
+.pm-is-done.pm-node-call {
+  background: linear-gradient(rgba(17, 24, 39, 0.35), rgba(17, 24, 39, 0.35)), var(--pm-color, #9ca3af);
+}
+
+.pm-is-open {
+  box-shadow: 0 0 0 2px #fbbf24;
+}
+
+.pm-is-active {
+  box-shadow: 0 0 0 2px #fbbf24, 0 0 10px 3px #fbbf24;
+}
+
+.pm-is-skip,
+.pm-is-skip:hover {
+  border: 1px dashed #ef4444;
+  background: #111827;
+  color: #f87171;
+  line-height: calc(var(--pm-node) - 2px);
+  text-decoration: line-through;
+}
+
+.pm-node-order,
+.pm-node-order:hover {
+  border: 1px solid #34d399;
+  background: #134e3a;
+  color: #a7f3d0;
+  line-height: calc(var(--pm-node) - 2px);
+}
+
+.pm-node-order.pm-is-todo,
+.pm-node-order.pm-is-todo:hover {
+  border: 1px dashed #374151;
+  background: #111827;
+  color: #4b5563;
+}
+
+.pm-node-order.pm-is-new {
+  box-shadow: 0 0 0 2px #34d399;
+}
+
+.pm-node-order.pm-is-bad,
+.pm-node-order.pm-is-bad:hover,
+.pm-node-root.pm-is-bad,
+.pm-node-call.pm-is-bad {
+  border: 1px solid #ef4444;
+  background: #7f1d1d;
+  color: #fecaca;
+}
+
+.pm-copy {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  left: 0;
+  padding: 0 8px;
+  border-radius: 6px;
+  background: #34d399;
+  color: #111827;
+  font: 700 13px/22px var(--mono);
+  pointer-events: none;
+}
+
+.pm-sw-filled {
+  border: 2px solid #34d399;
+  background: rgba(52, 211, 153, 0.22);
+}
+
+.pm-sw-now {
+  border: 2px dashed #fbbf24;
+}
+
+.pm-sw-choose {
+  border: 2px solid #3b82f6;
+}
+
+.pm-sw-undo {
+  border: 2px solid #f97316;
+}
+
+.pm-sw-open {
+  border-color: #fbbf24;
+  background: #fbbf24;
+}
+
+.pm-sw-todo {
+  border-color: #374151;
+  background: #374151;
+}
+
+.pm-sw-skip {
+  border: 1px dashed #ef4444;
+}
