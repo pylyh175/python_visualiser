@@ -15,6 +15,15 @@ export const DEFAULT_CODE = [
   'print("total:", total)',
 ].join('\n');
 
+const FIBONACCI = [
+  'def fib(n):',
+  '    if n <= 1:',
+  '        return n',
+  '    return fib(n-1) + fib(n-2)',
+  '',
+  'print(fib(6))',
+].join('\n');
+
 // Per-mode default code templates (2026-11-07 design, grilled Q1–Q6): the
 // editor swaps to a mode's template when a new mode is picked, but ONLY if
 // the editor still holds the previous mode's default — user code is never
@@ -22,13 +31,23 @@ export const DEFAULT_CODE = [
 // every 'planned' mode) keeps the editor honest with its own fallback.
 // Adding a future mode's default = adding one entry, nothing else.
 export const DSA_DEFAULT_CODE = {
-  'recursion': [
-    'def fib(n):',
-    '    if n <= 1:',
-    '        return n',
-    '    return fib(n-1) + fib(n-2)',
+  'recursion': FIBONACCI,
+  'recursion.fibonacci': FIBONACCI,
+  'recursion.factorial': [
+    'def factorial(n):',
+    '    if n < 0:                      # without this, n would never get to 0',
+    '        raise ValueError("n must not be negative")',
+    '    if n == 0:                     # base case: 0! = 1',
+    '        return 1',
+    '    return n * factorial(n - 1)    # coming back up: n! = n * (n - 1)!',
     '',
-    'print(fib(6))',
+    'print("5! =", factorial(5))        # 5 * 4 * 3 * 2 * 1',
+    'print("0! =", factorial(0))        # the base case at once',
+    '',
+    'try:',
+    '    factorial(-1)',
+    'except ValueError as error:',
+    '    print("(-1)! ->", error)',
   ].join('\n'),
   // remove-duplicate default code.
   'two-pointers.remove-duplicate': [
