@@ -470,6 +470,20 @@ To stop the server, close its minimized console window.
   leads back to the source. Too few rounds, a misplaced `break`, a forgotten
   `pred` or no check for a negative cycle turns them red — see
   `docs/superpowers/specs/2026-12-07-bellman-ford-visualiser-design.md`.
+- **Ford-Fulkerson** (Graphs) — the most that can flow from a source to a sink.
+  Every edge is a pipe, as wide as its capacity, with the blue inside as wide as
+  its flow. A strip shows the path a search is building and what it can carry up to
+  each vertex, the tightest edge underlined; another one has a cell per search. A
+  path may go backwards through a pipe (dashed purple) to take flow back, and the
+  caption says who gets what from whom instead. A table gives the flow, the capacity,
+  the room left and what can be taken back of every edge. Once no path is left, the
+  min cut turns red: the full edges around what can still be reached, which is why
+  no more gets through. The default code then shows that the order of the edges
+  changes the paths but never the maximum, and that only a wider min cut helps.
+  Click a search, an edge, a vertex or a step of the path to jump. Rules: no edge
+  over its capacity, flow in = flow out, no path left at the end. A forgotten reverse
+  edge, a `visited` that is never reset or a missing `min` turns them red — see
+  `docs/superpowers/specs/2026-12-08-ford-fulkerson-visualiser-design.md`.
 
 ## How it works
 
