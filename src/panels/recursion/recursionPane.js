@@ -51,14 +51,15 @@ const sizeOf = (v) => `${v.track.clientWidth}x${v.track.clientHeight}`;
 const stripHtml = (s) => `<div class="bfs-qrow kr-strip"><span class="bfs-qlabel">${esc(s.label)}</span><span class="bfs-qcells">${
   s.cells.map((c) => `<button type="button" class="bfs-qc kr-cell kr-cell-${c.state}" data-step="${c.step}" title="${esc(`${c.title} — click to jump to it`)}"><b>${esc(c.text)}</b><i>${esc(c.sub)}</i><u>${SIGN[c.state]}</u></button>`).join('')}</span></div>`;
 
-// A row per call; its text goes inside the mode's place for it if it fits, else beside it.
+// A row per call; its text goes inside the mode's place for it if it fits, else on the
+// side with room.
 function drawRows(v, r, rows) {
   const W = v.calls.clientWidth;
   const html = rows.map((row, k) => {
     const text = `${row.text}${row.ret === null ? '' : ` <b>→ ${row.ret}</b>`}`;
     const len = text.replace(/<[^>]+>/g, '').replace(/&\w+;/g, '.').length * CHAR + 10;
     const { left, width, html: place } = (r.rowAt && r.rowAt(v, row)) || { left: Math.min((row.depth || 0) * INDENT, W / 2), width: 0, html: '' };
-    const at = width >= len ? `left:${left + (width - len) / 2 + 5}px` : W - left - width >= len ? `left:${left + width + 6}px` : `right:${W - left + 6}px`;
+    const at = width >= len ? `left:${left + (width - len) / 2 + 5}px` : W - left - width >= len || W - left - width > left ? `left:${left + width + 6}px` : `right:${W - left + 6}px`;
     return `<button type="button" class="rec-row rec-${row.state}" data-step="${row.step}" style="top:${k * ROW}px" title="call ${k + 1} — click to jump to it">${place}<span class="rec-text" style="${at}">${text}</span></button>`;
   }).join('');
   setHtml(v.calls, html);
