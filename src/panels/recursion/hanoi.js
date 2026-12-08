@@ -9,6 +9,7 @@
    The calls and their plans are the pane's rows (Q3). */
 
 import { setHtml, esc } from '../kits/graphDraw.js';
+import { elFor, dropStale, move } from './stage.js';
 import * as facts from './hanoiFacts.js';
 
 const LABELS = 38;   // under the pegs: a name and a role (px)
@@ -21,22 +22,6 @@ function stageOf(v) {
   v.hanoi = { board, moves, back: board.firstChild, disks: new Map(), roles: new Map() };
   return v.hanoi;
 }
-
-// The element for a key, made when it is new.
-function elFor(map, key, cls, parent) {
-  if (!map.has(key)) {
-    const el = document.createElement('div');
-    el.className = cls;
-    parent.append(el);
-    map.set(key, { el, at: null });
-  }
-  return map.get(key);
-}
-function dropStale(map, keys) {
-  for (const [key, { el }] of map) if (!keys.includes(key)) { el.remove(); map.delete(key); }
-}
-
-const move = (p) => `translate(${p.x}px, ${p.y}px)`;
 
 function draw(v, f, { forward, newStep, ms }) {
   const S = stageOf(v), W = S.board.clientWidth, H = S.board.clientHeight, m = f.disks.length;
