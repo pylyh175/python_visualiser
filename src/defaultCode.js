@@ -4982,7 +4982,7 @@ export const DSA_DEFAULT_CODE = {
     '        # With whole numbers every path adds at least 1, so this ends.',
     '        flow = 0',
     '        while True:',
-    '            self.visited = {v: False for v in self.vertices}',
+    '            self.visited = dict.fromkeys(self.vertices, False)   # none yet',
     '            self.searches += 1',
     '            augment = self.dfs(source, sink, INF)',
     '            if augment == 0:',
