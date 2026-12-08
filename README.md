@@ -92,6 +92,17 @@ To stop the server, close its minimized console window.
   `mid` instead of `mid + 1` or the wrong half turns them red. Other recursive versions
   (slices, over 100 values) get the recursion tree — see
   `docs/superpowers/specs/2026-12-08-binary-search-visualiser-design.md`.
+- **Tower of Hanoi** (Recursion) — three pegs with coloured, numbered disks; a disk that
+  moves is lifted, carried over and put down. Under the pegs, `source`, `helper` and
+  `target` slide to where the running call has them. The disks that call must move stay
+  bright, with a dashed outline where they must end up; the others fade. A row per open
+  call shows its plan (the smaller disks out of the way, its own disk, the smaller disks
+  on top) and how far it is. A cell per move, up to 5 disks, shows the pattern
+  `1 2 1 3 1 2 1`. Captions say why a disk cannot move yet, and add up the moves on the way
+  back. Click an example, a call or a move to jump. Rules: one disk at a time from the top,
+  none on a smaller one, each call has fewer disks. Any names will do, for pegs in a dict or
+  list, pegs passed as lists, or code that only prints its moves — see
+  `docs/superpowers/specs/2026-12-08-tower-of-hanoi-visualiser-design.md`.
 - **Stack** — capacity-driven figure: the user's `max_capacity` (or `capacity`,
   `limit`, etc.) decides whether **one** dashed "room left" box appears above
   content; full stack draws none, unknown capacity draws one; strip shows
