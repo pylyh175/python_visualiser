@@ -9646,13 +9646,299 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
   background: rgba(52, 211, 153, 0.3);
 }
 
+/* ── Ford-Fulkerson pane (2026-12-08 Ford-Fulkerson design) ──
+   Every edge a pipe with its flow inside; DFS vertices and stack; Kruskal's
+   strip cells for the searches; a backward edge dashed purple, the min cut red. */
+#fordBody {
+  --ff-back: #c084fc;
+  --ff-cut: #f87171;
+  --ff-water: #0ea5e9;
+}
+
+#fordBody .bfs-side {
+  width: 296px;
+}
+
+#fordBody .bst-narrow .bfs-side {
+  width: auto;
+  max-height: none;
+}
+
+/* Both fit whole, one above the other: the pane scrolls. */
+#fordBody .bst-main.bst-narrow {
+  min-height: 520px;
+}
+
+.bfs-pipe,
+.bfs-water {
+  fill: none;
+  cursor: pointer;
+  transition: stroke-width var(--tp-anim, 200ms);
+}
+
+.bfs-pipe {
+  stroke: #334155;
+}
+
+.bfs-water {
+  stroke: var(--ff-water);
+  opacity: 0.6;
+}
+
+.ff-full .bfs-water {
+  opacity: 0.9;
+}
+
+.ff-pulse .bfs-water {
+  animation: ff-pulse 600ms ease-out;
+}
+
+@keyframes ff-pulse {
+  from {
+    stroke: #f0f9ff;
+    opacity: 1;
+  }
+}
+
+#fordBody .bfs-edge {
+  pointer-events: none;
+}
+
+#fordBody .bfs-edge:not([class*="bfs-edge-"]) {
+  stroke: #94a3b8;
+}
+
+#fordBody .bfs-head-plain {
+  fill: #94a3b8;
+}
+
+#fordBody .bfs-w {
+  fill: #e0f2fe;
+}
+
+.bfs-edge-undo,
+.bfs-edge-undocheck {
+  stroke: #c084fc;
+  stroke-width: 3;
+  stroke-dasharray: 6 5;
+}
+
+.bfs-edge-undocheck {
+  stroke: #fbbf24;
+}
+
+.bfs-head-undo {
+  fill: #c084fc;
+}
+
+.bfs-head-undocheck {
+  fill: #fbbf24;
+}
+
+.bfs-edge-lost {
+  stroke: #64748b;
+  stroke-width: 1.4;
+  stroke-dasharray: 2 5;
+}
+
+.bfs-head-lost {
+  fill: #64748b;
+}
+
+.bfs-edge-cut {
+  stroke: #f87171;
+  stroke-width: 4;
+}
+
+.bfs-head-cut {
+  fill: #f87171;
+}
+
+#fordBody .bfs-w-cut {
+  fill: #fecaca;
+}
+
+#fordBody .bfs-w-lost {
+  fill: #9ca3af;
+}
+
+/* The vertex the search is at: amber, as the rest of the path. */
+#fordBody .bfs-current .bfs-dot {
+  fill: rgba(245, 158, 11, 0.24);
+}
+
+#fordBody .bfs-current .bfs-key {
+  fill: #fde68a;
+}
+
+#fordBody .bfs-dot {
+  paint-order: stroke;
+}
+
+/* The pipes end under the vertices. */
+#fordBody .bfs-plain .bfs-dot {
+  fill: #1f2937;
+}
+
+#fordBody .ff-sink .bfs-ring {
+  stroke: #38bdf8;
+}
+
+#fordBody .ff-sink .bfs-badge rect {
+  stroke: #38bdf8;
+}
+
+.ff-side {
+  --halo: #2dd4bf;
+}
+
+#fordBody .ff-chip {
+  cursor: pointer;
+  font: 12px var(--mono);
+}
+
+#fordBody .ff-chip:hover {
+  background: rgba(245, 158, 11, 0.3);
+}
+
+#fordBody .ff-back {
+  color: var(--ff-back);
+  font-weight: 700;
+}
+
+#fordBody .bfs-qhint {
+  color: #cbd5e1;
+  font-size: 11px;
+}
+
+#fordBody .ff-tight {
+  border-bottom: 2px solid #f87171;
+}
+
+#fordBody .bfs-table {
+  font-size: 11px;
+}
+
+#fordBody .bfs-table th,
+#fordBody .bfs-table td {
+  padding: 1px 5px;
+  text-align: center;
+  border-bottom: 1px solid #1f2937;
+}
+
+#fordBody .bfs-table th:first-child,
+#fordBody .bfs-table td:first-child {
+  text-align: left;
+}
+
+#fordBody .bfs-table tr[data-edge] {
+  cursor: pointer;
+}
+
+#fordBody .bfs-table tr[data-edge]:hover {
+  background: rgba(156, 163, 175, 0.14);
+}
+
+#fordBody .bfs-table td button {
+  padding: 1px 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+#fordBody .ff-look td {
+  background: rgba(251, 191, 36, 0.14);
+}
+
+#fordBody .ff-incut td:first-child {
+  box-shadow: inset 3px 0 0 var(--ff-cut);
+}
+
+#fordBody .bfs-table .ff-t {
+  box-shadow: inset 0 0 0 2px #fbbf24;
+}
+
+#fordBody .bfs-table .ff-tb {
+  box-shadow: inset 0 0 0 2px var(--ff-back);
+}
+
+#fordBody .bfs-table .ff-new {
+  background: rgba(14, 165, 233, 0.35);
+  font-weight: 700;
+}
+
+#fordBody .bfs-table .ff-odd {
+  background: rgba(239, 68, 68, 0.3);
+  color: #fecaca;
+}
+
+#fordBody .bfs-table i {
+  font-style: normal;
+}
+
+.ff-up {
+  color: #7dd3fc;
+}
+
+.ff-down {
+  color: #d8b4fe;
+}
+
+.ff-none {
+  color: #6b7280;
+}
+
+.ff-sw-pipe {
+  width: 22px;
+  height: 10px;
+  border-radius: 0;
+  border: 2px solid #334155;
+  border-left: none;
+  border-right: none;
+  background: #0ea5e9;
+}
+
+.ff-sw-sink {
+  border-radius: 50%;
+  border: 2px solid #38bdf8;
+  background: transparent;
+}
+
+.ff-sw-undo,
+.ff-sw-lost,
+.ff-sw-cut {
+  width: 22px;
+  height: 0;
+  border-radius: 0;
+  border: none;
+  border-top: 3px dashed #c084fc;
+  background: transparent;
+}
+
+.ff-sw-lost {
+  border-top: 2px dotted #64748b;
+}
+
+.ff-sw-cut {
+  border-top: 4px solid #f87171;
+}
+
 @media (prefers-reduced-motion: reduce) {
 
   .bfs-edge,
+  .bfs-pipe,
+  .bfs-water,
   .bfs-dot,
   .bfs-v,
   .bfs-qc,
   .bfs-table td {
     transition: none !important;
+  }
+
+  .ff-pulse .bfs-water {
+    animation: none;
   }
 }
