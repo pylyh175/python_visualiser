@@ -76,6 +76,18 @@ To stop the server, close its minimized console window.
 
 - **Recursion tree** — animated call tree for recursive functions; grows with
   depth, switches to text view beyond 250 nodes; click a node to jump to its step.
+- **Binary Search** (Recursion) — the sorted list as bars, with a dashed line at the
+  height of the value searched for: a bar above it is too big, one below it too small.
+  `low`, `mid` and `high` slide under the bars, with an empty slot at either end for
+  when they leave the list. Every look says what it found and why half of what is left
+  can go; that half turns teal (too small) or orange (too big) and fades. Each call adds
+  a row under the bars, as wide as the range it searches, and the answer climbs back up
+  through the rows unchanged. A strip has one cell per search; the end of each compares
+  the looks with checking one by one. Click a search or a row to jump. Rules: the list is
+  sorted, the value is never thrown away, each call has fewer values. An unsorted list,
+  `mid` instead of `mid + 1` or the wrong half turns them red. Other recursive versions
+  (slices, over 100 values) get the recursion tree — see
+  `docs/superpowers/specs/2026-12-08-binary-search-visualiser-design.md`.
 - **Stack** — capacity-driven figure: the user's `max_capacity` (or `capacity`,
   `limit`, etc.) decides whether **one** dashed "room left" box appears above
   content; full stack draws none, unknown capacity draws one; strip shows
