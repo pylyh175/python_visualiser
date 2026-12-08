@@ -15,7 +15,14 @@ export const HINT_DEFAULT = 'Type or paste Python code, then click Visualize.';
 // every family check / visualiser gate still sees 'stack'.
 export const DSA_MODES = [
   { id: 'none', label: '(none / normal run)', status: 'ready' },
-  { id: 'recursion', label: 'Recursion', status: 'ready' },
+  { id: 'recursion', label: 'Recursion', status: 'ready', subModes: [
+    { id: 'recursion.fibonacci', label: 'Fibonacci', status: 'ready' },
+    { id: 'recursion.factorial', label: 'Factorial', status: 'planned' },
+    { id: 'recursion.binary-search', label: 'Binary Search', status: 'planned' },
+    { id: 'recursion.tower-of-hanoi', label: 'Tower of Hanoi', status: 'planned' },
+    { id: 'recursion.permutations', label: 'Permutations', status: 'planned' },
+    { id: 'recursion.n-queens', label: 'N-Queens', status: 'planned' },
+  ] },
   { id: 'sorting', label: 'Sorting algorithm', status: 'ready', subModes: [
     { id: 'sorting.bubble-sort', label: 'Bubble Sort', status: 'ready' },
     { id: 'sorting.selection-sort', label: 'Selection Sort', status: 'ready' },
