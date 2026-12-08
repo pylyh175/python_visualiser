@@ -22,12 +22,10 @@ import {
   ensureView, showMessage, beginFrame, syncCells, placeMarkers, cellAt, flash,
   ptrChip, setCaption, setLegend, fitCells, gapSpec,
 } from '../kits/pointerKit.js';
+import { barPxFor, placeGuide } from '../kits/bars.js';
 
 const TONE = { good: 'tp-cap-good', warn: 'tp-cap-warn' };
 const HELD_TAGS = new Set(['done', 'sorted', 'range', 'out']);   // what a held frame still shows
-const TOP_BOTTOM_BANDS = 42;   // value label above + index label below (container CSS)
-const PROVISIONAL_AREA = 180;  // a hidden pane has no height yet
-const MIN_BAR = 6;
 const LIFT = 28;               // how high a float hovers over its slot (px)
 
 // DOM ids (els keys) of a sort's tab button and pane body.
@@ -73,18 +71,6 @@ function windowFor(n, markers, fit) {
   const idx = markers.length ? markers.map((m) => m.idx) : [0];
   const s = Math.max(0, Math.min(Math.min(...idx) - 1, n - fit));
   return [s, s + fit];
-}
-
-// Bar height = value, scaled min..max so zero and negatives still draw; the
-// tallest bar fills the pane. Called after the text rows are filled. A float's
-// value joins the scale: while it is out, arr holds a stale copy instead.
-export function barPxFor(v, body, arr, f, lift) {
-  const area = (!body.hidden && v.array.clientHeight > 0
-    ? Math.max(60, v.array.clientHeight - TOP_BOTTOM_BANDS) : PROVISIONAL_AREA) - lift;
-  const nums = [...arr, ...(f.float ? [f.float.value] : [])].filter((x) => typeof x === 'number');
-  const lo = Math.min(...nums), hi = Math.max(...nums);
-  return (x) => (typeof x !== 'number' ? MIN_BAR
-    : hi === lo ? area : Math.round(MIN_BAR + ((area - MIN_BAR) * (x - lo)) / (hi - lo)));
 }
 
 const tagCls = (list) => (list || []).map((t) => `sb-${t}`);
@@ -136,31 +122,6 @@ function placeFloat(v, fl, barPx) {
   el.style.height = `${barPx(fl.value)}px`;
   el.style.bottom = `${v.array.clientHeight - cell.offsetTop - cell.offsetHeight + LIFT}px`;
   if (appear) { void el.offsetWidth; el.style.transition = ''; }
-}
-
-// The visible cells of from..to (the window may hide some): first, last, x span.
-export function cellSpan(v, from, to) {
-  let a = null, b = null;
-  for (let k = from; k <= to; k++) { const c = cellAt(v, k); if (c) { a = a || c; b = c; } }
-  return a && { a, left: a.offsetLeft, right: b.offsetLeft + b.offsetWidth };
-}
-
-// The guide: a dashed line at the height `value` would have, across from..to.
-export function placeGuide(v, g, barPx) {
-  let el = v.array.querySelector(':scope > .sb-guide');
-  if (!el) {
-    el = document.createElement('div');
-    el.className = 'sb-guide';
-    el.innerHTML = '<span class="sb-guide-label"></span>';
-    v.array.appendChild(el);
-  }
-  const span = g ? cellSpan(v, g.from, g.to) : null;
-  if (!span) { el.hidden = true; return; }
-  el.hidden = false;
-  el.firstChild.textContent = g.label;
-  el.style.left = `${span.left}px`;
-  el.style.width = `${span.right - span.left}px`;
-  el.style.bottom = `${v.array.clientHeight - span.a.offsetTop - span.a.offsetHeight + barPx(g.value)}px`;
 }
 
 // The range tree: one row per depth, each node a bracket under the bars it
@@ -483,7 +444,9 @@ export function renderSortPane(s) {
   // Bars: sized after the text above and below them is in place.
   const [start, end] = windowFor(n, markers, fit);
   const moving = new Set(travel ? (f.moves || []).map((m) => m.to) : []);
-  let barPx = barPxFor(v, body, arr, f, lift);
+  // A float's value joins the scale: while it is out, arr holds a stale copy instead.
+  const scale = [...arr, ...(f.float ? [f.float.value] : [])];
+  let barPx = barPxFor(v, scale, lift);
   const areaH = v.array.clientHeight;
   const specs = [];
   if (start > 0) specs.push(gapSpec('gap-lo', start));
@@ -513,7 +476,7 @@ export function renderSortPane(s) {
   // A lane / tree that just appeared (counting sort's output row) took room from
   // the bars: size them again for the height left, then re-place what hangs off them.
   if (v.array.clientHeight !== areaH) {
-    barPx = barPxFor(v, body, arr, f, lift);
+    barPx = barPxFor(v, scale, lift);
     for (const sp of specs) if (sp.idx != null) sp.style = `height: ${barPx(arr[sp.idx])}px;`;
     syncCells(v.array, specs);
     placeFloat(v, r.frozen ? null : f.float, barPx);
