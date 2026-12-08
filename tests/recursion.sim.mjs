@@ -75,4 +75,11 @@ for (const r of RECURSIONS) {
   }
   console.log(`  ✓ ${where}: ${p.frames.length} frames meet the contract`);
 }
+
+// The modes shown as the recursion tree: their default code runs.
+for (const [id, code] of Object.entries(DSA_DEFAULT_CODE)) {
+  if (!id.startsWith('recursion.') || RECURSIONS.some((r) => r.id === id)) continue;
+  assert.equal(run(code).error, null, `${id}: default code runs`);
+  console.log(`  ✓ ${id}: default code runs`);
+}
 console.log(`recursion framework sim: ok (${RECURSIONS.length} mode${RECURSIONS.length === 1 ? '' : 's'})`);
