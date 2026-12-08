@@ -78,7 +78,7 @@ function windowFor(n, markers, fit) {
 // Bar height = value, scaled min..max so zero and negatives still draw; the
 // tallest bar fills the pane. Called after the text rows are filled. A float's
 // value joins the scale: while it is out, arr holds a stale copy instead.
-function barPxFor(v, body, arr, f, lift) {
+export function barPxFor(v, body, arr, f, lift) {
   const area = (!body.hidden && v.array.clientHeight > 0
     ? Math.max(60, v.array.clientHeight - TOP_BOTTOM_BANDS) : PROVISIONAL_AREA) - lift;
   const nums = [...arr, ...(f.float ? [f.float.value] : [])].filter((x) => typeof x === 'number');
@@ -139,14 +139,14 @@ function placeFloat(v, fl, barPx) {
 }
 
 // The visible cells of from..to (the window may hide some): first, last, x span.
-function cellSpan(v, from, to) {
+export function cellSpan(v, from, to) {
   let a = null, b = null;
   for (let k = from; k <= to; k++) { const c = cellAt(v, k); if (c) { a = a || c; b = c; } }
   return a && { a, left: a.offsetLeft, right: b.offsetLeft + b.offsetWidth };
 }
 
 // The guide: a dashed line at the height `value` would have, across from..to.
-function placeGuide(v, g, barPx) {
+export function placeGuide(v, g, barPx) {
   let el = v.array.querySelector(':scope > .sb-guide');
   if (!el) {
     el = document.createElement('div');
