@@ -39,7 +39,9 @@
    or a file of its own. */
 
 import binarySearch from './binarySearch.js';
+import hanoi from './hanoi.js';
 
 export const RECURSIONS = Object.entries({
   'binary-search': binarySearch,
+  'tower-of-hanoi': hanoi,
 }).map(([tab, mode]) => ({ id: `recursion.${tab}`, tab, ...mode }));
