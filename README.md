@@ -28,13 +28,17 @@ To stop the server, close its minimized console window.
 - `src/panels/` — the general panels (`output`, `variables`, `recursion`,
   `displayOptions`) at the top, and one folder per family of visualisers, matching
   the mode menu: `sorting/`, `two-pointers/`, `dp/`, `linear/` (stack, queues,
-  linked list), `hashing/`, `trees/`, `heaps/`, `graphs/`. A visualiser is a pane file
-  (drawing) plus its `*Facts.js` (reads the trace, no DOM). Sorting, DP and graphs have
-  one pane for the whole family and a list of its modes (`sorts.js`, `dps.js`,
-  `graphs.js`): a new mode is its own files plus a line in the list
+  linked list), `hashing/`, `trees/`, `heaps/`, `graphs/`, `recursion/`. A visualiser is a pane file
+  (drawing) plus its `*Facts.js` (reads the trace, no DOM). Sorting, DP, graphs and
+  recursion have one pane for the whole family and a list of its modes (`sorts.js`,
+  `dps.js`, `graphs.js`, `recursions.js`): a new mode is its own files plus a line in the
+  list
 - `src/panels/graphs/` — besides the modes, what they share: `graphModel.js`,
   `edgeList.js` (graphs kept as a list of edges), `pqRun.js` and `pqDraw.js` (priority
   queues), `mst.js` (spanning trees)
+- `src/panels/recursion/` — besides the modes, what they share: `callFacts.js` (who called
+  whom, when, and what came back). A recursion mode without a pane of its own gets the
+  tree in `src/panels/recursion.js`
 - `src/panels/kits/` — helpers shared across families; `traceKit.js` is the
   trace-reading kit every `*Facts.js` builds on: structures and calls on them,
   snapshots, each call's own names, Python spelling; `graphDraw.js` is the SVG graph that
