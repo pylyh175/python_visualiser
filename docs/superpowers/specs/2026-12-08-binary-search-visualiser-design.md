@@ -50,14 +50,15 @@ returns something other than what it got is asked whether a `return` is missing.
 ## Approaches considered
 
 - **A pane of its own on the sorting panes' bars (chosen)**: their colours, bar heights
-  and dashed line are reused (`barPxFor`, `placeGuide`, `cellSpan` are now exported).
+  and dashed line are reused (`src/panels/kits/bars.js`). Since the recursion framework
+  (`2026-12-08-recursion-framework-design.md`) it is a mode of the recursion pane.
 - **One more entry for the generic sorting pane.** Rejected: its contract is about
   sorting (it must end sorted, with moves), and has no rules, searches or clicks.
 - **Names from the code (chosen)**: mid is set from two of the function's own
   parameters, and the list is what is read at `[mid]`. A list of usual names would miss
   some and need upkeep.
-- **The pane's choice by what it finds (chosen)**: `binarySearchShown()` in `panes.js`
-  picks this pane or the tree, so that unusual code still gets a picture.
+- **The pane's choice by what it finds (chosen)**: code that `scan()` does not recognise
+  gets the tree, so that unusual code still gets a picture.
 
 ## Known limits
 
