@@ -37,7 +37,7 @@ To stop the server, close its minimized console window.
   `edgeList.js` (graphs kept as a list of edges), `pqRun.js` and `pqDraw.js` (priority
   queues), `mst.js` (spanning trees)
 - `src/panels/recursion/` — besides the modes, what they share: `callFacts.js` (who called
-  whom, when, and what came back). A recursion mode without a pane of its own gets the
+  whom, when, and what came back) and `stage.js` (things that move). A recursion mode without a pane of its own gets the
   tree in `src/panels/recursion.js`
 - `src/panels/kits/` — helpers shared across families; `traceKit.js` is the
   trace-reading kit every `*Facts.js` builds on: structures and calls on them,
@@ -103,6 +103,16 @@ To stop the server, close its minimized console window.
   none on a smaller one, each call has fewer disks. Any names will do, for pegs in a dict or
   list, pegs passed as lists, or code that only prints its moves — see
   `docs/superpowers/specs/2026-12-08-tower-of-hanoi-visualiser-design.md`.
+- **Permutations** (Recursion) — the list, and below it the tree of choices: a branch per
+  choice, a leaf per order. All of it is there from the start, faint, and lights up as it is
+  tried. A choice swaps two values in blue and locks the place; its undo swaps them back in
+  orange. The leaves show what `result` really holds, so without the copy they all change
+  together. Equal values share a colour and have a letter each; a choice that is skipped is
+  crossed out. With more than 24 orders the finished branches fold into a count. Click an
+  example, a choice or an order to jump. Rules: each call fills one more place, each choice
+  is undone, no order is there twice. Any names will do, for values swapped in place or a
+  `path` that is appended to and popped — see
+  `docs/superpowers/specs/2026-12-08-permutations-visualiser-design.md`.
 - **Stack** — capacity-driven figure: the user's `max_capacity` (or `capacity`,
   `limit`, etc.) decides whether **one** dashed "room left" box appears above
   content; full stack draws none, unknown capacity draws one; strip shows
