@@ -113,6 +113,19 @@ To stop the server, close its minimized console window.
   is undone, no order is there twice. Any names will do, for values swapped in place or a
   `path` that is appended to and popped — see
   `docs/superpowers/specs/2026-12-08-permutations-visualiser-design.md`.
+- **N-Queens** (Recursion) — the board with its queens. The squares they attack are shaded,
+  and hovering one says which queen attacks it and how. The square being tried is outlined.
+  When it is skipped, a line runs from each queen that attacks it, coloured by kind: column,
+  `/` diagonal (`row + col`) or `\` diagonal (`row - col`). Beside the board each set is a
+  chip: the value looked up is green if it is free and red if it is taken, and values glow
+  as they are added or removed. A helper such as `is_safe` shows the row it compares with.
+  A dead end flashes its row with the reason on each square. Below is the tree of tries:
+  one level per row, a crossed-out stub per skipped column, red dead ends and green
+  solutions. Each solution flies into a small board, which says when it mirrors an earlier
+  one. Counters split the skips by kind. Click an example, a node or a solution to jump.
+  Rules: every queen placed is safe, each choice is undone, each solution is a copy. Any
+  names will do, for a board with sets or a `queens` list (appended or indexed) with a
+  helper — see `docs/superpowers/specs/2026-12-09-n-queens-visualiser-design.md`.
 - **Stack** — capacity-driven figure: the user's `max_capacity` (or `capacity`,
   `limit`, etc.) decides whether **one** dashed "room left" box appears above
   content; full stack draws none, unknown capacity draws one; strip shows
