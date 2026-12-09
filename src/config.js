@@ -21,7 +21,7 @@ export const DSA_MODES = [
     { id: 'recursion.binary-search', label: 'Binary Search', status: 'ready' },
     { id: 'recursion.tower-of-hanoi', label: 'Tower of Hanoi', status: 'ready' },
     { id: 'recursion.permutations', label: 'Permutations', status: 'ready' },
-    { id: 'recursion.n-queens', label: 'N-Queens', status: 'planned' },
+    { id: 'recursion.n-queens', label: 'N-Queens', status: 'ready' },
   ] },
   { id: 'sorting', label: 'Sorting algorithm', status: 'ready', subModes: [
     { id: 'sorting.bubble-sort', label: 'Bubble Sort', status: 'ready' },

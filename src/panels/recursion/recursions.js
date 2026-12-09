@@ -40,10 +40,12 @@
 
 import binarySearch from './binarySearch.js';
 import hanoi from './hanoi.js';
+import nQueens from './nQueens.js';
 import permutations from './permutations.js';
 
 export const RECURSIONS = Object.entries({
   'binary-search': binarySearch,
   'tower-of-hanoi': hanoi,
   permutations,
+  'n-queens': nQueens,
 }).map(([tab, mode]) => ({ id: `recursion.${tab}`, tab, ...mode }));
