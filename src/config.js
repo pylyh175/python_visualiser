@@ -82,6 +82,13 @@ export const DSA_MODES = [
       { id: 'graph.bellman-ford', label: 'Bellman-Ford', status: 'ready' },
       { id: 'graph.ford-fulkerson', label: 'Ford-Fulkerson', status: 'ready' } 
     ]
+  },
+  {
+    id: 'pattern-matching', label: 'Pattern Matching', status: 'planned', subModes: [
+      { id: 'pattern-matching.z-algorithm', label: 'Z-Algorithm', status: 'planned' },
+      { id: 'pattern-matching.boyer-moore', label: 'Boyer-Moore', status: 'planned' },
+      { id: 'pattern-matching.bwt', label: 'Burrows-Wheeler Transform (BWT)', status: 'planned' }
+    ]
   }
 ];
 export const DSA_STORE_KEY = 'vizDsaMode';
