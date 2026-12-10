@@ -87,7 +87,7 @@ export const DSA_MODES = [
     id: 'pattern-matching', label: 'Pattern Matching', status: 'ready', subModes: [
       { id: 'pattern-matching.z-algorithm', label: 'Z-Algorithm', status: 'ready' },
       { id: 'pattern-matching.boyer-moore', label: 'Boyer-Moore', status: 'ready' },
-      { id: 'pattern-matching.bwt', label: 'Burrows-Wheeler Transform (BWT)', status: 'planned' }
+      { id: 'pattern-matching.bwt', label: 'Burrows-Wheeler Transform (BWT)', status: 'ready' }
     ]
   },
   {
