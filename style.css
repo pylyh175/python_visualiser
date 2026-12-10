@@ -11009,3 +11009,303 @@ button.hn-move {
   border-color: #34d399;
   background: #134e3a;
 }
+
+/* ═══════════════ Z-Algorithm (2026-12-10 Z-algorithm design) ═══════════════
+   One channel per kind of mark (frames design Q2), so marks never fight over a cell:
+   frames outside the cells: the Z-box (solid yellow) and its prefix copy (dashed);
+   cell border: the pair compared now (green / red); cell fill: match so far (green),
+   copy and mirror (purple), pattern found (cyan), in that priority; text: pattern / $.
+   Yellow is the Z-box's alone: k and the current case are blue (Q7, Q8). */
+.rec-pane.z-pane {
+  --tp-cell-min: 26px;
+  --tp-cell-max: 48px;
+}
+
+:root[data-viewport="phone"] .rec-pane.z-pane {
+  --tp-cell-min: 22px;
+}
+
+/* Room above the cells for the link lane and two lanes of frame label tabs. */
+.rec-pane.z-pane .tp-track {
+  padding-top: 44px;
+}
+
+.z-over {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* The compare / copy link: a bracket in one lane above. */
+.z-br {
+  position: absolute;
+  height: 10px;
+  border: 2px solid;
+  border-bottom: none;
+  border-radius: 4px 4px 0 0;
+  box-sizing: border-box;
+  min-width: 2px;
+  transition: left var(--tp-anim, 320ms), width var(--tp-anim, 320ms);
+}
+
+.z-br span,
+.z-fr span {
+  position: absolute;
+  top: -8px;
+  padding: 0 4px;
+  background: #111827;
+  font: 700 10px var(--mono);
+  font-style: normal;
+  white-space: nowrap;
+}
+
+.z-br span {
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.z-link-ok {
+  border-color: #34d399;
+  color: #34d399;
+}
+
+.z-link-bad {
+  border-color: #f87171;
+  color: #f87171;
+}
+
+.z-link-copy {
+  border-color: #c084fc;
+  border-style: dashed;
+  color: #c084fc;
+}
+
+/* The frames round the characters (Q1, Q3): the box tight and solid, the prefix it
+   copies further out and dashed, so where they overlap both lines show. */
+.z-fr {
+  position: absolute;
+  box-sizing: border-box;
+  border: 2px solid #fbbf24;
+  border-radius: 9px;
+  color: #fbbf24;
+  transition: left var(--tp-anim, 320ms), width var(--tp-anim, 320ms);
+}
+
+.z-fr-box span {
+  right: 6px;
+}
+
+.z-fr-pre {
+  border: 2px dashed rgba(251, 191, 36, 0.5);
+  border-radius: 12px;
+  color: rgba(251, 191, 36, 0.8);
+}
+
+.z-fr-pre span {
+  left: 6px;
+  top: -18px;   /* a lane above the box's tab: narrow frames side by side never collide */
+}
+
+.z-note {
+  color: #9ca3af;
+  font: 12px var(--mono);
+  padding: 6px 0;
+}
+
+.z-lab {
+  flex: 0 0 auto;
+  min-width: 44px;
+  max-width: 90px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  align-self: center;
+  padding-right: 10px;
+  color: #9ca3af;
+  font: 11px var(--mono);
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* Room between cells for the frames' sides. */
+.z-pane .tp-array {
+  gap: 3px;
+}
+
+.z-ch {
+  font-weight: 700;
+  font-style: normal;
+}
+
+/* The index labels sit below the frames. */
+.z-pane .z-ch::before {
+  bottom: -20px;
+}
+
+.z-zrow {
+  margin-top: 20px;
+  padding-top: 0;
+}
+
+.z-zrow .tp-cell {
+  height: 30px;
+  font-size: 12px;
+  font-style: normal;
+}
+
+.z-zv {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+
+.z-zc.z-todo {
+  border-style: dashed;
+  background: transparent;
+  opacity: 0.6;
+}
+
+.z-zc.z-undef {
+  color: #6b7280;
+}
+
+/* Text: pattern | $ | text. */
+.z-ch.z-pat {
+  color: #93c5fd;
+}
+
+.z-ch.z-sep {
+  color: #6b7280;
+  background: transparent;
+  border-style: dotted;
+}
+
+/* Fill, lowest priority first (later rules win). */
+.z-ch.z-hit {
+  border-color: #22d3ee;
+  background: rgba(34, 211, 238, 0.2);
+}
+
+.z-ch.z-mirror {
+  background: rgba(192, 132, 252, 0.1);
+  border-color: rgba(192, 132, 252, 0.45);
+}
+
+.z-ch.z-copy {
+  background: rgba(192, 132, 252, 0.24);
+  border-color: rgba(192, 132, 252, 0.7);
+}
+
+.z-ch.z-mpre {
+  background: rgba(52, 211, 153, 0.1);
+  border-color: rgba(52, 211, 153, 0.45);
+}
+
+.z-ch.z-mrun {
+  background: rgba(52, 211, 153, 0.24);
+  border-color: rgba(52, 211, 153, 0.7);
+}
+
+/* Border: the pair compared now, above every fill. */
+.z-ch.z-ok {
+  border-color: #34d399;
+  box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.35);
+}
+
+.z-ch.z-bad {
+  border-color: #f87171;
+  background: rgba(248, 113, 113, 0.24);
+  box-shadow: 0 0 0 2px rgba(248, 113, 113, 0.35);
+}
+
+/* The Z row. */
+.z-zc.z-hit {
+  border-color: #22d3ee;
+  background: rgba(34, 211, 238, 0.2);
+  color: #cffafe;
+}
+
+.z-zc.z-src {
+  border-color: #c084fc;
+  background: rgba(192, 132, 252, 0.2);
+}
+
+.z-zc.z-now {
+  border-color: #60a5fa;
+  background: rgba(96, 165, 250, 0.2);
+}
+
+.z-zc.z-wrong {
+  border-color: #ef4444;
+  background: rgba(239, 68, 68, 0.25);
+  color: #fecaca;
+}
+
+/* The four cases, the current one lit in k's blue (Q4, Q8). */
+.z-cases {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+  font: 11px var(--mono);
+  font-style: normal;
+  color: #9ca3af;
+}
+
+.z-case {
+  padding: 2px 6px;
+  border: 1px solid #374151;
+  border-radius: 6px;
+  transition: background var(--tp-anim, 320ms), border-color var(--tp-anim, 320ms);
+}
+
+.z-case b {
+  color: #d1d5db;
+}
+
+.z-case i {
+  color: #6b7280;
+}
+
+.z-case-now {
+  border-color: #60a5fa;
+  background: rgba(96, 165, 250, 0.16);
+  color: #bfdbfe;
+}
+
+.z-sw-box {
+  border: 2px solid #fbbf24;
+  background: transparent;
+}
+
+.z-sw-pre {
+  border: 2px dashed rgba(251, 191, 36, 0.6);
+  background: transparent;
+}
+
+.z-sw-run {
+  background: rgba(52, 211, 153, 0.24);
+  border-color: rgba(52, 211, 153, 0.7);
+}
+
+.z-sw-ok {
+  border: 2px solid #34d399;
+}
+
+.z-sw-bad {
+  border: 2px solid #f87171;
+  background: rgba(248, 113, 113, 0.24);
+}
+
+.z-sw-copy {
+  background: rgba(192, 132, 252, 0.24);
+  border-color: rgba(192, 132, 252, 0.7);
+}
+
+.z-sw-hit {
+  background: rgba(34, 211, 238, 0.2);
+  border-color: #22d3ee;
+}
