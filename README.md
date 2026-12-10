@@ -158,6 +158,24 @@ To stop the server, close its minimized console window.
   right, every match is real, no shift jumps over a match, and the result equals a naive
   search. Any names will do. Tables built inline are worked out by the pane — see
   `docs/superpowers/specs/2026-12-10-boyer-moore-visualiser-design.md`.
+- **BWT** (Pattern Matching) — first the index, once: the suffixes listed in text order,
+  then sorted (each row slides to its place), then the suffix array read off. Each row then
+  grows into a full rotation, and an arrow takes `new_text[p − 1]` down to its L cell (p = 0
+  wraps to `$`). rank counts L, then marks each character's block of rows in F. occ fills
+  column by column, carrying each count across and adding the character at L[i]. Then each
+  search runs backward over the pattern. The rows sp..ep are tinted, and the pattern found
+  so far is framed in each of them. The c's in `L[sp..ep]` turn yellow. On the sp line the
+  old range turns dashed and `sp′` appears. On the ep line the range moves, and LF arrows
+  run from each yellow L cell to its row in F. A card builds both formulas with the real
+  numbers, and the rank and occ cells read are outlined, `sp` exclusive and `ep + 1`
+  inclusive. A character not in the text shows a red ghost in rank. An empty range puts
+  `sp′` below `ep′` in red. At the end the SA cells give the positions, which are
+  underlined in the text. Counters set the lookups against a naive search. Rules: the
+  suffix array is sorted, the BWT is column L, rank and occ match it, and each result
+  equals a naive search. Any names will do. With no builders, L is read off occ and
+  inverted to get the text. The stage zooms (×1 to ×2) to fill the room it has, Focus
+  included. rank and occ are ruled grids, and occ's tinted staircase shows where each
+  count rises — see `docs/superpowers/specs/2026-12-10-bwt-visualiser-design.md`.
 - **Stack** — capacity-driven figure: the user's `max_capacity` (or `capacity`,
   `limit`, etc.) decides whether **one** dashed "room left" box appears above
   content; full stack draws none, unknown capacity draws one; strip shows
