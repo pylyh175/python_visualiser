@@ -140,6 +140,24 @@ To stop the server, close its minimized console window.
   Any names will do, for the four cases written out or the short `min(...)` form, with an
   inclusive or exclusive `r` — see
   `docs/superpowers/specs/2026-12-10-z-algorithm-visualiser-design.md`.
+- **Boyer-Moore** (Pattern Matching) — first the tables, one step per entry, with only the
+  pattern on the stage. The bad character table copies row k−1 and writes one cell. The
+  good suffix table frames the copy of a suffix that ends at p (yellow), marks the
+  characters before it that differ (red underline), and notes when a copy further right
+  overwrites an entry. The matched prefix table frames the prefix that a suffix equals, or
+  copies the value from the right. Each Z-algorithm call is one summary step; the reversed
+  one shows reverse, Z, and reverse back. Then the search: the text fixed, and the pattern
+  under it at its shift. Characters are compared right to left, one step each, green or
+  red, with the good suffix matched so far tinted. At a mismatch a card builds up both
+  rules: the bad character (`k − r`, with `r` marked) and the good suffix (a copy, an
+  empty suffix, a matched prefix, or a full shift). Then `max` picks the winner, and a
+  dashed ghost shows where the pattern lands. After a match the card shows `m − mp[1]`, so
+  overlapping matches are kept. The R grid, `gs` and `mp` stay below, with the cells read
+  outlined. Text the pattern passed without comparing turns grey, and matches are
+  underlined. Counters set the compares against a naive search. Rules: the tables are
+  right, every match is real, no shift jumps over a match, and the result equals a naive
+  search. Any names will do. Tables built inline are worked out by the pane — see
+  `docs/superpowers/specs/2026-12-10-boyer-moore-visualiser-design.md`.
 - **Stack** — capacity-driven figure: the user's `max_capacity` (or `capacity`,
   `limit`, etc.) decides whether **one** dashed "room left" box appears above
   content; full stack draws none, unknown capacity draws one; strip shows
