@@ -6,7 +6,7 @@
 
 import { state } from '../../state.js';
 import { els } from '../../dom.js';
-import { ensureView, beginFrame, setCaption, setLegend, requestRender } from '../kits/pointerKit.js';
+import { ensureView, beginFrame, setCaption, setLegend, requestRender, showMessage } from '../kits/pointerKit.js';
 import { drawRules, setHtml, esc } from '../kits/graphDraw.js';
 
 const ROW = 20, ROWS = 6;   // a call's row (px), and how many fit before they scroll
@@ -73,7 +73,7 @@ export function renderRecursionPane(r) {
   els.outTabs.hidden = false;
   els.outTitle.hidden = true;
   tab.hidden = false;
-  if (!state.userTab && !state.recursionAnnounced && state.idx >= F.first - 1) {
+  if (!state.userTab && !state.recursionAnnounced && F && state.idx >= F.first - 1) {
     state.recursionAnnounced = true;
     state.outTab = r.tab;
   }
@@ -82,6 +82,8 @@ export function renderRecursionPane(r) {
   els.output.hidden = state.outTab !== 'out';
   body.hidden = state.outTab !== r.tab;
   if (body.hidden) return;
+  // Only a pane matched by mode id alone gets here without facts (the Z-algorithm's).
+  if (!F) { showMessage(body, r.facts.NEEDS, 'Use Prev/Next to navigate.'); return; }
 
   const f = r.facts.frameAt(F, state.idx), v = viewOf(body, r), fr = beginFrame(v);
   v.strip.innerHTML = `${r.header(f)}<span class="bst-counters">${r.counters(f).join('<span class="rt-dot">·</span>')}</span>`;

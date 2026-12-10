@@ -51,12 +51,15 @@ import { renderSortPane, sortIds } from './sorting/sortPane.js';
 import { DPS } from './dp/dps.js';
 import { renderDpPane, dpIds } from './dp/dpPane.js';
 import { GRAPHS } from './graphs/graphs.js';
+import zAlgorithm from './patterns/zAlgorithm.js';
 import { renderGraphPane, graphFoundFor, graphIds } from './graphs/graphPane.js';
 
 const fam = (f) => (mode) => dsaFamily(mode) === f;
 const REVERSE = 'two-pointers.reverse-array-string';
 const PALINDROME = 'two-pointers.valid-palindrome';
 const CONTAINER = 'two-pointers.container-with-most-water';
+// The Z-algorithm is drawn by the recursion pane renderer (2026-12-10 Z-algorithm design, Q8).
+const Z_ALGO = { id: 'pattern-matching.z-algorithm', tab: 'z-algorithm', ...zAlgorithm };
 
 export const PANES = [
   { tab: 'two-pointers', label: 'Two Pointers', tabEl: 'tabTwoPtrs', bodyEl: 'twoPtrsBody', render: renderTwoPointersPanel,
@@ -80,6 +83,8 @@ export const PANES = [
     tab: r.tab, label: dsaEntryById(r.id).label, ...recursionIds(r), cls: `rec-pane ${r.cls || ''}`,
     render: () => renderRecursionPane(r), match: (m) => m === r.id && recursionFound(r),
   })),
+  { tab: Z_ALGO.tab, label: dsaEntryById(Z_ALGO.id).label, ...recursionIds(Z_ALGO), cls: `rec-pane ${Z_ALGO.cls}`,
+    render: () => renderRecursionPane(Z_ALGO), match: (m) => m === Z_ALGO.id, note: [() => recursionFound(Z_ALGO), Z_ALGO.facts.NEEDS] },
   // Recursion verdict is about THE CODE, so it scans the whole trace (2026-11-03-dsa-mode-gating-design.md).
   { tab: 'tree', label: 'Recursion', tabEl: 'tabTree', bodyEl: 'treeBody', render: renderTree, match: fam('recursion'),
     note: [() => recursionSeenUpTo(state.steps.length - 1), 'No recursion detected in this code.', 'err'] },
