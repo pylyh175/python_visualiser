@@ -11888,3 +11888,678 @@ button.hn-move {
 .bm-sw-hit {
   box-shadow: inset 0 -4px 0 #34d399;
 }
+
+/* ═══════════════ BWT (2026-12-10 BWT design) ═══════════════
+   The Boyer-Moore channels (Q22): fill for the range (pale blue), the c's in L (yellow)
+   and failure (red); a frame for the pattern found so far (green); bold F and L; a
+   green underline for a match in the text. In the tables, cells read are blue and cells
+   just written flash yellow. Sizes are fixed (bwt.js places by them, Q23). */
+.rec-pane.bwt-pane .tp-track {
+  padding-top: 18px;
+}
+
+.bwt-pat {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  min-height: 30px;
+}
+
+.bwt-pat[hidden] {
+  display: none;
+}
+
+.bwt-lab {
+  color: #9ca3af;
+  font: 11px var(--mono);
+}
+
+.bwt-pat .bwt-lab {
+  flex: 0 0 56px;
+  text-align: right;
+}
+
+.bwt-pcs {
+  display: flex;
+  gap: 3px;
+}
+
+.bwt-pc {
+  position: relative;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  font: 700 14px var(--mono);
+  color: #e5e7eb;
+  background: #1f2937;
+  border: 2px solid #374151;
+  border-radius: 5px;
+  transition: background var(--tp-anim, 320ms), border-color var(--tp-anim, 320ms);
+}
+
+.bwt-pc i {
+  position: absolute;
+  bottom: -15px;
+  font: 400 10px var(--mono);
+  font-style: normal;
+  color: #6b7280;
+}
+
+.bwt-pc u {
+  position: absolute;
+  top: -16px;
+  font: 700 11px var(--mono);
+  text-decoration: none;
+  color: #fbbf24;
+}
+
+.bwt-pc.bwt-todo {
+  color: #6b7280;
+  background: #111827;
+}
+
+.bwt-pc.bwt-done {
+  background: rgba(52, 211, 153, 0.24);
+  border-color: rgba(52, 211, 153, 0.7);
+}
+
+.bwt-pc.bwt-cur {
+  background: rgba(251, 191, 36, 0.28);
+  border-color: #fbbf24;
+}
+
+.bwt-pc.bwt-bad {
+  background: rgba(248, 113, 113, 0.28);
+  border-color: #f87171;
+}
+
+.bwt-dir {
+  color: #6b7280;
+  font: 11px var(--mono);
+}
+
+.bwt-stage {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 20px;
+  align-items: flex-start;
+}
+
+.bwt-left {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.bwt-scroll {
+  max-height: 470px;
+  overflow: auto;
+}
+
+.bwt-board {
+  position: relative;
+  font: 13px var(--mono);
+}
+
+.bwt-board>* {
+  position: absolute;
+}
+
+.bwt-nt,
+.bwt-heads,
+.bwt-rn,
+.bwt-rows,
+.bwt-blocks,
+.bwt-marks {
+  inset: 0;
+  pointer-events: none;
+}
+
+.bwt-ntc {
+  position: absolute;
+  top: 2px;
+  width: 16px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  color: #d1d5db;
+  background: #1f2937;
+  border: 1px solid #374151;
+  border-radius: 4px;
+  font-weight: 700;
+}
+
+.bwt-ntc i {
+  position: absolute;
+  top: 23px;
+  font: 400 9px var(--mono);
+  font-style: normal;
+  color: #6b7280;
+}
+
+.bwt-ntc.bwt-suf {
+  background: rgba(96, 165, 250, 0.14);
+}
+
+.bwt-ntc.bwt-start {
+  border-color: #34d399;
+  box-shadow: 0 0 0 1px #34d399;
+}
+
+.bwt-ntc.bwt-src {
+  border-color: #60a5fa;
+  background: rgba(96, 165, 250, 0.4);
+}
+
+.bwt-ntc.bwt-hit {
+  box-shadow: inset 0 -3px 0 #34d399;
+}
+
+.bwt-ntc.bwt-hitnow {
+  background: rgba(52, 211, 153, 0.3);
+  box-shadow: inset 0 -3px 0 #34d399;
+}
+
+.bwt-nt .bwt-lab {
+  position: absolute;
+  left: 0;
+  width: 50px;
+  text-align: right;
+}
+
+.bwt-heads span {
+  position: absolute;
+  top: 46px;
+  color: #6b7280;
+  font-size: 10px;
+  text-align: center;
+}
+
+.bwt-heads .bwt-hf,
+.bwt-heads .bwt-hl {
+  color: #e5e7eb;
+  font-weight: 700;
+}
+
+.bwt-rnum {
+  position: absolute;
+  left: 56px;
+  width: 22px;
+  height: 22px;
+  line-height: 22px;
+  text-align: right;
+  color: #6b7280;
+  font-size: 11px;
+}
+
+.bwt-rnum.bwt-cur,
+.bwt-rnum.bwt-print {
+  color: #fbbf24;
+}
+
+.bwt-row {
+  position: absolute;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  transition: top var(--tp-anim, 320ms) ease-in-out;
+}
+
+.bwt-row.bwt-enter,
+.bwt-row.bwt-new {
+  animation: bwt-fade var(--tp-anim, 320ms) ease-out;
+}
+
+.bwt-row.bwt-cur,
+.bwt-row.bwt-print,
+.bwt-row.bwt-moved {
+  background: rgba(251, 191, 36, 0.08);
+}
+
+.bwt-row.bwt-print {
+  outline: 1px solid rgba(251, 191, 36, 0.5);
+}
+
+.bwt-sa {
+  width: 30px;
+  margin-right: 8px;
+  text-align: center;
+  color: #9ca3af;
+  font-size: 12px;
+}
+
+.bwt-sa.bwt-write {
+  color: #fde68a;
+  animation: bwt-flash var(--tp-anim, 320ms) ease-out;
+}
+
+.bwt-sa.bwt-rep,
+.bwt-sa.bwt-now {
+  color: #bfdbfe;
+  background: rgba(96, 165, 250, 0.3);
+  border-radius: 4px;
+}
+
+.bwt-sa.bwt-now {
+  box-shadow: 0 0 0 2px #60a5fa;
+}
+
+.bwt-chs {
+  display: flex;
+}
+
+.bwt-ch {
+  width: 18px;
+  height: 20px;
+  line-height: 20px;
+  text-align: center;
+  color: #6b7280;
+  border-radius: 3px;
+}
+
+.bwt-ch.bwt-w {
+  color: #4b5563;
+}
+
+.bwt-ch.bwt-f,
+.bwt-ch.bwt-l {
+  color: #f3f4f6;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.bwt-ch.bwt-lpend {
+  border: 1px dashed #4b5563;
+  background: transparent;
+}
+
+.bwt-ch.bwt-lbad {
+  color: #fca5a5;
+  box-shadow: inset 0 -3px 0 #f87171;
+}
+
+.bwt-ch.bwt-c {
+  background: rgba(251, 191, 36, 0.45);
+  color: #111827;
+}
+
+.bwt-ch.bwt-dim {
+  opacity: 0.35;
+}
+
+.bwt-ch.bwt-read {
+  box-shadow: 0 0 0 2px #60a5fa;
+}
+
+.bwt-ch.bwt-noc {
+  box-shadow: 0 0 0 2px #f87171;
+}
+
+.bwt-ch.bwt-write {
+  background: rgba(251, 191, 36, 0.35);
+  animation: bwt-flash var(--tp-anim, 320ms) ease-out;
+}
+
+.bwt-ch.bwt-gapc {
+  color: #6b7280;
+}
+
+.bwt-tint {
+  background: rgba(96, 165, 250, 0.14);
+  border-radius: 4px;
+  transition: top var(--tp-anim, 320ms), height var(--tp-anim, 320ms);
+}
+
+.bwt-old {
+  border: 1px dashed rgba(147, 197, 253, 0.7);
+  border-radius: 4px;
+}
+
+.bwt-preframe {
+  box-sizing: border-box;
+  border: 2px solid #34d399;
+  border-radius: 5px;
+  pointer-events: none;
+  transition: top var(--tp-anim, 320ms), height var(--tp-anim, 320ms), width var(--tp-anim, 320ms);
+}
+
+.bwt-tint[hidden],
+.bwt-old[hidden],
+.bwt-preframe[hidden],
+.bwt-scroll[hidden],
+.bwt-card[hidden] {
+  display: none;
+}
+
+.bwt-mk {
+  position: absolute;
+  left: 0;
+  width: 52px;
+  height: 22px;
+  line-height: 22px;
+  text-align: right;
+  color: #93c5fd;
+  font: 700 11px var(--mono);
+  white-space: nowrap;
+  transition: top var(--tp-anim, 320ms);
+}
+
+.bwt-mk.bwt-mk-bad {
+  color: #f87171;
+}
+
+.bwt-blk {
+  position: absolute;
+  left: 2px;
+  width: 48px;
+  box-sizing: border-box;
+  border-left: 3px solid #4b5563;
+  padding-left: 4px;
+  color: #9ca3af;
+  font: 11px var(--mono);
+  line-height: 22px;
+}
+
+.bwt-blk.bwt-blk-now {
+  border-left-color: #fbbf24;
+  color: #fde68a;
+}
+
+.bwt-svg {
+  left: 0;
+  top: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.bwt-ar {
+  fill: none;
+  stroke-width: 1.6;
+  animation: bwt-fade var(--tp-anim, 320ms) ease-out;
+}
+
+.bwt-ar-lf {
+  stroke: rgba(251, 191, 36, 0.85);
+}
+
+.bwt-ar-nt {
+  stroke: #60a5fa;
+}
+
+.bwt-ah-y {
+  fill: #fbbf24;
+}
+
+.bwt-ah-b {
+  fill: #60a5fa;
+}
+
+.bwt-right {
+  flex: 1 1 260px;
+  min-width: 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* The card beside rank when there is room, else above it (focus fit, Q14); 400px is
+   CARDW in bwt.js. */
+.bwt-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.bwt-card {
+  flex: 0 1 400px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font: 12px var(--mono);
+  color: #d1d5db;
+}
+
+.bwt-chead {
+  color: #fde68a;
+}
+
+.bwt-rule {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: baseline;
+  padding: 4px 8px;
+  border: 1px solid #374151;
+  border-left-width: 4px;
+  border-radius: 6px;
+}
+
+.bwt-rule>b {
+  min-width: 28px;
+}
+
+.bwt-rule em {
+  margin-left: auto;
+  font-style: normal;
+  color: #9ca3af;
+}
+
+.bwt-rule.bwt-sp,
+.bwt-rule.bwt-ep {
+  border-left-color: #60a5fa;
+}
+
+.bwt-rule.bwt-wait {
+  opacity: 0.45;
+}
+
+.bwt-rule.bwt-win {
+  border-left-color: #34d399;
+  background: rgba(52, 211, 153, 0.1);
+}
+
+.bwt-rule.bwt-bad {
+  border-left-color: #f87171;
+  background: rgba(248, 113, 113, 0.12);
+}
+
+.bwt-tabs {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.bwt-tabs:empty {
+  display: none;
+}
+
+/* occ scrolls sideways when wide; bwt.js keeps the marked columns in view (Q16). */
+.bwt-oscroll {
+  position: relative;
+  max-width: 100%;
+  overflow-x: auto;
+  padding-left: 6px;
+}
+
+.bwt-oscroll[hidden] {
+  display: none;
+}
+
+/* The tables are ruled grids: no box around each number (focus fit, Q6, Q8, Q9).
+   Sizes match bwt.js (GR, GC, GN, GON, GHEAD), which fits the stage by them. */
+.bwt-tab {
+  border-collapse: collapse;
+  font: 13px var(--mono);
+  color: #e5e7eb;
+}
+
+.bwt-tab th,
+.bwt-tab td {
+  height: 22px;
+  padding: 0;
+  text-align: center;
+}
+
+.bwt-tab th {
+  color: #94a3b8;
+  font-weight: 400;
+  min-width: 24px;
+}
+
+.bwt-tab .bwt-tn {
+  min-width: 56px;
+  padding-right: 6px;
+  color: #9ca3af;
+  text-align: right;
+}
+
+.bwt-otab .bwt-tn {
+  min-width: 30px;
+}
+
+.bwt-tab td {
+  width: 24px;
+  min-width: 24px;
+  border: 1px solid #334155;
+  background: #111827;
+}
+
+/* Zeros faint; where the count rises, a pale slate tint (Q6, Q7, Q17). */
+.bwt-tab td.bwt-z {
+  color: #4b5563;
+}
+
+.bwt-tab td.bwt-up {
+  background: rgba(148, 163, 184, 0.2);
+  color: #f9fafb;
+}
+
+.bwt-tab td.bwt-m-read,
+.bwt-tab td.bwt-m-from {
+  background: rgba(96, 165, 250, 0.3);
+  outline: 2px solid #60a5fa;
+  outline-offset: -2px;
+}
+
+.bwt-tab td.bwt-m-from {
+  outline-style: dashed;
+}
+
+.bwt-tab td.bwt-m-write {
+  background: rgba(251, 191, 36, 0.3);
+  outline: 2px solid #fbbf24;
+  outline-offset: -2px;
+  animation: bwt-flash var(--tp-anim, 320ms) ease-out;
+}
+
+.bwt-tab .bwt-m-ghost {
+  color: #fca5a5;
+  background: rgba(248, 113, 113, 0.2);
+  outline: 2px solid #f87171;
+  outline-offset: -2px;
+}
+
+/* L sits on the line between columns i and i + 1 (Q14). */
+.bwt-otab .bwt-lrow td {
+  position: relative;
+  background: transparent;
+  border: 0;
+}
+
+.bwt-otab .bwt-lb span {
+  position: absolute;
+  left: 0;
+  top: 2px;
+  transform: translateX(-50%);
+  padding: 0 3px;
+  border-radius: 3px;
+  color: #f3f4f6;
+  font-weight: 700;
+}
+
+.bwt-otab .bwt-lb.bwt-m-src span {
+  color: #111827;
+  background: rgba(251, 191, 36, 0.8);
+}
+
+/* The index row keeps room for sp / ep+1 above its numbers, so it never changes height. */
+.bwt-otab .bwt-ohead th {
+  height: 32px;
+  vertical-align: bottom;
+  padding-bottom: 2px;
+}
+
+.bwt-otab th.bwt-colmark {
+  color: #93c5fd;
+  font-weight: 700;
+}
+
+.bwt-otab th small {
+  display: block;
+  font-size: 9px;
+  line-height: 11px;
+}
+
+.bwt-otab tr.bwt-newrow td {
+  animation: bwt-flash var(--tp-anim, 320ms) ease-out;
+}
+
+/* Focus: a larger caption (Q10). */
+body.focus-out .rec-pane.bwt-pane .tp-caption {
+  font-size: 15px;
+  line-height: 21px;
+  min-height: 42px;
+}
+
+@keyframes bwt-flash {
+  from {
+    background: rgba(251, 191, 36, 0.7);
+  }
+}
+
+@keyframes bwt-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.bwt-sw-range {
+  background: rgba(96, 165, 250, 0.3);
+}
+
+.bwt-sw-pre {
+  border: 2px solid #34d399;
+  background: transparent;
+}
+
+.bwt-sw-c {
+  background: rgba(251, 191, 36, 0.45);
+}
+
+.bwt-sw-lf {
+  background: linear-gradient(transparent 45%, #fbbf24 45%, #fbbf24 60%, transparent 60%);
+}
+
+.bwt-sw-read {
+  border: 2px solid #60a5fa;
+  background: rgba(96, 165, 250, 0.25);
+}
+
+.bwt-sw-write {
+  border: 2px solid #fbbf24;
+  background: rgba(251, 191, 36, 0.25);
+}
+
+.bwt-sw-bad {
+  border: 2px solid #f87171;
+  background: rgba(248, 113, 113, 0.2);
+}
+
+.bwt-sw-hit {
+  box-shadow: inset 0 -4px 0 #34d399;
+}
