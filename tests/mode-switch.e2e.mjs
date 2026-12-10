@@ -147,6 +147,30 @@ try {
   const off = await page.evaluate(() => ({ focus: document.body.classList.contains('focus-out'), controls: document.getElementById('controlsPanel').parentElement.id }));
   check(!off.focus && off.controls === 'left', 'Esc leaves Focus and puts the controls back');
 
+  // BWT in Focus (2026-12-10 BWT focus fit design, Q13): the stage zooms past ×1, every
+  // row of M shows without scrolling, and occ is a ruled grid with no box around a number.
+  console.log('BWT fit in Focus');
+  await pick('pattern-matching.bwt');
+  await page.fill('#codeInput', defaults['pattern-matching.bwt']);
+  await visualize();
+  await page.click('#tabRec-bwt');
+  await page.click('#btnLast');
+  await page.click('#btnFocus');
+  await page.waitForTimeout(300);
+  const bwt = await page.evaluate(() => {
+    const body = document.getElementById('recBody-bwt'), sc = body.querySelector('.bwt-scroll');
+    const t = body.querySelector('.bwt-otab'), td = t && t.querySelector('tr:last-child td');
+    return {
+      zoom: Number(body.querySelector('.bwt-stage').style.zoom || 1),
+      fits: sc.scrollHeight <= sc.clientHeight + 1 && body.scrollHeight <= body.clientHeight + 1,
+      grid: !!td && getComputedStyle(t).borderCollapse === 'collapse' && getComputedStyle(td).borderRadius === '0px',
+    };
+  });
+  check(bwt.zoom > 1, `in Focus the BWT stage zooms (×${bwt.zoom})`);
+  check(bwt.fits, 'in Focus every row of M shows without scrolling');
+  check(bwt.grid, 'occ is a ruled grid, with no box around a number');
+  await page.keyboard.press('Escape');
+
   check(errors.length === 0, `no page errors${errors.length ? ': ' + errors.join(' | ') : ''}`);
   console.log(`ok — ${passed} checks`);
 } finally {
