@@ -166,6 +166,8 @@ eq(facts.scan(`def getZarr(s):
 `), null, 'the GfG form');
 ok(/needs a function with for k in range\(1, n\)/.test(facts.NEEDS), 'what it needs');
 eq(play('x = 1\n').F, null, 'plain code');
-for (const [id, other] of Object.entries(DSA_DEFAULT_CODE)) if (id !== ID) eq(facts.scan(other), null, `${id} is not a Z-algorithm`);
+// Boyer-Moore builds its tables with a Z-algorithm of its own: that one is found.
+eq(facts.scan(DSA_DEFAULT_CODE['pattern-matching.boyer-moore']).fn, 'z_algorithm', 'the Z-algorithm inside Boyer-Moore');
+for (const [id, other] of Object.entries(DSA_DEFAULT_CODE)) if (id !== ID && id !== 'pattern-matching.boyer-moore') eq(facts.scan(other), null, `${id} is not a Z-algorithm`);
 
 console.log(`zalgorithm sim: ok — ${checks} checks`);
