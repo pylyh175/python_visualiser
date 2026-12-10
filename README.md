@@ -126,6 +126,20 @@ To stop the server, close its minimized console window.
   Rules: every queen placed is safe, each choice is undone, each solution is a copy. Any
   names will do, for a board with sets or a `queens` list (appended or indexed) with a
   helper — see `docs/superpowers/specs/2026-12-09-n-queens-visualiser-design.md`.
+- **Z-Algorithm** (Pattern Matching) — the string with its index, and the Z row under it,
+  filled in as each value is set (Z[0] is `—`). The Z-box is a solid yellow frame round its
+  characters, and the prefix it copies a dashed one further out: where they overlap, both
+  lines show. Markers `k` (blue) and, inside the box, its mirror `k'` (purple). Each compare
+  is its own step: a link between the two characters, green on a match and red on a
+  mismatch, with the match so far tinted. A copy (cases 2a, 2b) is a dashed link from Z[k']
+  to Z[k]. The caption names the case with the real numbers, and a row of the four cases
+  lights the current one and counts them. Counters set the compares against a naive scan of
+  the same string. A string with one `$` (as `z_search` builds it) is drawn as pattern |
+  `$` | text, and each Z equal to the pattern length is a match at its text index. Click a
+  call or a Z value to jump. Rules: each Z[k] is right, the Z-box reaches furthest right.
+  Any names will do, for the four cases written out or the short `min(...)` form, with an
+  inclusive or exclusive `r` — see
+  `docs/superpowers/specs/2026-12-10-z-algorithm-visualiser-design.md`.
 - **Stack** — capacity-driven figure: the user's `max_capacity` (or `capacity`,
   `limit`, etc.) decides whether **one** dashed "room left" box appears above
   content; full stack draws none, unknown capacity draws one; strip shows
