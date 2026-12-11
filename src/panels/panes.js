@@ -55,6 +55,7 @@ import zAlgorithm from './patterns/zAlgorithm.js';
 import boyerMoore from './patterns/boyerMoore.js';
 import bwt from './patterns/bwt.js';
 import huffman from './compression/huffman.js';
+import elias from './compression/elias.js';
 import { renderGraphPane, graphFoundFor, graphIds } from './graphs/graphPane.js';
 
 const fam = (f) => (mode) => dsaFamily(mode) === f;
@@ -69,6 +70,8 @@ const BOYER_MOORE = { id: 'pattern-matching.boyer-moore', tab: 'boyer-moore', ..
 const BWT = { id: 'pattern-matching.bwt', tab: 'bwt', ...bwt };
 // And Huffman coding (2026-12-11 Huffman design, Q2).
 const HUFFMAN = { id: 'data-compression.huffman-coding', tab: 'huffman', ...huffman };
+// And Elias omega coding (2026-12-11 Elias omega design).
+const ELIAS = { id: 'data-compression.elias-omega', tab: 'elias-omega', ...elias };
 
 export const PANES = [
   { tab: 'two-pointers', label: 'Two Pointers', tabEl: 'tabTwoPtrs', bodyEl: 'twoPtrsBody', render: renderTwoPointersPanel,
@@ -100,6 +103,8 @@ export const PANES = [
     render: () => renderRecursionPane(BWT), match: (m) => m === BWT.id, note: [() => recursionFound(BWT), BWT.facts.NEEDS] },
   { tab: HUFFMAN.tab, label: dsaEntryById(HUFFMAN.id).label, ...recursionIds(HUFFMAN), cls: `rec-pane ${HUFFMAN.cls}`,
     render: () => renderRecursionPane(HUFFMAN), match: (m) => m === HUFFMAN.id, note: [() => recursionFound(HUFFMAN), HUFFMAN.facts.NEEDS] },
+  { tab: ELIAS.tab, label: dsaEntryById(ELIAS.id).label, ...recursionIds(ELIAS), cls: `rec-pane ${ELIAS.cls}`,
+    render: () => renderRecursionPane(ELIAS), match: (m) => m === ELIAS.id, note: [() => recursionFound(ELIAS), ELIAS.facts.NEEDS] },
   // Recursion verdict is about THE CODE, so it scans the whole trace (2026-11-03-dsa-mode-gating-design.md).
   { tab: 'tree', label: 'Recursion', tabEl: 'tabTree', bodyEl: 'treeBody', render: renderTree, match: fam('recursion'),
     note: [() => recursionSeenUpTo(state.steps.length - 1), 'No recursion detected in this code.', 'err'] },
