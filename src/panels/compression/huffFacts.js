@@ -17,7 +17,7 @@
 import { ID, codeLines, defsOf } from '../kits/sortFacts.js';
 import { isRef, same, plural } from '../kits/traceKit.js';
 import { layoutTree } from '../kits/treeLayout.js';
-import { escapeHtml } from '../../utils.js';
+import { callsOf, inside, isBits, esc, bold, warn, cut, cap, listOf, bannerOf } from './callKit.js';
 
 export const NEEDS = 'No Huffman tree found — needs nodes with a left child, a right child, a frequency and a symbol, and a merge such as Node(left.frequency + right.frequency).';
 const MAX_TEXT = 100, MAX_LETTERS = 24;   // the tracer keeps 100 items (Q8)
@@ -72,7 +72,6 @@ function loopOf(s, c, name) {
 
 /* ---------- what is right ---------- */
 
-const isBits = (x) => typeof x === 'string' && /^[01]+$/.test(x);
 const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
 const isCounts = (x) => isObj(x) && Object.values(x).every(Number.isInteger);
 const isCodes = (x) => isObj(x) && Object.keys(x).length > 0 && Object.values(x).every((v) => typeof v === 'string' && /^[01]*$/.test(v));
@@ -101,27 +100,6 @@ function shortest(freqs) {
 const fixedBits = (k) => Math.max(1, Math.ceil(Math.log2(k)));
 
 /* ---------- the trace ---------- */
-
-// Every call of a named function: its steps, what it took and gave.
-function callsOf(steps) {
-  const byId = new Map();
-  steps.forEach((st, i) => {
-    const stack = st.stack || [];
-    stack.forEach((f, k) => {
-      let c = byId.get(f.id);
-      if (!c) {
-        c = { id: f.id, fn: f.fn, sig: f.sig, args: f.args || {}, first: i, end: Infinity, exc: null, own: [], up: k ? byId.get(stack[k - 1].id) : null };
-        byId.set(f.id, c);
-      }
-      if (k === stack.length - 1) c.own.push(i);
-    });
-    for (const r of st.ret || []) { const c = byId.get(r.id); if (c) Object.assign(c, { ret: r.value, end: i }); }
-    // Told one step late, once the call has gone.
-    for (const e of st.exc || []) { const c = byId.get(e.id); if (c) Object.assign(c, { exc: e.exc, end: stack.some((f) => f.id === e.id) ? i : i - 1 }); }
-  });
-  return [...byId.values()].filter((c) => !/^<|^__/.test(c.fn) && c.own.length);
-}
-const inside = (c, outer) => { for (let x = c.up; x; x = x.up) if (x === outer) return true; return false; };
 
 // Which attributes are the children and the symbol, told by what they hold.
 function attrNames(steps, s) {
@@ -571,14 +549,8 @@ function codesPlace(F, run, i) {
 
 /* ---------- the words ---------- */
 
-const esc = (x) => escapeHtml(String(x));
 const q = (c) => `'${esc(shown(c))}'`;
-const bold = (x) => `<b>${esc(x)}</b>`;
-const warn = (t) => ` <span class="tp-cap-warn">${t}</span>`;
-const cut = (t, n) => ([...t].length > n ? `${[...t].slice(0, n - 1).join('')}…` : t);
 const brief = (t) => `"${esc(cut(t, 24))}"`;
-const cap = (t) => t[0].toUpperCase() + t.slice(1);
-const listOf = (xs) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 const nodeName = (r) => (isLeaf(r) && r.sym !== null ? `${q(r.sym)} × ${r.f}` : `the node ${r.f}`);
 function lettersUnder(run, id) {
   const r = run.final.get(id);
@@ -819,11 +791,4 @@ export function frameAt(F, i) {
       ...(ascii ? [bar('ASCII', 8 * run.n, 'a byte for every letter, as in a plain text file')] : []),
     ] : null,
   };
-}
-
-// The banner of a trace that ends inside a call: what it raised.
-function bannerOf(F, i) {
-  if (i < F.steps.length - 1) return null;
-  const ids = new Set((F.steps[i].stack || []).map((f) => f.id)), c = F.calls.find((y) => ids.has(y.id) && y.exc);
-  return c ? `${c.fn}() raised ${c.exc}.` : null;
 }

@@ -11,12 +11,13 @@
    holds for every step (Q15). */
 
 import { esc } from '../kits/graphDraw.js';
+import { make, fitStage, ROW } from './stageKit.js';
 import * as facts from './huffFacts.js';
 
 const { NODE_H, LEVEL } = facts;
-// The sizes that style.css matches: the right column, a row of the table, the stages'
-// row, a line of letters and codes, the gap between the parts, the sums and the bars.
-const RIGHT = 300, ROW = 23, TABS = 32, LINE = 48, GAP = 24, REST = 170;
+// The sizes that style.css matches: the stages' row, a line of letters and codes, the
+// sums and the bars.
+const TABS = 32, LINE = 48, REST = 170;
 
 const SVGNS = 'http://www.w3.org/2000/svg';
 const svgEl = (tag, attrs = {}) => {
@@ -29,7 +30,6 @@ const at = (x, y) => `translate(${x}px, ${y}px)`;
 
 function parts(v) {
   if (v.huf) return v.huf;
-  const make = (c, ...kids) => { const el = document.createElement('div'); el.className = c; el.append(...kids); return el; };
   const h = { svg: svgEl('svg', { class: 'huf-svg' }), nodes: new Map(), edges: new Map(), bits: new Map() };
   for (const k of ['gLab', 'gEdge', 'gBit', 'gNode']) { h[k] = svgEl('g'); h.svg.append(h[k]); }
   Object.assign(h, { tabs: make('huf-tabs'), tape: make('huf-tape'), empty: make('huf-empty'), table: make('huf-table'), sums: make('huf-sums'), bars: make('huf-bars') });
@@ -164,26 +164,13 @@ function barsHtml(bars) {
 
 /* ---------- the fit ---------- */
 
-// One zoom for the stage, ×1 to ×2: the largest view of the run, the tree beside the
-// table or above it, has to fit (Q15).
+// One zoom for the stage (Q15). At ×1 the tree may shrink a little to stay beside the
+// table, but not past reading.
 function fit(v, h, f) {
-  const t = v.track, cs = getComputedStyle(t), px = (k) => parseFloat(cs[k]) || 0;
-  const w = t.clientWidth - px('paddingLeft') - px('paddingRight');
-  // The track only grows past the pane by what overflows it: without that, the room it has.
-  const room = t.offsetHeight - Math.max(0, v.body.scrollHeight - v.body.clientHeight) - px('paddingTop') - px('paddingBottom');
-  const F = f.fit, key = `${F.W}|${F.H}|${F.rows}|${F.tape}|${w}x${room}`;
-  if (h.fitKey === key) return;
-  h.fitKey = key;
-  const lines = (z) => (!F.tape ? 0 : Math.ceil(F.tape / Math.max(60, w / z - 80)));
-  const rightH = (F.rows + 2) * ROW + REST, top = (z) => TABS + lines(z) * LINE + 10;
-  const side = (z) => w / z >= F.W + GAP + RIGHT;
-  const holds = (z) => side(z) ? top(z) + Math.max(F.H, rightH) <= room / z : w / z >= Math.max(F.W, RIGHT) && top(z) + F.H + GAP + rightH <= room / z;
-  let z = 2;
-  while (z > 1 && !holds(z)) z = Math.round(z * 20 - 1) / 20;
-  h.stage.style.zoom = z === 1 ? '' : String(z);
-  // At ×1 the tree may shrink a little to stay beside the table, but not past reading.
-  h.stage.classList.toggle('huf-stacked', w / z < F.W * 0.75 + GAP + RIGHT);
-  h.tape.style.minHeight = `${lines(z) * LINE}px`;   // so the tree stays where it is
+  const F = f.fit, lines = (w) => (!F.tape ? 0 : Math.ceil(F.tape / Math.max(60, w - 80)));
+  const w = fitStage(v, h, { W: F.W, H: F.H, right: (F.rows + 2) * ROW + REST, top: (x) => TABS + lines(x) * LINE + 10, shrink: 0.75, key: `${F.W}|${F.H}|${F.rows}|${F.tape}` });
+  if (w === null) return;
+  h.tape.style.minHeight = `${lines(w) * LINE}px`;   // so the tree stays where it is
   h.table.style.minHeight = `${(F.rows + 2) * ROW}px`;
 }
 
