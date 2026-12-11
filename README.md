@@ -206,6 +206,19 @@ To stop the server, close its minimized console window.
   gives the numbers back. Any names will do, with a loop or recursion. The standard form
   is shown beside the lecture's, not drawn — see
   `docs/superpowers/specs/2026-12-11-elias-omega-visualiser-design.md`.
+- **Lempel-Ziv 77** (Data Compression) — the lecture's tuples: step back, copy, add a
+  character. While encoding, the search window and the lookahead buffer slide along the
+  text, and each offset that is tried is a row under it: the lookahead buffer laid that far
+  back, green where it matches, red at the first difference, a star on the longest. A match
+  that overlaps itself is seen to cross the line where the encoder is. Decoding grows the
+  text one box at a time, with an arc from each character to its copy; an arc is orange when
+  the same tuple has only just written that character. A table lists each tuple, its part of
+  the text and its bits (Elias omega and Huffman), and three bars set the total against a
+  fixed length and ASCII. Two bad tuples are cells of their own: one goes back too far, one
+  copies from nowhere. Rules: each match is the longest there is, none leaves the window,
+  the tuples spell out the text, and decoding gives the text back. Any names will do, with
+  offsets or places in the text — see
+  `docs/superpowers/specs/2026-12-11-lz77-visualiser-design.md`.
 - **Stack** — capacity-driven figure: the user's `max_capacity` (or `capacity`,
   `limit`, etc.) decides whether **one** dashed "room left" box appears above
   content; full stack draws none, unknown capacity draws one; strip shows
