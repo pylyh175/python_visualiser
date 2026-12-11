@@ -91,8 +91,8 @@ export const DSA_MODES = [
     ]
   },
   {
-    id: 'data-compression', label: 'Data Compression', status: 'planned', subModes: [
-      { id: 'data-compression.huffman-coding', label: 'Huffman Coding', status: 'planned' },
+    id: 'data-compression', label: 'Data Compression', status: 'ready', subModes: [
+      { id: 'data-compression.huffman-coding', label: 'Huffman Coding', status: 'ready' },
       { id: 'data-compression.elias-omega', label: 'Elias Omega', status: 'planned' },
       { id: 'data-compression.lz77', label: 'Lempel-Ziv 77 (LZ77)', status: 'planned' }
     ]
