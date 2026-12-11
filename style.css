@@ -12563,3 +12563,436 @@ body.focus-out .rec-pane.bwt-pane .tp-caption {
 .bwt-sw-hit {
   box-shadow: inset 0 -4px 0 #34d399;
 }
+
+/* ═══════════════ Huffman Coding (2026-12-11 Huffman design) ═══════════════
+   The tree has the BST's look (.bst-*); a leaf is a box, an inner node is round. Yellow
+   is what the step works on, green what it found, red what it rejects. Sizes are fixed
+   (huffman.js fits its zoom to them, Q15). */
+.rec-pane.huf-pane .tp-track {
+  padding-top: 8px;
+}
+
+/* In a short pane the tree is scrolled to, and the caption stays in sight. */
+.rec-pane.huf-pane .tp-caption {
+  position: sticky;
+  top: -4px;
+  z-index: 1;
+  background: #111827;
+}
+
+.huf-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  margin-bottom: 8px;
+}
+
+.huf-then {
+  color: #4b5563;
+}
+
+.huf-stagetab {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 9px;
+  font: 12px var(--mono);
+  color: #9ca3af;
+  background: transparent;
+  border: 1px solid #374151;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.huf-stagetab:hover {
+  border-color: #9ca3af;
+}
+
+.huf-stagetab i {
+  font-style: normal;
+  font-size: 10px;
+}
+
+.huf-stagetab.huf-st-done {
+  color: #6ee7b7;
+  border-color: rgba(52, 211, 153, 0.45);
+}
+
+.huf-stagetab.huf-st-now {
+  color: #fde68a;
+  border-color: #fbbf24;
+  background: rgba(251, 191, 36, 0.16);
+  font-weight: 700;
+}
+
+.huf-lab {
+  color: #9ca3af;
+  font: 11px var(--mono);
+}
+
+.huf-tape {
+  margin-bottom: 10px;
+}
+
+.huf-tape .huf-lab {
+  display: inline-block;
+  width: 36px;
+  line-height: 22px;
+  vertical-align: top;
+}
+
+.huf-cell {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  vertical-align: top;
+  box-sizing: border-box;
+  height: 44px;
+  margin: 0 3px 4px 0;
+  border-radius: 4px;
+  background: #1f2937;
+  font: 13px var(--mono);
+}
+
+.huf-cell.huf-odd {
+  background: #2b3648;
+}
+
+.huf-cell b {
+  line-height: 22px;
+  height: 22px;
+  color: #e5e7eb;
+}
+
+.huf-cell i {
+  line-height: 18px;
+  font-style: normal;
+  color: #93c5fd;
+}
+
+.huf-cell.huf-todo b {
+  color: #9ca3af;
+}
+
+.huf-cell.huf-cur {
+  background: rgba(251, 191, 36, 0.24);
+  box-shadow: inset 0 0 0 2px #fbbf24;
+}
+
+.huf-cell.huf-cur i {
+  color: #fde68a;
+}
+
+.huf-cell.huf-bad {
+  background: rgba(248, 113, 113, 0.24);
+  box-shadow: inset 0 0 0 2px #f87171;
+}
+
+.huf-cell.huf-bad i {
+  color: #fca5a5;
+}
+
+.huf-cell.huf-rest {
+  margin-right: 0;
+  padding: 0;
+  background: transparent;
+}
+
+.huf-cell.huf-rest i {
+  color: #6b7280;
+}
+
+.huf-cell.huf-next i {
+  color: #fbbf24;
+  font-weight: 700;
+  box-shadow: 0 2px 0 #fbbf24;
+}
+
+.huf-main {
+  display: flex;
+  gap: 16px 24px;
+  align-items: flex-start;
+}
+
+.huf-stacked .huf-main {
+  flex-direction: column;
+}
+
+.huf-stacked .huf-right {
+  flex: none;
+  width: 100%;
+}
+
+.huf-left {
+  position: relative;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.huf-svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.huf-empty {
+  position: absolute;
+  top: 24px;
+  color: #fca5a5;
+  font: 13px var(--mono);
+}
+
+.huf-empty[hidden] {
+  display: none;
+}
+
+/* ----- the tree ----- */
+
+.huf-node .bst-key {
+  font-size: 14px;
+}
+
+.huf-inner .bst-box {
+  fill: #16202f;
+}
+
+.huf-qname {
+  fill: #9ca3af;
+  font: 11px var(--mono);
+}
+
+.huf-note {
+  fill: #93c5fd;
+  font: 700 10px var(--mono);
+}
+
+.huf-node.bst-active .huf-note {
+  fill: #fde68a;
+}
+
+.huf-node.huf-front .bst-box {
+  stroke: #60a5fa;
+  stroke-width: 2.5;
+}
+
+.huf-node.huf-faint .bst-box {
+  stroke: rgba(251, 191, 36, 0.8);
+  fill: rgba(251, 191, 36, 0.14);
+}
+
+.bst-edge.huf-e-faint {
+  stroke: rgba(251, 191, 36, 0.6);
+  stroke-width: 2.2;
+}
+
+.huf-pill {
+  fill: none;
+}
+
+.huf-code {
+  fill: #93c5fd;
+  font: 700 11px var(--mono);
+}
+
+.huf-so .huf-pill {
+  fill: #fbbf24;
+}
+
+.huf-so .huf-code {
+  fill: #111827;
+}
+
+.huf-bit {
+  transition: transform var(--tp-anim, 320ms) cubic-bezier(.3, .7, .4, 1), opacity var(--tp-anim, 320ms);
+}
+
+.huf-bit circle {
+  fill: #111827;
+}
+
+.huf-bit text {
+  fill: #9ca3af;
+  font: 700 11px var(--mono);
+}
+
+.huf-bit.huf-e-path text {
+  fill: #fbbf24;
+}
+
+.huf-bit.huf-e-faint text {
+  fill: rgba(251, 191, 36, 0.8);
+}
+
+/* ----- the table, the sums, the sizes ----- */
+
+.huf-right {
+  flex: 1 0 300px;
+  max-width: 340px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.huf-tab {
+  width: 100%;
+  border-collapse: collapse;
+  font: 12.5px var(--mono);
+}
+
+.huf-tab th,
+.huf-tab td {
+  height: 23px;
+  padding: 0 8px;
+  box-sizing: border-box;
+  text-align: left;
+  white-space: nowrap;
+  color: #d1d5db;
+  border-bottom: 1px solid #1f2937;
+}
+
+.huf-tab tr:first-child th {
+  color: #9ca3af;
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.huf-tab .huf-tb {
+  text-align: right;
+}
+
+.huf-tab td.huf-tb {
+  color: #9ca3af;
+}
+
+.huf-tab td.huf-tb b {
+  color: #e5e7eb;
+}
+
+.huf-tab .huf-tc {
+  color: #93c5fd;
+  font-weight: 700;
+}
+
+.huf-tab .huf-r-read th,
+.huf-tab .huf-r-read td {
+  background: rgba(251, 191, 36, 0.2);
+}
+
+.huf-tab .huf-r-write th,
+.huf-tab .huf-r-write td {
+  background: rgba(251, 191, 36, 0.2);
+  animation: huf-flash var(--tp-anim, 320ms) ease-out;
+}
+
+.huf-tab .huf-r-ghost th,
+.huf-tab .huf-r-ghost td {
+  color: #fca5a5;
+  background: rgba(248, 113, 113, 0.18);
+}
+
+.huf-tab .huf-r-all th,
+.huf-tab .huf-r-all td {
+  border-top: 2px solid #374151;
+  border-bottom: 0;
+}
+
+.huf-sums {
+  min-height: 34px;
+}
+
+.huf-sum {
+  color: #d1d5db;
+  font: 13px var(--mono);
+  line-height: 19px;
+}
+
+.huf-sumnow {
+  color: #fbbf24;
+}
+
+.huf-bar {
+  display: grid;
+  grid-template-columns: 52px 70px 62px 1fr;
+  gap: 8px;
+  align-items: center;
+  height: 22px;
+  color: #9ca3af;
+  font: 12px var(--mono);
+  white-space: nowrap;
+}
+
+.huf-bar i {
+  height: 10px;
+  border-radius: 3px;
+  background: #4b5563;
+}
+
+.huf-bar b {
+  color: #d1d5db;
+}
+
+.huf-bar em {
+  color: #6b7280;
+  font-style: normal;
+  font-size: 11px;
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.huf-bar.huf-bar-main span,
+.huf-bar.huf-bar-main b {
+  color: #6ee7b7;
+}
+
+.huf-bar.huf-bar-main i {
+  background: #34d399;
+}
+
+.huf-bars p {
+  margin: 4px 0 0;
+  color: #9ca3af;
+  font-size: 11.5px;
+  line-height: 16px;
+}
+
+/* Focus: a larger caption. */
+body.focus-out .rec-pane.huf-pane .tp-caption {
+  font-size: 15px;
+  line-height: 21px;
+  min-height: 42px;
+}
+
+@keyframes huf-flash {
+  from {
+    background: rgba(251, 191, 36, 0.7);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .huf-bit {
+    transition: none;
+  }
+}
+
+.huf-sw-leaf {
+  border: 1.5px solid #4b5563;
+  border-radius: 3px;
+  background: #1f2937;
+}
+
+.huf-sw-inner {
+  border: 1.5px solid #4b5563;
+  border-radius: 50%;
+  background: #16202f;
+}
+
+.huf-sw-front {
+  border: 2px solid #60a5fa;
+  background: #1f2937;
+}
