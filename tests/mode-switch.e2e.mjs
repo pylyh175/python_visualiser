@@ -230,6 +230,38 @@ try {
   check(back.boxes === 5, 'all five codewords have their borders back');
   await page.keyboard.press('Escape');
 
+  // LZ77 in Focus (2026-12-11 LZ77 design): the stage zooms past ×1 and all of it shows.
+  // The two bands of the window are kept, so they slide. The steps: offset 6 of the fourth
+  // tuple, the third tuple being decoded, the fourth done, the tuple that goes back too far.
+  console.log('LZ77 in Focus');
+  await pick('data-compression.lz77');
+  await page.fill('#codeInput', defaults['data-compression.lz77']);
+  await visualize();
+  await page.click('#tabRec-lz77');
+  await page.click('#btnFocus');
+  const lz77 = async (n) => {
+    await page.evaluate((k) => document.dispatchEvent(new CustomEvent('viz:goto', { detail: k })), n);
+    await page.waitForTimeout(600);
+    return page.evaluate(() => {
+      const body = document.getElementById('recBody-lz77'), stage = body.querySelector('.lz-stage'), band = body.querySelector('.lz-win'), count = (s) => body.querySelectorAll(s).length;
+      const kept = window.lzBand === band, boxes = [...body.querySelectorAll('.lz-svg > g > .lz-c')];
+      window.lzBand = band;
+      const a = band.getBoundingClientRect(), under = boxes.filter((el) => { const b = el.getBoundingClientRect(), x = (b.left + b.right) / 2; return x > a.left && x < a.right; }).map((el) => el.textContent).join('');
+      return {
+        zoom: Number(stage.style.zoom || 1), fits: body.scrollHeight <= body.clientHeight + 1, kept, window: band.style.opacity === '1' ? under : '',
+        rows: count('.lz-row'), star: [...body.querySelectorAll('.lz-row-best .lz-rn')].map((el) => el.textContent).join(), blocks: count('.lz-block'), arcs: count('.lz-arc'), own: count('.lz-arc-own'), bad: count('.lz-c.lz-bad'), table: count('.lz-tab tr[data-step]'),
+      };
+    });
+  };
+  const look = await lz77(126), copy = await lz77(212), done = await lz77(225), reject = await lz77(953), seek = await lz77(68);
+  check(look.zoom > 1 && look.zoom === copy.zoom && look.zoom === reject.zoom && look.fits && copy.fits && done.fits, `in Focus the LZ77 stage zooms and fits (×${look.zoom})`);
+  check(look.rows === 6 && look.star === 'length 3 ★' && look.window === 'caacab' && look.blocks === 3 && look.table === 3, 'six offsets tried, the longest starred, over a window of six');
+  check(seek.kept && seek.window === 'aac' && seek.rows === 3, 'one band slides back to the window of three');
+  check(copy.rows === 0 && copy.window === '' && copy.arcs === 4 && copy.own === 1, 'a decode has arcs, one of them from its own copy');
+  check(done.blocks === 3 && done.arcs === 3 && done.table === 5, 'three tuples have their borders back');
+  check(reject.bad === 2 && reject.arcs === 0, 'a tuple that goes back too far: a red box before the text');
+  await page.keyboard.press('Escape');
+
   check(errors.length === 0, `no page errors${errors.length ? ': ' + errors.join(' | ') : ''}`);
   console.log(`ok — ${passed} checks`);
 } finally {
