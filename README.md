@@ -192,6 +192,20 @@ To stop the server, close its minimized console window.
   decoding gives the text back. Any names will do, for two queues, a heap or a sorted
   list. Stages the program lacks are left out — see
   `docs/superpowers/specs/2026-12-11-huffman-coding-visualiser-design.md`.
+- **Elias Omega** (Data Compression) — the lecture's form, where the first bit of each
+  length is flipped to 0. Encoding grows a row per component: N in binary, then each
+  length as it is measured, written in binary, flipped and put in front of the codeword.
+  The stream of bits stays on top, and each finished codeword joins it as a block.
+  Decoding starts from the bare bits. A frame slides over the ones it reads, and each
+  component tells how wide the next frame is. A codeword gets its border and number back
+  once it is decoded. Lengths are blue and N is green everywhere. A table lists each
+  number's components, codeword and bits, and two bars set the total against a fixed
+  length. The error cases are cells of their own: 0 has no codeword, bits that are cut
+  off, and a character that is not a bit. Rules: a length is the next component's, minus
+  1, lengths start with 0 and N with 1, no codeword is the start of another, and decoding
+  gives the numbers back. Any names will do, with a loop or recursion. The standard form
+  is shown beside the lecture's, not drawn — see
+  `docs/superpowers/specs/2026-12-11-elias-omega-visualiser-design.md`.
 - **Stack** — capacity-driven figure: the user's `max_capacity` (or `capacity`,
   `limit`, etc.) decides whether **one** dashed "room left" box appears above
   content; full stack draws none, unknown capacity draws one; strip shows
