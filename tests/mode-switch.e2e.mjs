@@ -200,6 +200,36 @@ try {
   check(end.nodes === 11 && end.table === 8, 'the finished tree and its table');
   await page.keyboard.press('Escape');
 
+  // Elias omega in Focus (2026-12-11 Elias omega design): the stage zooms past ×1 and all
+  // of it shows. The blocks of the stream merge when a decode starts, and its frame is one
+  // element that slides.
+  console.log('Elias omega in Focus');
+  await pick('data-compression.elias-omega');
+  await page.fill('#codeInput', defaults['data-compression.elias-omega']);
+  await visualize();
+  await page.click('#tabRec-elias-omega');
+  await page.click('#btnFocus');
+  const elias = async (n) => {
+    await page.evaluate((k) => document.dispatchEvent(new CustomEvent('viz:goto', { detail: k })), n);
+    await page.waitForTimeout(600);
+    return page.evaluate(() => {
+      const body = document.getElementById('recBody-elias-omega'), stage = body.querySelector('.eo-stage'), frame = body.querySelector('.eo-frame');
+      const old = window.eoFrame, box = frame && frame.getBoundingClientRect(), bits = [...body.querySelectorAll('.eo-bit')].filter((el) => { const b = el.getBoundingClientRect(), x = (b.left + b.right) / 2; return box && x > box.left && x < box.right; });
+      window.eoFrame = frame;
+      return {
+        zoom: Number(stage.style.zoom || 1), fits: body.scrollHeight <= body.clientHeight + 1, kept: !!frame && frame === old, framed: bits.map((el) => el.textContent).join(''),
+        bits: body.querySelectorAll('.eo-bit').length, boxes: body.querySelectorAll('.eo-box').length, rows: body.querySelectorAll('.eo-row').length, word: [...body.querySelectorAll('.eo-comp')].map((el) => [...el.querySelectorAll('i')].map((b) => b.textContent).join('')).join(' '),
+      };
+    });
+  };
+  const enc = await elias(97), start = await elias(102), mid = await elias(171), back = await elias(206);
+  check(enc.zoom > 1 && enc.zoom === mid.zoom && enc.fits && mid.fits, `in Focus the Elias omega stage zooms and fits (×${enc.zoom})`);
+  check(enc.rows === 4 && enc.word === '0 01 0001 1000110001' && enc.boxes === 5 && enc.bits === 39, 'the codeword of 561, and five blocks in the stream');
+  check(start.boxes === 0 && start.bits === 39, 'a decode starts from the bare bits');
+  check(mid.kept && mid.framed === '10000' && mid.boxes === 3, 'one frame slides to the bits of 16');
+  check(back.boxes === 5, 'all five codewords have their borders back');
+  await page.keyboard.press('Escape');
+
   check(errors.length === 0, `no page errors${errors.length ? ': ' + errors.join(' | ') : ''}`);
   console.log(`ok — ${passed} checks`);
 } finally {
