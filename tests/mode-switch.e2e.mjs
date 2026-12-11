@@ -171,6 +171,35 @@ try {
   check(bwt.grid, 'occ is a ruled grid, with no box around a number');
   await page.keyboard.press('Escape');
 
+  // Huffman in Focus (2026-12-11 Huffman design, Q15): the stage zooms past ×1 and all of
+  // it shows without scrolling. A merge keeps the nodes it moves, so that they slide.
+  console.log('Huffman in Focus');
+  await pick('data-compression.huffman-coding');
+  await page.fill('#codeInput', defaults['data-compression.huffman-coding']);
+  await visualize();
+  await page.click('#tabRec-huffman');
+  await page.click('#btnFocus');
+  const huffman = async (n) => {
+    await page.evaluate((k) => document.dispatchEvent(new CustomEvent('viz:goto', { detail: k })), n);
+    await page.waitForTimeout(600);
+    return page.evaluate(() => {
+      const body = document.getElementById('recBody-huffman'), stage = body.querySelector('.huf-stage');
+      const old = window.hufNodes || [], nodes = [...body.querySelectorAll('.huf-node')];
+      window.hufNodes = nodes;
+      return {
+        zoom: Number(stage.style.zoom || 1), fits: body.scrollHeight <= body.clientHeight + 1,
+        nodes: nodes.length, kept: old.filter((el) => nodes.includes(el)).length, table: body.querySelectorAll('.huf-tab tr').length,
+        left: Math.round(body.querySelector('.huf-right').getBoundingClientRect().left),
+      };
+    });
+  };
+  const pre = await huffman(111), post = await huffman(119), end = await huffman(529);
+  check(pre.zoom > 1 && pre.zoom === post.zoom && post.zoom === end.zoom && pre.left === end.left, `in Focus the Huffman stage zooms, the same at every step (×${end.zoom})`);
+  check(pre.fits && end.fits, 'in Focus all of it shows without scrolling');
+  check(pre.nodes === 6 && post.nodes === 7 && post.kept === 6, 'a merge adds one node and keeps the others');
+  check(end.nodes === 11 && end.table === 8, 'the finished tree and its table');
+  await page.keyboard.press('Escape');
+
   check(errors.length === 0, `no page errors${errors.length ? ': ' + errors.join(' | ') : ''}`);
   console.log(`ok — ${passed} checks`);
 } finally {
