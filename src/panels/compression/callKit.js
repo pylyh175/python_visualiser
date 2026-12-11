@@ -33,7 +33,22 @@ export function bannerOf(F, i) {
   return c ? `${c.fn}() raised ${c.exc}.` : null;
 }
 
+/* ---------- Elias omega (FIT3155 week 5, slide 23) ---------- */
+
+export const binary = (n) => n.toString(2);
+
+// The components of a number's codeword, from N to the front.
+export function partsOf(n) {
+  const parts = [binary(n)];
+  while (parts.at(-1).length > 1) parts.push(`0${binary(parts.at(-1).length - 1).slice(1)}`);
+  return parts;
+}
+export const codeOf = (n) => partsOf(n).reverse().join('');
+
 /* ---------- the words ---------- */
+
+// A character that would not show.
+export const shown = (c) => ({ ' ': '␣', '\n': '⏎', '\t': '⇥' }[c] ?? c);
 
 export const esc = (x) => escapeHtml(String(x));
 export const bold = (x) => `<b>${esc(x)}</b>`;

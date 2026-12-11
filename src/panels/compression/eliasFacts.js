@@ -17,7 +17,7 @@
 
 import { codeLines, defsOf } from '../kits/sortFacts.js';
 import { same, plural } from '../kits/traceKit.js';
-import { callsOf, inside, isBits, esc, bold, warn, cut, cap, listOf, bannerOf } from './callKit.js';
+import { callsOf, inside, isBits, binary, partsOf, codeOf, esc, bold, warn, cut, cap, listOf, bannerOf } from './callKit.js';
 
 export const NEEDS = 'No Elias omega code found — needs a function that takes a number and gives its codeword, or one that takes bits and gives the numbers, in the lecture\'s form: 561 is 0 01 0001 1000110001.';
 const MAX_BITS = 32, MAX_STREAM = 200, MAX_CODE = 64, MAX_ITEMS = 40, MAX_ROWS = 7;   // what is drawn (Q7)
@@ -29,17 +29,9 @@ export const scan = (code) => (defsOf(codeLines(code)).length ? {} : null);
 
 /* ---------- what is right ---------- */
 
-const binary = (n) => n.toString(2);
 const unflip = (bits) => `1${bits.slice(1)}`;   // a length, before its first bit became 0
 const valueOf = (bits) => parseInt(unflip(bits), 2);
 
-// The components of a number's codeword, from N to the front (slide 23).
-function partsOf(n) {
-  const parts = [binary(n)];
-  while (parts.at(-1).length > 1) parts.push(`0${binary(parts.at(-1).length - 1).slice(1)}`);
-  return parts;
-}
-const codeOf = (n) => partsOf(n).reverse().join('');
 // Is N at the end of a codeword, even if its first bit was flipped by mistake?
 const endsWithN = (code, n) => code.endsWith(binary(n)) || code.endsWith(`0${binary(n).slice(1)}`);
 

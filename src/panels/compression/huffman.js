@@ -11,7 +11,7 @@
    holds for every step (Q15). */
 
 import { esc } from '../kits/graphDraw.js';
-import { make, fitStage, ROW } from './stageKit.js';
+import { make, fitStage, tabsHtml, keepInView, ROW } from './stageKit.js';
 import * as facts from './huffFacts.js';
 
 const { NODE_H, LEVEL } = facts;
@@ -134,8 +134,6 @@ function drawTree(h, f, animate) {
 
 /* ---------- the text, the table, the sizes ---------- */
 
-const tabsHtml = (f) => f.stages.map((s, k) => `<button type="button" class="huf-stagetab huf-st-${s.state}" data-step="${s.step}"${s.state === 'now' ? ' aria-current="step"' : ''} title="${s.name} — click to jump to it"><i>${s.state === 'done' ? '✓' : f.stages.length > 1 ? k + 1 : '▸'}</i>${s.name}</button>`).join('<span class="huf-then">›</span>');
-
 // A letter over its code; then a bit at a time for what is still to decode.
 function tapeHtml(t) {
   if (!t) return '';
@@ -174,20 +172,17 @@ function fit(v, h, f) {
   h.table.style.minHeight = `${(F.rows + 2) * ROW}px`;
 }
 
-// In a pane that is too short for the stage: scroll the node in hand into view, under the
-// caption (which sticks, in style.css).
+// In a pane that is too short for the stage: scroll the node in hand into view.
 function follow(v, h, f) {
-  const { body } = v, n = body.scrollHeight > body.clientHeight + 1 && f.tree && f.tree.nodes.find((x) => x.tags.some((t) => /^(cur|found|bad|new|taken)$/.test(t)));
+  const n = f.tree && f.tree.nodes.find((x) => x.tags.some((t) => /^(cur|found|bad|new|taken)$/.test(t)));
   if (!n) return;
-  const svg = h.svg.getBoundingClientRect(), k = svg.height / f.fit.H, box = body.getBoundingClientRect();
-  const top = svg.top + (n.y - 14) * k, bottom = svg.top + (n.y + NODE_H + 22) * k, ceiling = v.caption.getBoundingClientRect().height + box.top;
-  if (bottom > box.bottom) body.scrollTop += bottom - box.bottom;
-  else if (top < ceiling) body.scrollTop -= ceiling - top;
+  const svg = h.svg.getBoundingClientRect(), k = svg.height / f.fit.H;
+  keepInView(v, svg.top + (n.y - 14) * k, svg.top + (n.y + NODE_H + 22) * k);
 }
 
 function draw(v, f, fr) {
   const h = parts(v);
-  put(h.tabs, tabsHtml(f));
+  put(h.tabs, tabsHtml(f.stages));
   put(h.tape, tapeHtml(f.tape));
   put(h.table, tableHtml(f.table));
   put(h.sums, sumsHtml(f.ledger));

@@ -7,6 +7,19 @@ export const RIGHT = 300, ROW = 23, GAP = 24;
 
 export const make = (c, ...kids) => { const el = document.createElement('div'); el.className = c; el.append(...kids); return el; };
 
+// The stages of an item, to jump to: [{ name, step, state: 'now' | 'done' | 'todo' }].
+export const tabsHtml = (stages) => stages.map((s, k) => `<button type="button" class="huf-stagetab huf-st-${s.state}" data-step="${s.step}"${s.state === 'now' ? ' aria-current="step"' : ''} title="${s.name} — click to jump to it"><i>${s.state === 'done' ? '✓' : stages.length > 1 ? k + 1 : '▸'}</i>${s.name}</button>`).join('<span class="huf-then">›</span>');
+
+// In a pane that is too short for the stage: scroll what is between top and bottom (of the
+// screen) into view, under the caption (which sticks, in style.css).
+export function keepInView(v, top, bottom) {
+  const { body } = v;
+  if (body.scrollHeight <= body.clientHeight + 1) return;
+  const box = body.getBoundingClientRect(), ceiling = v.caption.getBoundingClientRect().height + box.top;
+  if (bottom > box.bottom) body.scrollTop += bottom - box.bottom;
+  else if (top < ceiling) body.scrollTop -= ceiling - top;
+}
+
 // One zoom for the stage, ×1 to ×2: the largest view of the run, the left part beside the
 // right one or above it, has to fit. need: W and H of the left part; right, the height of
 // the right one; top(width), of what is above them; shrink, how far the left part may

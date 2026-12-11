@@ -17,7 +17,7 @@
 import { ID, codeLines, defsOf } from '../kits/sortFacts.js';
 import { isRef, same, plural } from '../kits/traceKit.js';
 import { layoutTree } from '../kits/treeLayout.js';
-import { callsOf, inside, isBits, esc, bold, warn, cut, cap, listOf, bannerOf } from './callKit.js';
+import { callsOf, inside, isBits, shown, esc, bold, warn, cut, cap, listOf, bannerOf } from './callKit.js';
 
 export const NEEDS = 'No Huffman tree found — needs nodes with a left child, a right child, a frequency and a symbol, and a merge such as Node(left.frequency + right.frequency).';
 const MAX_TEXT = 100, MAX_LETTERS = 24;   // the tracer keeps 100 items (Q8)
@@ -401,8 +401,6 @@ function fitOf(F) {
 }
 
 /* ---------- the trees ---------- */
-
-const shown = (c) => ({ ' ': '␣', '\n': '⏎', '\t': '⇥' }[c] ?? c);
 
 // The trees at step i, laid out: the queues side by side, the nodes taken from a queue
 // still at its front (Q3). o: cur, the node in hand; mark, its look; faint, for its path;
