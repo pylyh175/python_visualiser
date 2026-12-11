@@ -176,6 +176,22 @@ To stop the server, close its minimized console window.
   inverted to get the text. The stage zooms (×1 to ×2) to fill the room it has, Focus
   included. rank and occ are ruled grids, and occ's tinted staircase shows where each
   count rises — see `docs/superpowers/specs/2026-12-10-bwt-visualiser-design.md`.
+- **Huffman Coding** (Data Compression) — five stages per text, each a tab to jump to:
+  count, build, codes, encode, decode. The count walks the text and grows the code table.
+  The build shows the two queues, waiting leaves on the left and inner nodes on the right.
+  The fronts are outlined, and the caption says why one is taken: the smaller count, the
+  only queue left, or a tie. The two taken nodes sink under their new parent, with 0 on
+  the left edge and 1 on the right. The sums of the merges run along and end at the number
+  of bits the text takes. For the codes, the path from the root lights up with the code so
+  far, which drops into the table at a leaf. Encoding puts each letter's code under it.
+  Decoding walks the tree bit by bit and writes a letter at each leaf. The table gives
+  each letter's count, code and bits, and three bars set Huffman against a fixed length
+  and ASCII. The error cases are cells of their own: an empty text, a letter with no code,
+  and bits that stop in the middle of a code. Rules: each merge takes the two smallest
+  nodes, no code is the start of another, the encoded text is as short as can be, and
+  decoding gives the text back. Any names will do, for two queues, a heap or a sorted
+  list. Stages the program lacks are left out — see
+  `docs/superpowers/specs/2026-12-11-huffman-coding-visualiser-design.md`.
 - **Stack** — capacity-driven figure: the user's `max_capacity` (or `capacity`,
   `limit`, etc.) decides whether **one** dashed "room left" box appears above
   content; full stack draws none, unknown capacity draws one; strip shows
