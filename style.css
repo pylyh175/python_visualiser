@@ -13380,3 +13380,365 @@ body.focus-out .rec-pane.eo-pane .tp-caption {
   border: 1.5px solid #4b5563;
   background: #1f2937;
 }
+
+/* ═══════════════ LZ77 (2026-12-11 LZ77 design) ═══════════════
+   Blue is the search window and an offset, purple the lookahead buffer, green a match and
+   a length, yellow the next character, orange a copy of what the same tuple has just
+   written, red a difference. The tabs, the columns, the table and the bars are Huffman's
+   (.huf-*). Sizes match lz77.js. */
+.rec-pane.lz-pane .tp-track {
+  padding-top: 8px;
+}
+
+/* In a short pane the stage is scrolled, and the caption stays in sight. */
+.rec-pane.lz-pane .tp-caption {
+  position: sticky;
+  top: -4px;
+  z-index: 1;
+  background: #111827;
+}
+
+.lz-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0 24px;
+  min-height: 48px;
+  margin-bottom: 8px;
+}
+
+.lz-top .huf-tabs {
+  margin-bottom: 0;
+}
+
+.lz-hand {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding-bottom: 14px;
+}
+
+.lz-tuple {
+  color: #9ca3af;
+  font: 18px var(--mono);
+  white-space: pre;
+}
+
+.lz-tuple b {
+  position: relative;
+  display: inline-block;
+  min-width: 48px;
+  text-align: center;
+}
+
+.lz-tuple u {
+  position: absolute;
+  top: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  text-decoration: none;
+  color: #9ca3af;
+  font: 10px/14px var(--mono);
+}
+
+.lz-tuple.lz-search {
+  opacity: 0.6;
+}
+
+.lz-tuple.lz-bad b {
+  color: #fca5a5;
+}
+
+.lz-t-o {
+  color: #93c5fd;
+}
+
+.lz-t-l {
+  color: #6ee7b7;
+}
+
+.lz-t-c {
+  color: #fde68a;
+}
+
+/* ----- the text, and what is under it ----- */
+
+.lz-svg text {
+  font: 13px var(--mono);
+  fill: #e5e7eb;
+}
+
+.lz-c text {
+  text-anchor: middle;
+}
+
+.lz-c rect {
+  fill: rgba(148, 163, 184, 0.12);
+  stroke: none;
+}
+
+.lz-c.lz-rest text {
+  fill: #6b7280;
+}
+
+.lz-c.lz-copy rect {
+  fill: rgba(52, 211, 153, 0.32);
+}
+
+.lz-c.lz-copy text {
+  fill: #6ee7b7;
+}
+
+.lz-c.lz-next rect {
+  fill: rgba(251, 191, 36, 0.36);
+}
+
+.lz-c.lz-next text {
+  fill: #fde68a;
+}
+
+.lz-c.lz-bad rect,
+.lz-c.lz-miss rect {
+  fill: rgba(239, 68, 68, 0.4);
+  stroke: #f87171;
+}
+
+.lz-c.lz-bad text,
+.lz-c.lz-miss text {
+  fill: #fecaca;
+}
+
+.lz-c.lz-faint rect {
+  fill: rgba(148, 163, 184, 0.05);
+}
+
+.lz-c.lz-faint text {
+  fill: #4b5563;
+}
+
+.lz-c.lz-ask rect {
+  fill: rgba(251, 191, 36, 0.12);
+  stroke: #fbbf24;
+  stroke-dasharray: 3 3;
+}
+
+.lz-c.lz-ask text {
+  fill: #fde68a;
+}
+
+.lz-c.lz-mark rect,
+.lz-c.lz-cmp rect {
+  stroke: #e5e7eb;
+  stroke-width: 2;
+}
+
+.lz-band {
+  transition: transform var(--tp-anim, 320ms) cubic-bezier(.3, .7, .4, 1), width var(--tp-anim, 320ms) cubic-bezier(.3, .7, .4, 1);
+}
+
+.lz-win {
+  fill: rgba(96, 165, 250, 0.16);
+  stroke: #60a5fa;
+}
+
+.lz-ahead {
+  fill: rgba(167, 139, 250, 0.18);
+  stroke: #a78bfa;
+}
+
+.lz-still .lz-band {
+  transition: none;
+}
+
+.lz-svg .lz-lab {
+  font-size: 11px;
+}
+
+.lz-svg .lz-lab-win {
+  fill: #93c5fd;
+  text-anchor: end;
+}
+
+.lz-svg .lz-lab-ahead {
+  fill: #c4b5fd;
+}
+
+.lz-svg .lz-idx {
+  fill: #6b7280;
+  font-size: 10px;
+  text-anchor: middle;
+}
+
+.lz-pos {
+  stroke: #9ca3af;
+  stroke-dasharray: 4 3;
+}
+
+.lz-block {
+  fill: transparent;
+  stroke: #9ca3af;
+  stroke-width: 1.5;
+  cursor: pointer;
+}
+
+.lz-block:hover {
+  stroke: #e5e7eb;
+}
+
+.lz-arrow {
+  fill: none;
+  stroke: #93c5fd;
+  stroke-width: 2;
+}
+
+.lz-arrow-bad {
+  stroke: #f87171;
+}
+
+.lz-m-back {
+  fill: #93c5fd;
+}
+
+.lz-m-bad {
+  fill: #f87171;
+}
+
+.lz-m-copy {
+  fill: #34d399;
+}
+
+.lz-m-own {
+  fill: #fb923c;
+}
+
+/* ----- a row of the search ----- */
+
+.lz-row {
+  cursor: pointer;
+}
+
+.lz-hit {
+  fill: transparent;
+}
+
+.lz-row:hover .lz-hit {
+  fill: rgba(148, 163, 184, 0.08);
+}
+
+.lz-svg .lz-rl,
+.lz-svg .lz-rn {
+  fill: #9ca3af;
+  font-size: 12px;
+}
+
+.lz-row-now .lz-rl {
+  fill: #e5e7eb;
+}
+
+.lz-svg .lz-row-best .lz-rl,
+.lz-svg .lz-row-best .lz-rn {
+  fill: #6ee7b7;
+  font-weight: 700;
+}
+
+.lz-new {
+  animation: lz-new var(--tp-anim, 320ms) ease-out;
+}
+
+@keyframes lz-new {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+
+/* ----- the arcs of a decode ----- */
+
+.lz-arc {
+  fill: none;
+  stroke: #34d399;
+  stroke-width: 1.8;
+  opacity: 0.65;
+}
+
+.lz-arc-own {
+  stroke: #fb923c;
+}
+
+.lz-arc-now {
+  stroke-width: 2.8;
+  opacity: 1;
+}
+
+.lz-arc-next {
+  stroke-dasharray: 4 3;
+  opacity: 1;
+}
+
+/* ----- the table, the sizes ----- */
+
+.lz-table {
+  max-height: 276px;
+  overflow-y: auto;
+}
+
+.lz-tab tr[data-step] {
+  cursor: pointer;
+}
+
+.lz-tab tr[data-step]:hover td {
+  background: #1f2937;
+}
+
+.lz-tab th,
+.lz-tab td {
+  padding: 0 6px;
+}
+
+.lz-wide .lz-bits {
+  display: none;
+}
+
+/* Focus: a larger caption. */
+body.focus-out .rec-pane.lz-pane .tp-caption {
+  font-size: 15px;
+  line-height: 21px;
+  min-height: 42px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lz-band {
+    transition: none;
+  }
+
+  .lz-new {
+    animation: none;
+  }
+}
+
+.lz-sw-win {
+  border: 1.5px solid #60a5fa;
+  background: rgba(96, 165, 250, 0.16);
+}
+
+.lz-sw-ahead {
+  border: 1.5px solid #a78bfa;
+  background: rgba(167, 139, 250, 0.18);
+}
+
+.lz-sw-copy {
+  background: rgba(52, 211, 153, 0.5);
+}
+
+.lz-sw-next {
+  background: rgba(251, 191, 36, 0.55);
+}
+
+.lz-sw-own {
+  background: #fb923c;
+}
+
+.lz-sw-rest {
+  border: 1.5px solid #4b5563;
+  background: #1f2937;
+}
