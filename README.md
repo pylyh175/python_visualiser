@@ -28,11 +28,13 @@ To stop the server, close its minimized console window.
 - `src/panels/` — the general panels (`output`, `variables`, `recursion`,
   `displayOptions`) at the top, and one folder per family of visualisers, matching
   the mode menu: `sorting/`, `two-pointers/`, `dp/`, `linear/` (stack, queues,
-  linked list), `hashing/`, `trees/`, `heaps/`, `graphs/`, `recursion/`. A visualiser is a pane file
-  (drawing) plus its `*Facts.js` (reads the trace, no DOM). Sorting, DP, graphs and
-  recursion have one pane for the whole family and a list of its modes (`sorts.js`,
-  `dps.js`, `graphs.js`, `recursions.js`): a new mode is its own files plus a line in the
-  list
+  linked list), `hashing/`, `trees/`, `heaps/`, `graphs/`, `recursion/`, `patterns/`,
+  `compression/`. A visualiser is a pane file
+  (drawing) plus its `*Facts.js` (reads the trace, no DOM). Sorting, DP and graphs
+  have one pane for the whole family and a list of its modes (`sorts.js`, `dps.js`,
+  `graphs.js`): a new mode is its own files plus a line in the list. Recursion modes
+  are registered in `recursions.js` and share `recursionPane.js`; pattern matching and
+  compression draw through that same recursion pane.
 - `src/panels/graphs/` — besides the modes, what they share: `graphModel.js`,
   `edgeList.js` (graphs kept as a list of edges), `pqRun.js` and `pqDraw.js` (priority
   queues), `mst.js` (spanning trees)
@@ -228,6 +230,20 @@ To stop the server, close its minimized console window.
   freed slots at front hatched (served, never reused), room at rear dashed;
   front/rear glide markers; strip shows `size: N / C` and `front`/`rear` values;
   badges for `empty` / `full` / `full — N freed slots wasted`.
+- **Circular Queue** — an SVG ring with one segment per slot, index 0 at 12
+  o'clock and every slot reusable: queued segments solid, empty ones dashed.
+  `front` and `rear` arrows sweep along the arc, a ±1 move adding one slot of
+  angle so 3 → 0 keeps turning forward, and a jump such as `clear()` snaps.
+  The centre gives `length N / C` with `FULL` / `EMPTY`; captions show the modulo
+  (`rear = (3 + 1) % 4 = 0 ↺ wrapped`) and the `front == rear` callout. Stored
+  values flash in, served ones fly out, and a read-only strip mirrors the array.
+- **Linked List** — each node is a box `[ data | next ● ]` linked by an SVG arrow,
+  with `⏚` for `None`. The chain follows `next` from `head`; a new node floats
+  above ("not linked yet"), an unlinked one drops below, and detached nodes sit
+  before their new successor. `head` / `tail` and locals such as `current`,
+  `previous` and `new_node` are gliding tags, so index walks are visible.
+  Insert and delete steps glow the changed arrow or draw an amber bypass; index
+  labels come from chain position, and the row scrolls to the active node.
 - **Hash Table (Linear Probing)** — one slot row per table with a load gauge
   (½ marker); the hash strip walks the key's characters, then the probe shows
   its home slot, cursor and colour-coded trail (collision / match / empty), with
@@ -646,15 +662,26 @@ To stop the server, close its minimized console window.
 
 Implemented (v1 + DSA visualisers):
 - stepper UI, arrows, output and variables visualisation for single-file scripts
-- recursion tree, stack, queue, two pointers, container, bubble sort, selection sort, insertion sort, quick sort, merge sort, heap sort, counting sort, radix sort, tim sort, coin change, unbounded knapsack, 0/1 knapsack, maze paths visualisers
-- hash table (linear probing, separate chaining) visualisers
-- binary search tree, AVL tree, red-black tree, B-tree, Fibonacci heap, trie, binary heap, suffix tree (naive and Ukkonen) visualisers
+- recursion: tree, Fibonacci, binary search, Tower of Hanoi, permutations, N-Queens
+- sorting: bubble, selection, insertion, quick, merge, heap, counting, radix, tim sort
+- two pointers: remove duplicate, two sum, reverse array/string, valid palindrome,
+  container with most water
+- dynamic programming: coin change, unbounded and 0/1 knapsack, maze paths
+- linear: stack, queue, circular queue, linked list
+- hashing: linear probing and separate chaining
+- trees: binary search tree, AVL tree, red-black tree, B-tree, trie, suffix tree
+  (naive and Ukkonen)
+- heaps: binary heap, Fibonacci heap
+- graphs: BFS, DFS, Dijkstra, Kahn's algorithm, Prim's algorithm, Kruskal's
+  algorithm, Floyd-Warshall, Bellman-Ford, Ford-Fulkerson
+- pattern matching: Z-Algorithm, Boyer-Moore, Burrows-Wheeler Transform
+- data compression: Huffman coding, Elias Omega, Lempel-Ziv 77
 - responsive layouts: stacked (phone/tablet) with bottom dock + swipe step,
   split (laptop/monitor) side-by-side; CSS device tokens
 - class cards in Variables panel with call facts (×N calls, last return, exceptions)
 
 Possible next steps:
+- factorial recursion visualiser (the last mode still marked `planned`)
 - function call stack visualization (nested frames)
 - memory diagram-style object visualisation (Python Tutor style)
 - `input()` support, sharing/loading code from URLs
-- circular queue, linked list visualisers
