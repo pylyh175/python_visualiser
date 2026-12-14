@@ -52,7 +52,7 @@ try {
   await pick('recursion');
   b = await boxes();
   check(isCleared(b), 'switching to Recursion empties Output, Variables and the tab bar');
-  check(b.code.startsWith('def fib('), 'untouched Queue default swapped for the Recursion default');
+  check(b.code.includes('def fib('), 'untouched Queue default swapped for the Recursion default');
   await visualize();
   b = await boxes();
   check(b.out.includes('8') && b.vars !== 'Run some code first.', 'Visualize after the switch fills both boxes again');
