@@ -16,12 +16,31 @@ export const DEFAULT_CODE = [
 ].join('\n');
 
 const FIBONACCI = [
-  'def fib(n):',
-  '    if n <= 1:',
-  '        return n',
-  '    return fib(n-1) + fib(n-2)',
+  '"""',
+  'The Fibonacci numbers are 0, 1, 1, 2, 3, 5, 8, 13, ...',
+  'The first two are 0 and 1. Each one after that is the sum of the two before it.',
   '',
-  'print(fib(6))',
+  'A recursive function solves a problem by calling itself on a smaller one. It has two parts:',
+  '    base case         small enough to answer at once:   fib(0) = 0 and fib(1) = 1',
+  '    recursive case    built from smaller answers:       fib(n) = fib(n - 1) + fib(n - 2)',
+  'Without a base case, the calls would never stop.',
+  '',
+  'Time: O(2^n). Each call makes two more, and works out the same numbers again and again.',
+  'Space: O(n). Only the calls on one path, from fib(n) down to a base case, wait at a time.',
+  '"""',
+  'def fib(n):',
+  '    if n <= 1:                       # base case: no more calls',
+  '        return n',
+  '    return fib(n-1) + fib(n-2)       # fib(n-1) finishes completely before fib(n-2) starts',
+  '',
+  'print(fib(6))                        # 8',
+  '',
+  '# What to watch in the tree:',
+  '#   The left side goes all the way down to fib(1) before any call returns.',
+  '#   A call cannot return until both calls below it have.',
+  '#   fib(4) is worked out 2 times, fib(3) 3 times, fib(2) 5 times: 25 calls in all.',
+  '#   fib(30) would take 2.7 million calls. Keeping each answer the first time (dynamic',
+  '#   programming) would need only one for each number.',
 ].join('\n');
 
 // Per-mode default code templates (2026-11-07 design, grilled Q1–Q6): the
