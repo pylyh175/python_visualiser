@@ -50,6 +50,8 @@ To stop the server, close its minimized console window.
 ## Features
 
 - **Code editor** with line numbers and a *Visualize* button
+- **Grey comments**: `#` comments and docstrings (a `"""` or `'''` string that starts
+  its own line) are shown in grey, so the explanations stand apart from the code
 - **Automatic indentation** while you type:
   - pressing Enter after a line ending in `:` (for / while / if / elif / else / def /
     class / try / except / finally / with) indents the next line automatically
