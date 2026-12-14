@@ -8,6 +8,7 @@ import { escapeHtml } from '../utils.js';
 // glide settling — a function-only cycle, safe in ES modules (hoisted
 // declarations, no top-level calls between the two).
 import { stepArrowLines, rowAt } from '../navigation/steps.js';
+import { commentParts } from './comments.js';
 
 // Size the spacer so the mirror's scroll range matches the textarea's exactly.
 // The textarea reserves space for its own scrollbars, which the mirror
@@ -51,6 +52,7 @@ export function renderEditor() {
   // The arrow classification lives in stepArrowLines(): the same source is
   // what ensureStepVisible tracks, so drawing and auto-scroll can't drift.
   const { greenLine, orangeLine: nextLine, redLine } = stepArrowLines();
+  const pieces = commentParts(lines);   // comments and docstrings go grey
 
   const parts = [];
   for (let i = 0; i < lines.length; i++) {
@@ -69,7 +71,8 @@ export function renderEditor() {
     } else {
       arrow = '<span class="arrow"></span>';
     }
-    parts.push(`<div class="${cls}"><span class="ln">${n}</span>${arrow}${escapeHtml(lines[i])}</div>`);
+    const text = pieces[i].map(([t, isComment]) => (isComment ? `<span class="cmt">${escapeHtml(t)}</span>` : escapeHtml(t))).join('');
+    parts.push(`<div class="${cls}"><span class="ln">${n}</span>${arrow}${text}</div>`);
   }
   // Hidden spacer keeps the scroll ranges identical (see syncSpacerSize);
   // sized right after the rebuild via syncScroll below.

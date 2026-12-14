@@ -573,6 +573,12 @@ textarea {
   background: var(--red-bg);
 }
 
+/* Comments and docstrings (2026-12-14, grilled Q3–Q5): grey in both themes
+   and on every step row. Colour only: a width change pulls the caret off. */
+.mirror .cmt {
+  color: var(--muted);
+}
+
 .mirror .ln {
   display: inline-block;
   width: 46px;
