@@ -559,24 +559,37 @@ textarea {
 .mirror .row {
   height: 22px;
   white-space: pre;
+  /* As wide as the whole scroll area (set in syncSpacerSize): a sticky line
+     number cannot leave its row, so in a shorter row it would slide away. */
+  min-width: var(--row-w, 100%);
+  background: var(--row-bg);
 }
 
 .mirror .row.hl-current {
-  background: var(--green-bg);
+  --row-bg: var(--green-bg);
 }
 
 .mirror .row.hl-next {
-  background: var(--orange-bg);
+  --row-bg: var(--orange-bg);
 }
 
 .mirror .row.hl-error {
-  background: var(--red-bg);
+  --row-bg: var(--red-bg);
 }
 
 /* Comments and docstrings (2026-12-14, grilled Q3–Q5): grey in both themes
    and on every step row. Colour only: a width change pulls the caret off. */
 .mirror .cmt {
   color: var(--muted);
+}
+
+/* The code scrolls sideways under these two, so they must be opaque: the row
+   colour (see-through in dark mode) on top of the panel colour. */
+.mirror .ln,
+.mirror .arrow {
+  height: 100%;
+  vertical-align: top;
+  background: linear-gradient(var(--row-bg, transparent), var(--row-bg, transparent)) var(--panel);
 }
 
 .mirror .ln {
@@ -639,8 +652,10 @@ textarea {
      text over the mirror, with the caret and selection still drawn. */
   color: transparent;
   overflow: auto;
-  padding-left: 68px;
-  /* must equal gutter width: 46px line numbers (border-box) + 22px arrow */
+  border-left: 68px solid transparent;
+  /* must equal gutter width: 46px line numbers (border-box) + 22px arrow.
+     A border, not padding: padding scrolls away with the text, and then the
+     caret and the selection would paint over the line numbers. */
   caret-color: var(--text);
   /* theme text: re-inks with the mirror (dark mode Q2) */
 }

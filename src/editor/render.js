@@ -28,6 +28,7 @@ function syncSpacerSize() {
   const ws = w + 'px';
   const hs = h + 'px';
   if (state.mirrorSpacer.style.width !== ws) state.mirrorSpacer.style.width = ws;
+  if (m.style.getPropertyValue('--row-w') !== ws) m.style.setProperty('--row-w', ws);   // rows span it too
   if (state.mirrorSpacer.style.height !== hs) state.mirrorSpacer.style.height = hs;
 }
 
