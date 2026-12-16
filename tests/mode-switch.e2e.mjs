@@ -49,7 +49,7 @@ try {
   await visualize();
   let b = await boxes();
   check(b.out.includes('serve: A') && b.vars !== 'Run some code first.' && !b.tabs, 'Queue run fills Output, Variables and its tab');
-  await pick('recursion');
+  await pick('recursion.fibonacci');
   b = await boxes();
   check(isCleared(b), 'switching to Recursion empties Output, Variables and the tab bar');
   check(b.code.includes('def fib('), 'untouched Queue default swapped for the Recursion default');
@@ -59,7 +59,7 @@ try {
 
   console.log('Same mode re-picked');
   const before = b.out;
-  await pick('recursion');
+  await pick('recursion.fibonacci');
   b = await boxes();
   check(b.out === before && b.vars !== 'Run some code first.', 're-picking the active mode keeps the results');
 
