@@ -14,6 +14,8 @@ import { resetRun } from './runner.js';
 // still holds this exact default — user code is never overwritten.
 let lastLoadedDefault = DEFAULT_CODE;
 
+const hasSubModes = (mode) => !!(mode.subModes && mode.subModes.length);
+
 // Build the hierarchical dropdown from the registry — index.html ships an
 // empty wrapper, so the option tree lives in exactly one place: adding a
 // future category or sub-algorithm means adding one registry entry.
@@ -38,19 +40,17 @@ export function buildDsaMenu() {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.textContent = mode.label + suffix;
-    // Pure folders (grilled 2026-11-05, Q1–Q3: the 'DSA' grouping) carry no
-    // value — clicking them does nothing; hover/focus still expands the
-    // submenu. Selectable parents (grilled 2026-11-04 Q4b, e.g.
-    // 'two-pointers') keep their generic mode: clicking it picks it as today.
-    if (!mode.folder) {
-      btn.dataset.value = mode.id;
-    } else {
-      li.classList.add('dsa-folder');
-    }
     li.appendChild(btn);
 
-    if (mode.subModes && mode.subModes.length) {
+    // A main mode with sub-modes carries no value (2026-12-16 user report):
+    // clicking it picks nothing, hover/focus expands its submenu.
+    if (!hasSubModes(mode)) {
+      btn.dataset.value = mode.id;
+    } else {
       li.classList.add('has-submenu');
+      // A mouse click must not focus the row: :focus-within would hold this
+      // submenu open over the one the pointer moves to next.
+      btn.addEventListener('mousedown', (e) => e.preventDefault());
       btn.setAttribute('aria-haspopup', 'true');
       const submenu = document.createElement('ul');
       submenu.className = 'dsa-submenu';
@@ -102,11 +102,11 @@ export function buildDsaMenu() {
 
   // Restore the saved id only when it is still a known slot — a flat check
   // that includes sub-mode ids; anything else falls back to the blank default
-  // (an entry removed from the registry must never resurrect itself).
+  // (an entry removed from the registry must never resurrect itself). A main
+  // mode with sub-modes is no longer a slot, but older versions saved it.
   let saved = null;
   try { saved = localStorage.getItem(DSA_STORE_KEY); } catch (err) { /* storage unavailable */ }
-  const known = (id) => DSA_MODES.some((m) => m.id === id)
-    || DSA_MODES.some((m) => (m.subModes || []).some((s) => s.id === id));
+  const known = (id) => DSA_MODES.some((m) => (hasSubModes(m) ? m.subModes : [m]).some((s) => s.id === id));
   selectDsaOption(known(saved) ? saved : 'none');
 
   // ── Collapse after a selection (2026-11-27 grilled Q1–Q6) ──
@@ -160,7 +160,7 @@ export function buildDsaMenu() {
     }
   });
 
-  // Selection: any leaf — top-level or sub-mode. A pure-folder row has no
+  // Selection: any leaf — top-level or sub-mode. A row with sub-modes has no
   // data-value, so clicking it keeps the flyout open (nothing was selected).
   options.addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-value]');
@@ -203,8 +203,8 @@ function selectDsaOption(id) {
 
   try { localStorage.setItem(DSA_STORE_KEY, entry.id); } catch (err) { /* storage unavailable */ }
 
-  // Highlight exactly the selected id (the generic parent and its sub-modes
-  // are distinct selections — picking 'Two Sum' does not light up 'Two Pointers').
+  // Highlight exactly the selected id (picking 'Two Sum' does not light up
+  // its main mode, 'Two Pointers').
   document.querySelectorAll('#dsaOptions button[data-value]').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.value === entry.id);
   });

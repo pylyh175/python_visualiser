@@ -428,14 +428,14 @@ button:disabled {
   outline: none;
 }
 
-/* A pure folder row (grilled 2026-11-05 Q3) expands on hover/focus but has
-   nothing to select: no pointer cursor. */
-.dsa-options li.dsa-folder>button {
+/* A main mode with sub-modes expands on hover/focus but has nothing to
+   select (2026-12-16): no pointer cursor. */
+.dsa-options li.has-submenu>button {
   cursor: default;
 }
 
-/* The currently selected id is highlighted (generic parent and sub-modes are
-   distinct selections — picking 'Two Sum' does not light up 'Two Pointers'). */
+/* The currently selected id is highlighted (picking 'Two Sum' does not light
+   up its main mode, 'Two Pointers'). */
 .dsa-options button.active {
   background: var(--accent);
   color: #fff;

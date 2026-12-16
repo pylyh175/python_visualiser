@@ -50,7 +50,6 @@ const FIBONACCI = [
 // every 'planned' mode) keeps the editor honest with its own fallback.
 // Adding a future mode's default = adding one entry, nothing else.
 export const DSA_DEFAULT_CODE = {
-  'recursion': FIBONACCI,
   'recursion.fibonacci': FIBONACCI,
   'recursion.factorial': [
     '"""',
