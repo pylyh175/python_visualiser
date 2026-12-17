@@ -690,7 +690,6 @@ Implemented (v1 + DSA visualisers):
 - class cards in Variables panel with call facts (×N calls, last return, exceptions)
 
 Possible next steps:
-- factorial recursion visualiser (the last mode still marked `planned`)
 - function call stack visualization (nested frames)
 - memory diagram-style object visualisation (Python Tutor style)
 - sharing/loading code from URLs
