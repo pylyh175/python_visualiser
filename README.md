@@ -657,6 +657,12 @@ To stop the server, close its minimized console window.
   - how much output has been printed so far.
 - The browser then plays back those recorded snapshots when you step with
   First / Prev / Next / Last — nothing is re-executed while stepping.
+- When the program reaches an `input()`, the run stops on that line and a box opens
+  under the Output panel. Submitting it (Enter works too) runs the code again from the
+  top with every answer so far, so the program carries on past that line. The reruns
+  share one random seed for `random` and `np.random`; an unseeded
+  `np.random.default_rng()`, `secrets` and the clock can still differ between them.
+  Only `input()` is covered, not reading `sys.stdin` directly.
 - Safety limits: runs are capped at 20,000 steps / 10 seconds so infinite loops
   can't hang the browser.
 
@@ -680,10 +686,11 @@ Implemented (v1 + DSA visualisers):
 - data compression: Huffman coding, Elias Omega, Lempel-Ziv 77
 - responsive layouts: stacked (phone/tablet) with bottom dock + swipe step,
   split (laptop/monitor) side-by-side; CSS device tokens
+- `input()`: a box under the Output panel asks for the value, then the run continues
 - class cards in Variables panel with call facts (×N calls, last return, exceptions)
 
 Possible next steps:
 - factorial recursion visualiser (the last mode still marked `planned`)
 - function call stack visualization (nested frames)
 - memory diagram-style object visualisation (Python Tutor style)
-- `input()` support, sharing/loading code from URLs
+- sharing/loading code from URLs
