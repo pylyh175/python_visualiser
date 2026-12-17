@@ -30,6 +30,9 @@ export const els = {
   outTitle: document.getElementById('outTitle'),
   outTabs: document.getElementById('outTabs'),
   tabOut: document.getElementById('tabOut'),
+  inputBar: document.getElementById('inputBar'),
+  inputPrompt: document.getElementById('inputPrompt'),
+  inputField: document.getElementById('inputField'),
   // Pane tab buttons and bodies (tabBheap, bheapBody, …) are created and
   // added here by panels/panes.js.
   // DSA dropdown (custom)

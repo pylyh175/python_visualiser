@@ -216,7 +216,7 @@ els.slider.addEventListener('input', () => { pausePlayback(); setIdx(Number(els.
 document.addEventListener('keydown', (e) => {
   // The slider handles ←/→ natively when focused (its input event steps);
   // skip it here so one keypress never steps twice.
-  if (e.target === els.textarea || e.target === els.slider) return;
+  if (e.target === els.textarea || e.target === els.slider || e.target === els.inputField) return;
   if (e.key === 'ArrowLeft' || e.key === 'PageUp') { pausePlayback(); setIdx(state.idx - 1); e.preventDefault(); }
   if (e.key === 'ArrowRight' || e.key === 'PageDown') { pausePlayback(); setIdx(state.idx + 1); e.preventDefault(); }
 });

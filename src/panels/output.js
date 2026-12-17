@@ -39,6 +39,8 @@ export function render() {
   // reads "⏸ Pause" and stays enabled — playbackOn is true whenever steps exist.
   els.play.disabled = !playbackOn;
   renderOutput();
+  els.inputBar.hidden = state.waiting === null;
+  els.inputPrompt.textContent = (state.waiting || '').trim() || 'Input:';
   renderVars();
   renderOutPanel();
   ensureStepVisible();
@@ -97,6 +99,7 @@ function syncOutFamily() {
 // The two-pointer panes' one-time jump to their first detected step (and tab
 // switch). Runs before render() draws anything — see engagePointerPane.
 function engageActivePane() {
+  if (state.waiting !== null) return;   // stay on the input() line; jump once the run is complete
   const sort = sortFor(state.dsaMode);
   if (sort) return engageSortPane(sort);
   const dp = dpFor(state.dsaMode);

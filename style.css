@@ -837,6 +837,57 @@ textarea[readonly] {
   color: #fca5a5;
 }
 
+/* The box for a waiting input(): last in the panel, under whichever tab is open. */
+#inputBar {
+  order: 1;
+  flex-shrink: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-top: 1px solid #374151;
+  background: #1f2937;
+  color: #f9fafb;
+  font-family: var(--mono);
+  font-size: 13px;
+}
+
+#inputPrompt {
+  max-width: 100%;
+  max-height: 120px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+#inputField {
+  flex: 1 1 140px;
+  min-width: 0;
+  padding: 6px 10px;
+  border: 1px solid #6b7280;
+  border-radius: 6px;
+  background: #111827;
+  color: inherit;
+  font: inherit;
+  scroll-margin-bottom: calc(var(--dock-h, 0px) + 16px);
+}
+
+#inputBar button {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #fff;
+}
+
+#inputBar button:hover {
+  background: #1d4ed8;
+}
+
+#inputField:focus-visible {
+  outline: 2px solid #60a5fa;
+  outline-offset: 1px;
+}
+
 /* Output panel tabs — only shown for runs where user code recursed. */
 .outtabs {
   display: flex;
@@ -3581,6 +3632,10 @@ boxes; the formatted string stays the hover tooltip (.mem-wrap). */
 }
 
 /* ---- touch screens: finger-sized targets, no iOS zoom-on-focus ---- */
+:root[data-touch] #inputField {
+  font-size: 16px;   /* iOS zooms the page on focus below 16px */
+}
+
 :root[data-touch] #stepSlider {
   height: 28px;
 }

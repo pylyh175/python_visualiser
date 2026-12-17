@@ -22,6 +22,9 @@ export const state = {
   programError: null,     // { text, line } from a hard failure (e.g. syntax error)
   stoppedRun: false,      // run stopped by the step/time limit
   programOutput: '',      // full program stdout
+  waiting: null,          // prompt of the input() the run stopped at, null = not waiting
+  answers: [],            // input() answers so far; each rerun replays them
+  seed: 0,                // random seed shared by the reruns of one Visualize click
 
   // Run flow / editor lock
   runInProgress: false,   // a Visualize run is currently executing

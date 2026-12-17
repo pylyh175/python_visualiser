@@ -3,6 +3,7 @@ import builtins
 import inspect
 import io
 import json
+import random
 import sys
 import time
 import tokenize
@@ -462,8 +463,13 @@ def __viz_locals(frame, sticky, record=None):
     return out
 
 
-def __viz_run(code):
-    """Execute user code with a line tracer, return JSON with every step."""
+def __viz_run(code, answers=(), seed=None):
+    """Execute user code with a line tracer, return JSON with every step.
+
+    answers feed the program's input() calls in order. The first call with no
+    answer left ends the run there and its prompt comes back as "waiting": the
+    page asks the user, then runs the same code again with one more answer.
+    seed makes `random` / `np.random` repeat across those reruns."""
     # Signatures are built from the run's own source (AST — annotations kept
     # as written, never evaluated), so make that source visible to the
     # signature builder before execution starts.
@@ -675,6 +681,24 @@ def __viz_run(code):
     class VizStop(Exception):
         pass
 
+    # BaseException: the user's `except Exception` must not catch it.
+    class VizNeedInput(BaseException):
+        pass
+
+    answers = list(answers)
+    waiting = None   # (prompt, steps so far, output so far) at the unanswered input()
+
+    def viz_input(prompt="", /):
+        nonlocal waiting
+        text = str(prompt)
+        if answers:
+            answer = answers.pop(0)
+            out.write(text + answer + "\n")   # what a terminal would show
+            return answer
+        if waiting is None:
+            waiting = (text, len(steps), out.tell())
+        raise VizNeedInput()
+
     def charge_args(chain):
         # Count the args this step repeats; stop past ARGS_BUDGET.
         state["argBytes"] += sum(call_info.get(e["id"], {}).get("size", 0) for e in chain)
@@ -709,6 +733,9 @@ def __viz_run(code):
             call_info[fid] = {"fn": frame.f_code.co_name, "args": args, "size": size}
             return tracer
         if event == "line":
+            if waiting is not None:
+                # A bare `except:` or a `finally` is running: leave that too.
+                raise VizNeedInput()
             unwinding = False   # execution resumed (e.g. an except handler caught it)
             state["count"] += 1
             if state["count"] > STEP_LIMIT or _VIZ_CLOCK() - t0 > TIME_LIMIT:
@@ -872,6 +899,10 @@ def __viz_run(code):
         return glob
 
     glob = _viz_data_science_globals(code)
+    if seed is not None:
+        random.seed(seed)
+        if "numpy" in sys.modules:
+            sys.modules["numpy"].random.seed(seed)
     old_stdout = sys.stdout
     sys.stdout = out
     stopped = False
@@ -913,6 +944,8 @@ def __viz_run(code):
             pass
 
     if code_obj is not None:
+        old_input = builtins.input
+        builtins.input = viz_input
         try:
             sys.settrace(tracer)
             # Budget starts right here: data-science imports above are load
@@ -935,13 +968,22 @@ def __viz_run(code):
         finally:
             sys.settrace(None)
             sys.stdout = old_stdout
+            builtins.input = old_input
     else:
         sys.stdout = old_stdout
 
     output = out.getvalue()
+    if waiting is not None:
+        # Whatever ran while the stop unwound is not part of the program.
+        prompt, n_steps, n_out = waiting
+        del steps[n_steps:]
+        output = output[:n_out]
+        error_text = error_line = None
+        if steps:
+            steps[-1]["outLen"] = n_out   # earlier answers on this same line
 
     # Final step: shows the state after the whole program ran (or at the error).
-    if steps:
+    if steps and waiting is None:
         last_line = steps[-1]["line"]
         final_line = error_line if (error_line and error_line > 0) else last_line
         final_locals = {}
@@ -998,6 +1040,7 @@ def __viz_run(code):
         "error": error_text,
         "errorLine": error_line,
         "stopped": stopped,
+        "waiting": waiting and waiting[0],
         "defs": __viz_source_defs(code, _VIZ_SOURCE_FNS or {}),
     }
     return json.dumps(result)
